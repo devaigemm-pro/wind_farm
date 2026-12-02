@@ -9,7 +9,8 @@
 - Al autenticarse correctamente, se redirige al dashboard.
 
 ### Req-1.2: Control de acceso basado en roles (RBAC)
-- El sistema soporta tres roles: `inspector`, `supervisor` y `admin`.
+- El sistema soporta siete roles: `inspector`, `supervisor`, `admin`, `client`, `technician`, `analyst_ss` y `analyst_sr`. Un usuario puede tener varios roles. Detalle en Req-23.1.
+- Además del rol, cada usuario solo accede a los parques que tiene asignados (Req-23.2).
 - Las rutas protegidas redirigen a usuarios no autenticados a la página de login.
 - Las acciones de escritura sobre activos (wind farms, turbines) requieren rol `supervisor` o `admin`.
 - Los inspectores solo pueden modificar inspecciones propias en estado `in_progress`.
@@ -225,13 +226,14 @@
 ### Req-12.1: Row Level Security (RLS)
 - Todas las tablas tienen RLS habilitado.
 - Las políticas garantizan que cada usuario solo accede a los datos según su rol.
-- SELECT está disponible para todos los usuarios autenticados.
+- SELECT en `wind_farm` y sus tablas hijas (`turbine`, `blade`, `inspection`, `evidence`, `defect`, `defect_image`) requiere que el usuario tenga el parque asignado (`user_can_access_farm()`, Req-23.2). Las demás tablas siguen disponibles para usuarios autenticados.
 - INSERT/UPDATE/DELETE se restringe según rol y propiedad del recurso.
 
 ### Req-12.2: Almacenamiento seguro
 - Los buckets son privados con políticas de acceso.
 - Los archivos de evidencia solo pueden ser subidos/eliminados por inspectores.
 - Los reportes son accesibles en lectura para usuarios autenticados.
+- Las fotos de reparación, limpieza y certificación de polipastos las escribe la app móvil. La web solo escribe la selección para el informe, y el rol `client` no puede hacerlo (bloqueado por RLS).
 
 ### Req-12.3: Edge Functions seguras
 - Todas las Edge Functions verifican JWT antes de procesar.
@@ -455,6 +457,11 @@
   - Menú de opciones (**"..."**) para acciones adicionales: renombrar, duplicar, eliminar campaña.
 - Al expandir una campaña, se despliega una tabla con las inspecciones de esa campaña.
 
+### Req-15.6b: Pestañas por tipo de campaña
+- El panel de campañas se divide por tipo: inspecciones, reparaciones, limpieza y certificación de polipastos (Req-19 a Req-22). Cada fila muestra un distintivo del tipo.
+- Botones de creación: nueva campaña de inspección, de reparación, de limpieza y de certificación.
+- Un administrador puede borrar el parque completo con confirmación (Req-23.4).
+
 ### Req-15.7: Tabla de Inspecciones por Campaña (Expandida)
 - Columnas de la tabla interna de cada campaña:
   - **Inspection Date:** Fecha de la inspección (ej. 6/3/2026).
@@ -609,6 +616,9 @@
     - Original name, Photo, Type (MISSION), ApertureValue, ExposureTime, ISOSpeedRatings, DateTime, ImageWidth, ImageHeight.
   - **Turbine Information:** Model, Power (kW), Commissioning date.
   - **Change vertical blade:** Selector para cambiar la pala vertical activa con diagrama de orientación (clockwise/anticlockwise) y botón SAVE.
+
+### Req-17.3b: Actualizaciones al paso ANNOTATE
+- Ver Req-25.2: herramienta lápiz con polígono editable, rotación de foto de 90°, tipos de anotación desde la base de datos y cálculo automático de `root_distance`.
 
 ### Req-17.4: Paso 3 — ANALYZE (Editor de Defectos)
 - **Panel Izquierdo — Annotations:**
@@ -840,3 +850,156 @@
 - **Responsividad:**
   - En pantallas < 1280px: las 3 columnas colapsan a 2 (formulario + tabla en una fila, mapa debajo).
   - En pantallas < 768px: layout de una sola columna apilada (formulario → tabla → mapa).
+
+---
+## 19. Módulo de Reparaciones (Repair Workflow)
+### Req-19.1: Campaña de reparación
+- Una campaña de reparación es una fila de `campaign` con `type = 'repair'`, asociada a un parque y una turbina. Estados: `repair_open`, `repair_in_progress` y `repair_done`. Empieza en `repair_open` y avanza según el progreso que registra el equipo técnico.
+- Se crea de dos formas: (a) automáticamente cuando se aprueba una cotización (ver Req-20.4), o (b) manualmente desde la ficha del parque con el botón "Nueva campaña de reparación".
+- El nombre por defecto sigue el formato `CI<aleatorio> - <turbina> - <fecha>`.
+- La ficha del parque (Req-15.6) separa las campañas por tipo con pestañas (inspecciones / reparaciones / limpieza / certificación de polipastos) y muestra un distintivo del tipo en cada fila.
+- La tabla de reparaciones muestra la turbina (solo el nombre) y la columna "Cantidad de defectos". No incluye columna de reporte PDF ni columna de notas.
+### Req-19.2: Flujo de reparación por defecto
+- Ruta: `/repairs/:campaignId`. Accesible para todos los roles autenticados con acceso al parque.
+- Los defectos se agrupan por pala (A/B/C), con grupos colapsables y colapsados por defecto. El título del grupo muestra "Pala Nº <número de serie>" cuando existe.
+- Cada defecto se identifica con su código del paso ANALYZE (A1, A2, B1…) y con su `identifier` completo. Dentro de cada pala los defectos se ordenan por categoría (severidad descendente).
+- Cada defecto sigue un ciclo de **21 etapas** definido en la tabla `repair_stage_catalog` (`sort_order` 1 a 21). Las etapas 4 a 13 pertenecen a dos grupos **opcionales** que el técnico activa desde la app móvil: "Laminación interior" y "Instalación de núcleo". Las demás son obligatorias.
+- El nombre visible de cada etapa se lee en tiempo de ejecución desde `repair_stage.stage_label` (RPC `get_repair_photos_by_stage`), no del front. El catálogo del front (`src/constants/repair-stages.ts`) sirve solo como respaldo cuando el defecto aún no tiene datos de reparación.
+- Para renombrar una etapa hay que actualizar `repair_stage` (filas existentes), `repair_stage_catalog` (repairs nuevos) y el catálogo del front.
+- La web **no crea** fotos de reparación: las escribe la app móvil (`repair_photo`, con `defect_id`). La web lee, muestra el uploader real de cada foto (propietario del storage, con respaldo al técnico asignado) y escribe solo la selección para el informe.
+### Req-19.3: Gestión de fotos
+- Selección de fotos para el informe mediante estrella (selección optimista con indicador por foto).
+- Las fotos seleccionadas se pueden reordenar arrastrando.
+- Se pueden mover fotos entre etapas con drag & drop y subir fotos arrastrando archivos desde el disco local.
+- Clic en una foto abre un visor ampliado (lightbox) con navegación anterior/siguiente.
+- El rol `client` tiene acceso de solo lectura: puede generar y descargar el informe, pero no seleccionar ni reordenar fotos (la UI lo deshabilita y las políticas RLS lo bloquean).
+- Se pueden eliminar defectos desde el workflow de reparación.
+### Req-19.4: Informe PDF de reparación
+- Portada con imagen `public/repairs.jpg`, título y subtítulo en el estilo del informe de inspección.
+- Datos generales: país, cliente, fabricante, horas-hombre y técnicos, con formularios de edición. Se imprime nombre y apellido del usuario que genera el informe.
+- Una página dedicada "Diseño de la pala" con el diagrama vectorial de definiciones (vista lateral) y la sección de categorización.
+- Un bloque por etapa con encabezado bicolor, tabla de 4 columnas y foto grande, con todos los datos tomados de la base de datos.
+- Las caras de la pala se indican con sus siglas entre paréntesis (SS/PS/LE/TE). Se muestran Z1/Z2 y la ubicación del daño en mm (`distance_from_root`); el largo es `(z1 + z2) / 2`.
+- Incluye página de firma del gestor documental y página legal (ver Req-23.4).
+- El pie de página "Generado por" muestra el parque.
+- Una vez generado, el informe se puede volver a descargar sin regenerarlo (también el de inspección).
+### Req-19.5: Importación de defectos desde Excel
+- En `/inspections/upload` se puede importar una planilla de defectos para crear una campaña de reparación. La planilla incluye la columna `defect_identifier`.
+- Hay comboboxes de parque y turbina, y una plantilla descargable.
+- Cada importación queda en un historial persistente (`defect_import_records`) con el detalle por fila (resultado y errores).
+---
+## 20. Módulo de Cotizaciones y Órdenes de Trabajo (Quotes)
+### Req-20.1: Navegación y vistas
+- Rutas: `/quotes` (listado, con el mismo estilo de título que `/assets-wind`), `/quotes/new`, `/quotes/:id` y `/quotes/traceability`.
+- El listado muestra un subtítulo distinto según el rol: equipo técnico o cliente.
+### Req-20.2: Solicitud de cotización (cliente)
+- El botón "Solicitar cotización" aparece en el paso 4 RESULTS solo para el perfil `client`.
+- En `/quotes/new` los defectos disponibles se agrupan por pala (A/B/C) con el código del paso ANALYZE (A1/A2/B1), en grupos colapsables. Cada tarjeta muestra la categoría del defecto.
+- Los defectos se pueden arrastrar (drag & drop) a la solicitud.
+- Se excluyen los defectos que ya tienen una cotización vigente (estado `requested`, `quoted` o `approved`) o una reparación en curso. Una cotización `rejected` libera el defecto.
+- Al crear la solicitud se guarda un `quote` en estado `requested` y un `quote_item` por defecto.
+### Req-20.3: Respuesta del equipo técnico
+- Por cada ítem se registra horas de trabajo, cantidad de técnicos, tarifa horaria y materiales (descripción, cantidad, costo unitario).
+- Cálculos: mano de obra = horas × técnicos × tarifa; subtotal de materiales = suma de cantidad × costo unitario; total del ítem = mano de obra + materiales; total de la cotización = suma de ítems.
+- Se elige la moneda (`currency`). Al enviar, la cotización pasa a `quoted` (botón "Enviar cotización") y se registran `quoted_by` y `quoted_at`.
+### Req-20.4: Aprobación y órdenes de trabajo
+- Al aprobar el cliente, la cotización pasa a `approved` y se crea una `work_order` por defecto (estado `open`) con el costo del ítem y la moneda.
+- La aprobación crea automáticamente la campaña de reparación (`type = 'repair'`) del parque y la turbina (ver Req-19.1).
+- Estados de cotización: `requested`, `quoted`, `approved`, `rejected`. Estados de orden de trabajo: `open`, `in_progress`, `done`, `cancelled`.
+### Req-20.5: Trazabilidad
+- `/quotes/traceability` muestra, por parque y turbina, el recorrido defecto → cotización → orden de trabajo → reparación, con importes formateados (es-CL), estado de cada orden y un gráfico de barras (Recharts).
+---
+## 21. Módulo de Limpieza de Turbina (Cleaning)
+### Req-21.1: Campaña de limpieza
+- `campaign.type = 'cleaning'`. Estados: `cleaning_open`, `cleaning_in_progress`, `cleaning_done`.
+- Se crea desde la web (botón "Nueva campaña de limpieza", seleccionando la turbina). Ruta del flujo: `/cleaning/:campaignId`.
+### Req-21.2: Estructura por zonas
+- El flujo sigue el modelo de reparación, pero organizado por **zonas** (`src/constants/cleaning-zones.ts`) en lugar de etapas:
+  - Palas: Pala A, Pala B, Pala C.
+  - Nacelle: lado superior (techo), derecho, inferior, izquierdo y trasero.
+  - Hub.
+  - Torre.
+- Las fotos viven solo en `cleaning_photo` (clave `campaign_id` + `zone_code`) y se leen con el RPC `get_cleaning_photos_by_zone`. La app móvil las escribe; la web nunca sube fotos de limpieza.
+- La web escribe únicamente `cleaning_photo.metadata.selected_for_report`. El rol `client` es de solo lectura.
+- Contrato completo con la app móvil: `docs/INSTRUCCIONES-APP-MOVIL-limpieza-turbina.md`.
+### Req-21.3: Informe de limpieza
+- Informe PDF propio con selección y reorden (drag & drop) de fotos, página de firma y página legal, igual que reparaciones.
+---
+## 22. Módulo de Certificación de Polipastos (Hoist Certification)
+### Req-22.1: Campañas padre e hijas
+- Una campaña de certificación agrupa muchas turbinas: una fila padre `type = 'hoist_certification_group'` (sin `turbine_id`) y una fila hija `type = 'hoist_certification'` por turbina, enlazada con `parent_campaign_id` (borrado en cascada).
+- Estados: `hoist_open`, `hoist_in_progress`, `hoist_done`. El estado del padre se deduce de sus turbinas (todas terminadas → terminada; alguna iniciada → en curso).
+- Rutas: `/hoist-certification/campaign/:groupId` (turbinas de la campaña) y `/hoist-certification/:campaignId` (certificación de una turbina). Se crea desde la pestaña "Certificación de polipastos" con "Nueva campaña de certificación".
+### Req-22.2: Estructura y tipos de ítem
+- Estructura fija (`src/constants/hoist-certification-steps.ts`): paso → subgrupo opcional → ítem tipado.
+  1. Preparativos: viento inferior a 15 m/s, etiqueta del polipasto, certificado de peso patrón.
+  2. Inspección visual y mecánica.
+  3. Inspección crítica, con subgrupos: freno y embrague, cadena de carga, ojales de aluminio fundido.
+  4. Verificación de torques.
+  5. Prueba de carga (dinámica y estática).
+  6. Certificación y cierre (pegatina verde o roja).
+- Tipos de ítem: `photo` (solo fotos), `check` (cumple / no cumple, con fotos opcionales) y `measurement` (valor y fotos).
+- Todos los ítems de inspección visual e inspección crítica son verificaciones (`check`). Las fotos y mediciones ya capturadas se conservan, pero un ítem de tipo verificación solo muestra el estado cumple / no cumple (no se mezcla con una medición "0 %" ni con "Sin dato").
+- Los ítems `measurement` con `webEditable` permiten corregir el valor desde la web, en una caja de texto, antes de generar el informe.
+- La web lee con el RPC `get_hoist_cert_items`; la app móvil escribe `hoist_cert_item` y `hoist_cert_photo`. Contrato: `docs/INSTRUCCIONES-APP-MOVIL-certificacion-polipastos.md`.
+### Req-22.3: Datos de la revisión
+- Cada certificación guarda `hoist_details` (etiqueta, fabricante, modelo, número de serie, año y condición). Fabricante, modelo, serie y año se rellenan por OCR de la foto de la etiqueta (ítem `prep_etiqueta_polipasto`) y se pueden corregir.
+- La web guarda un comentario y una recomendación por certificación (`report_comment`, `report_recommendation`), que se imprimen en el informe de esa turbina.
+### Req-22.4: Cierre y reapertura
+- Una certificación terminada se puede reabrir (vuelve a "en curso"). Un chip de estado la identifica.
+- Cada ítem de verificación admite edición manual cumple / no cumple desde la web.
+### Req-22.5: Informes
+- Informe individual por turbina, solo con datos completos.
+  - Para el ítem de freno basta con una holgura medida.
+  - El Anexo I oculta el ítem de freno si está vacío.
+- Informe consolidado de la campaña en dos anexos:
+  - **Anexo I**: polipastos certificados.
+  - **Anexo II**: polipastos no certificados.
+- Los cambios pedidos sobre un informe se aplican solo a la variante (Anexo I o Anexo II) de la que se habla.
+- Incluyen firma del gestor documental y página legal (Req-23.4). Las fotos seleccionadas se pueden reordenar arrastrando.
+---
+## 23. Control de Acceso, Roles y Administración
+### Req-23.1: Roles
+- Roles soportados (`UserRole`): `inspector`, `supervisor`, `admin`, `client`, `technician`, `analyst_ss`, `analyst_sr`.
+- Un usuario puede tener varios roles (tabla `user_roles`, con RLS). El mantenedor permite elegir uno o más; al menos uno es obligatorio y por defecto se propone `inspector`.
+- `client` es de solo lectura sobre fotos de reparación, limpieza y certificación, y puede generar y descargar informes. Es el único rol que ve "Solicitar cotización".
+### Req-23.2: Acceso por parque
+- Todo usuario (administradores incluidos) ve únicamente los parques que tiene asignados en `wind_farm_user`. Sin asignación no puede listar el parque ni abrirlo por enlace directo.
+- Las políticas SELECT de `wind_farm`, `turbine`, `blade`, `inspection`, `evidence`, `defect` y `defect_image` validan la asignación con la función `user_can_access_farm()` (SECURITY DEFINER, `search_path` vacío). Las políticas de escritura siguen basadas en el rol.
+- Un usuario local necesita fila en `wind_farm_user` para ver parques, aunque sea admin.
+### Req-23.3: Mantenedor de usuarios (`/admin/users`, solo `admin`)
+- Campos: nombre, apellido, RUT, correo, roles y parques asignados.
+- El RUT es obligatorio, único (tolerando nulos), con guion automático y validación en vivo.
+- La contraseña debe cumplir una política de fuerza media.
+- Borrar un usuario con historial está permitido: las claves foráneas hacia `profiles` pasan a `ON DELETE SET NULL`. El sistema muestra un mensaje claro cuando el borrado no es posible.
+- Los informes PDF muestran nombre y apellido del usuario que los genera.
+### Req-23.4: Mantenedor de activos (`/admin/assets`, solo `admin`)
+- CRUD de parques, turbinas y palas. Los parques se agrupan por país. En el menú la entrada se llama "Parques".
+- Botón de borrado de parque con confirmación. El RPC `delete_wind_farm_cascade(p_wind_farm_id, p_dry_run)` (solo `admin`) elimina el parque y todo lo que depende de él en una sola transacción. Con `p_dry_run = true` devuelve el conteo por tabla sin cambiar nada, para mostrarlo antes de confirmar.
+- Cada parque tiene un **gestor documental** (`wind_farm.manager_name`, `manager_role`). Los nombres seleccionables están en `src/constants/document-managers.ts`. Su firma se imprime en una página de firma, seguida de una página legal, en los informes de reparación, limpieza y certificación de polipastos.
+---
+## 24. Cargas de Datos (Uploads)
+### Req-24.1: Vista de cargas
+- Ruta `/inspections/upload`. Un registro por cada sincronización de fotos de campaña; el estado de sincronización se deriva de `campaign.status` (`awaiting_photos` = en curso; otro estado = cargado).
+- Tiene pestañas para cargas de fotos, importación de defectos (Req-19.5) y carga masiva de turbinas y palas.
+### Req-24.2: Carga masiva de turbinas y palas
+- Se importa desde una planilla con plantilla descargable. Las palas se crean con un trigger al crear la turbina.
+---
+## 25. Cambios al Informe PDF de Inspección y a la Anotación
+### Req-25.1: Informe PDF de inspección
+- Portada con la imagen `portada.jpeg` sobre fondo verde y un haz de escaneo verde desde el ojo del logo hacia el buje de la turbina.
+- Índice con números de página, datos de la turbina, nombre del usuario, mapa del terreno con ícono de turbina y enlace a Google Maps, y anotaciones dibujadas sobre las imágenes de defectos.
+- La rotación aplicada a una foto en el paso ANNOTATE se propaga al paso ANALYZE y al PDF.
+- El PDF usa la severidad del defecto como categoría.
+### Req-25.2: Anotación (paso 2)
+- Herramienta lápiz: polígono cerrado por clics con vértices arrastrables. La tecla Escape cancela el dibujo en curso.
+- Botón de rotar la foto 90°.
+- Los tipos de anotación se leen desde la base de datos (`useAnnotationTypes`).
+- La distancia a la raíz (`root_distance`) se calcula automáticamente con `blade_root_distance` y el desplazamiento Y.
+- La primera anotación y el primer informe de una inspección hacen avanzar su etapa automáticamente.
+### Req-25.3: Paso 3 y numeración
+- El paso ANALYZE permite eliminar una anotación junto con su defecto.
+- Editar un defecto desde RESULTS navega a ANALYZE con el defecto preseleccionado.
+- La numeración del defecto dentro de la campaña (`defect_number`) se guarda en la base de datos (migración con relleno y RPC de recálculo) para que cualquier aplicación la lea. `defect_identifier` es el identificador completo usado en reparaciones.
+### Req-25.4: Internacionalización
+- La interfaz está traducida al español e inglés con terminología del sector eólico (`useLanguage`).
