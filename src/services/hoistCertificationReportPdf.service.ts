@@ -399,6 +399,16 @@ function resultItems(tree: HoistTree): HoistItemNode[] {
   return out;
 }
 
+/**
+ * Inspection date of the sheet (DD-MM-YYYY): the date edited on the web, else
+ * the upload date of the label photo.
+ */
+function inspectionDateText(edited: string | null | undefined, labelUploadedAt: string | null | undefined): string {
+  const m = edited ? /^(\d{4})-(\d{2})-(\d{2})$/.exec(edited) : null;
+  if (m) return `${m[3]}-${m[2]}-${m[1]}`;
+  return labelUploadedAt ? formatDateES(labelUploadedAt).replace(/\//g, '-') : '';
+}
+
 /** Brake clearance ranges (mm) of the "verificación holgura de freno" items. */
 const BRAKE_RANGES: Record<string, [number, number]> = {
   freno_holgura_020_050: [0.2, 0.5],
@@ -476,7 +486,7 @@ async function renderRevisionDetail(doc: jsPDF, ctx: HoistPdfContext, variant: H
         { content: 'TAG', rowSpan: 2, styles: { fontStyle: 'bold', fontSize: 14, halign: 'center', valign: 'middle' } },
         { content: val(d.tag), rowSpan: 2, styles: { fontStyle: 'bold', fontSize: 14, halign: 'center', valign: 'middle' } },
         { content: 'FECHA INSPECCIÓN', styles: label },
-        { content: ctx.labelPhoto?.uploadedAt ? formatDateES(ctx.labelPhoto.uploadedAt).replace(/\//g, '-') : '' },
+        { content: inspectionDateText(d.inspectionDate, ctx.labelPhoto?.uploadedAt) },
       ],
       [
         { content: 'CONDICIÓN', styles: label },

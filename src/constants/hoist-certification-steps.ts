@@ -78,7 +78,6 @@ export const HOIST_CERT_CATALOG: readonly HoistCertCatalogEntry[] = [
   { code: 'preparativos', labelEs: 'Preparativos', labelEn: 'Preparations', sortOrder: 1, parentCode: null, isStep: true, isGroup: false, isItem: false, itemType: null },
   { code: 'prep_viento', labelEs: 'Viento inferior a 15 m/s', labelEn: 'Wind below 15 m/s', sortOrder: 2, parentCode: 'preparativos', isStep: false, isGroup: false, isItem: true, itemType: 'photo' },
   { code: 'prep_etiqueta_polipasto', labelEs: 'Etiqueta polipasto', labelEn: 'Hoist label', sortOrder: 3, parentCode: 'preparativos', isStep: false, isGroup: false, isItem: true, itemType: 'photo' },
-  { code: 'prep_certificado_peso', labelEs: 'Certificado de peso patrón', labelEn: 'Standard weight certificate', sortOrder: 4, parentCode: 'preparativos', isStep: false, isGroup: false, isItem: true, itemType: 'photo' },
 
   // ── Paso 2: Inspección Visual y mecánica ──────────────────────────────────
   { code: 'inspeccion_visual', labelEs: 'Inspección Visual y mecánica', labelEn: 'Visual and mechanical inspection', sortOrder: 10, parentCode: null, isStep: true, isGroup: false, isItem: false, itemType: null },

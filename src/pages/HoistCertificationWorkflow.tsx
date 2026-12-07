@@ -1160,10 +1160,19 @@ function HoistDetailsPanel({
         <label style={reportTextLabel}>
           <span>{t('hoist.inspectionDate')}</span>
           <input
+            type="date"
             style={detailInput}
-            readOnly
-            value={labelPhoto?.uploadedAt ? new Date(labelPhoto.uploadedAt).toLocaleDateString('es-CL') : '—'}
+            readOnly={readOnly}
+            disabled={save.isPending}
+            value={details?.inspectionDate || toIsoDate(labelPhoto?.uploadedAt)}
             title={t('hoist.inspectionDateHint')}
+            onChange={(e) => {
+              if (readOnly) return;
+              save.mutate(
+                { inspectionDate: e.target.value || null },
+                { onError: (err) => toast.error((err as Error)?.message || t('hoist.reportTextError')) },
+              );
+            }}
           />
         </label>
         {field('manufacturer', t('hoist.manufacturer'))}
@@ -1193,6 +1202,14 @@ function HoistDetailsPanel({
       </div>
     </div>
   );
+}
+
+/** Local YYYY-MM-DD of a timestamp (for <input type="date">); '' when absent. */
+function toIsoDate(ts: string | null | undefined): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (isNaN(d.getTime())) return '';
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
 
 const CONDITION_KEY: Record<HoistConditionValue, string> = {
