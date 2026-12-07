@@ -299,6 +299,25 @@ export function daysBetween(from: string, to: string): string[] {
   return out;
 }
 
+export type ProgressRange = 'all' | '30' | '7';
+
+/**
+ * Days of the charts: from the earliest campaign start / done item (or the
+ * last 30 / 7 days) up to today.
+ */
+export function progressDays(campaigns: ProgressCampaign[], range: ProgressRange): string[] {
+  const today = dayKey(new Date());
+  const starts = campaigns.flatMap((c) => [c.createdAt, ...c.units.flatMap((u) => u.doneAt)]).filter(Boolean).sort();
+  let from = starts.length ? dayKey(starts[0]!) : today;
+  if (range !== 'all') {
+    const d = new Date();
+    d.setDate(d.getDate() - (Number(range) - 1));
+    const r = dayKey(d);
+    if (r > from) from = r;
+  }
+  return daysBetween(from, today);
+}
+
 /** Progress (0..100) of a set of units at the end of `day`: mean of each unit's %. */
 export function progressAt(units: ProgressUnit[], day: string): number {
   if (units.length === 0) return 0;
