@@ -110,6 +110,68 @@ export const REPAIR_STAGE_CATALOG_BY_CODE: Record<string, RepairStageCatalogEntr
     {} as Record<string, RepairStageCatalogEntry>,
   );
 
+/**
+ * Parque San Pedro: extra stages the technician app seeds after "Saneado"
+ * (codes and numbering mirror the app, RepairStages.SAN_PEDRO_* in Repair.kt).
+ * They are MANDATORY for the web: always shown, even if the app stored them
+ * as an optional group not yet enabled. The stages that follow are shifted.
+ */
+export const SAN_PEDRO_STAGE_NUMBERS: Record<string, string> = {
+  sp4: '4',
+  sp4_1: '4.1',
+  sp4_1_1: '4.1.1',
+  sp4_1_2: '4.1.2',
+  sp4_1_3: '4.1.3',
+  sp4_1_4: '4.1.4',
+  sp5: '5',
+  sp5_1: '5.1',
+  sp5_1_1: '5.1.1',
+  sp5_1_2: '5.1.2',
+  sp5_1_3: '5.1.3',
+  sp5_1_4: '5.1.4',
+  sp5_1_5: '5.1.5',
+};
+
+/** True for the San Pedro extra stages (always visible on the web). */
+export function isSanPedroStage(code: string): boolean {
+  return code in SAN_PEDRO_STAGE_NUMBERS;
+}
+
+/** Visible number of the other stages in a San Pedro repair (shifted after 4 and 5). */
+const SAN_PEDRO_SHIFTED_NUMBERS: Record<string, string> = {
+  etiqueta: '1',
+  analisis_falla: '2',
+  saneado: '3',
+  lam_int: '6',
+  lam_int_vacio: '6.1',
+  lam_int_manta: '6.2',
+  lam_int_resultado: '6.3',
+  lam_int_ajuste: '6.4',
+  nucleo: '7',
+  nucleo_vacio: '7.1',
+  nucleo_manta: '7.2',
+  nucleo_resultado: '7.3',
+  nucleo_ajuste: '7.4',
+  laminacion: '8',
+  sistema_vacio: '9',
+  manta_termica: '10',
+  resultado_laminacion: '11',
+  ajuste_post_laminado: '12',
+  aplicacion_filler: '13',
+  ajuste_post_filler: '14',
+  pintura_primera_mano: '15',
+};
+
+/**
+ * Number shown next to a stage. San Pedro repairs (they have stage `sp4`) use
+ * the app numbering (4, 4.1, 4.1.1 … 5.1.5, then 6…15); other repairs keep
+ * their sort_order as before.
+ */
+export function repairStageDisplayNumber(code: string, sortOrder: number, sanPedro: boolean): string {
+  if (sanPedro) return SAN_PEDRO_STAGE_NUMBERS[code] ?? SAN_PEDRO_SHIFTED_NUMBERS[code] ?? String(sortOrder);
+  return String(sortOrder);
+}
+
 /** Localized fallback label for a stage code (used when repair_stage.stage_label is null). */
 export function getStageCatalogLabel(code: string, locale: 'es' | 'en'): string {
   const stage = REPAIR_STAGE_CATALOG_BY_CODE[code];

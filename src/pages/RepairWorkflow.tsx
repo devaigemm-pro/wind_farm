@@ -1,3 +1,4 @@
+import { repairStageDisplayNumber } from '@/constants/repair-stages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Loader2, Pencil, Plus, RotateCcw, Star, Trash2, Upload, X } from 'lucide-react';
@@ -1698,7 +1699,13 @@ function StageRow({
       onDrop={dragEnabled ? handleStageDrop : undefined}
     >
       <div style={stageHeader}>
-        <span style={stageOrder}>{stage.sortOrder}</span>
+        <span style={stageOrder}>
+          {repairStageDisplayNumber(
+            stage.stageCode,
+            stage.sortOrder,
+            defectStages.some((s) => s.stageCode === 'sp4'),
+          )}
+        </span>
         <h3 style={stageTitle}>{stage.stageLabel}</h3>
         <span style={stageCount}>
           {photos.length} {t('repair.photos')} · {selected.length} {t('repair.selected')}
