@@ -11,6 +11,7 @@ import {
   LogOut,
   ChevronsLeft,
   ChevronsRight,
+  TrendingUp,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { NavItem } from '@/components/molecules';
@@ -48,6 +49,7 @@ export function Sidebar({
       title: t('sidebar.overview'),
       items: [
         { icon: LayoutDashboard, label: t('sidebar.dashboard'), path: '/dashboard' },
+        { icon: TrendingUp, label: t('sidebar.progress'), path: '/progress' },
       ],
     },
     {
@@ -98,6 +100,7 @@ export function Sidebar({
               title: t('sidebar.overview'),
               items: [
                 { icon: LayoutDashboard, label: t('sidebar.dashboard'), path: '/dashboard' },
+                { icon: TrendingUp, label: t('sidebar.progress'), path: '/progress' },
               ],
             },
             {

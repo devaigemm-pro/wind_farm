@@ -11,6 +11,7 @@ import { LoadingSplash } from '@/components/atoms/LoadingSplash';
 
 const Login = lazy(() => import('@/pages/LoginV2'));
 const Dashboard = lazy(() => import('@/pages/Dashboard'));
+const CampaignProgressPage = lazy(() => import('@/pages/CampaignProgress'));
 const AssetsPage = lazy(() =>
   import('@/pages/Assets').then((m) => ({ default: m.Assets })),
 );
@@ -173,6 +174,7 @@ function AppRoutes() {
       >
         <Route index element={<Navigate to="/dashboard" replace />} />
         <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/progress" element={<CampaignProgressPage />} />
         <Route path="/assets" element={<AssetsPage />} />
         <Route path="/inspections" element={<InspectionsPage />} />
         <Route path="/inspections/new" element={<NewInspectionPage />} />

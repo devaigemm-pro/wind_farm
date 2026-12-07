@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 489
+- **Sesiones analizadas**: 493
 - **Última actualización**: 2026-12-07
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3565,3 +3565,23 @@
 - **Tarea principal**: Cierre tras ocultar sub-etapas de grupos bloqueados (San Pedro); pendiente "a prod"
 - **Observaciones nuevas**: Sin mensaje nuevo; cambio local listo. Sin correcciones.
 - **Patrones confirmados**: iteración incremental sobre la misma pantalla (alta), todo local hasta "a prod" (alta)
+
+### Sesión 490 - 2026-12-07
+- **Tarea principal**: "pasar a prod" — grupos bloqueados de San Pedro muestran solo la etapa principal
+- **Observaciones nuevas**: Ciclo corto pedido → local → prod en minutos. Sin correcciones.
+- **Patrones confirmados**: "pasar a prod" = flujo completo con Vercel CLI (alta), comunicación ultra-mínima (alta)
+
+### Sesión 491 - 2026-12-07
+- **Tarea principal**: Cierre tras deploy de grupos bloqueados San Pedro (solo cabecera)
+- **Observaciones nuevas**: Secuencia completa del feature San Pedro en una tarde: agregar etapas → visibles → bloqueadas → solo cabecera → prod. Sin correcciones.
+- **Patrones confirmados**: iteración incremental rápida (alta), "pasar a prod" = flujo completo (alta), app móvil como fuente de verdad (alta)
+
+### Sesión 492 - 2026-12-07
+- **Tarea principal**: Dashboard "Avance de campañas" (/progress): por parque, avance diario real de reparaciones, limpieza y polipastos con gráficas
+- **Observaciones nuevas**: Pide features grandes en 1 frase conceptual ("dashboard... con gráficas... estado real diario"); el agente decide métricas. Se reutilizaron las reglas de avance existentes de cada workflow (zonas con foto / ítems con dato con freno alternativo / etapas con foto visibles) + fecha real de captura para reconstruir el día a día. INCIDENTE: el dev server local quedó apuntando a PROD porque el shell del agente tenía exportadas VITE_* de .env.production.local (set -a persistente) → relanzar Vite con `env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY` y no usar `set -a` sin subshell.
+- **Patrones confirmados**: alta autonomía en diseño de producto (alta), "replicar lo que ya funciona" (alta), barrido incremental (alta)
+
+### Sesión 493 - 2026-12-07
+- **Tarea principal**: Cierre tras construir el dashboard "Avance de campañas" (/progress) en local; pendiente "a prod"
+- **Observaciones nuevas**: Feature grande entregado de una vez con reglas de avance reutilizadas y verificado con datos reales locales (cruce SQL 7/70 = 10%). Se informó al usuario que el local había estado apuntando a prod. Sin correcciones.
+- **Patrones confirmados**: alta autonomía en diseño de producto (alta), verificar antes de reportar (alta), todo local hasta "a prod" (alta)
