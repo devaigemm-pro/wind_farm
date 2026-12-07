@@ -646,8 +646,10 @@ function mapStages(
   // Visibility rule (report / work actually executed, doc §3): keep a stage only
   // when it's mandatory OR its optional group was enabled by the technician.
   // Disabled optional groups (header + sub-stages) are dropped entirely.
-  // San Pedro extra stages are mandatory: always shown.
-  const visible = nodes.filter((n) => !n.optional || n.enabled || isSanPedroStage(n.stageCode));
+  // San Pedro repairs (they have the extra stages): every stage is shown,
+  // including the optional groups (Laminación interior / Instalación de núcleo).
+  const sanPedro = nodes.some((n) => isSanPedroStage(n.stageCode));
+  const visible = nodes.filter((n) => sanPedro || !n.optional || n.enabled);
   visible.sort((a, b) => a.sortOrder - b.sortOrder);
   return visible;
 }
