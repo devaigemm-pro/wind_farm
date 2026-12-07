@@ -132,6 +132,12 @@ export const SAN_PEDRO_STAGE_NUMBERS: Record<string, string> = {
   sp5_1_5: '5.1.5',
 };
 
+/**
+ * Header stage of each optional group (same list as the app's
+ * RepairStages.OPTIONAL_HEADERS). A locked group shows only its header.
+ */
+export const OPTIONAL_GROUP_HEADERS: readonly string[] = ['lam_int', 'nucleo', 'sp4', 'sp5'];
+
 /** True for the San Pedro extra stages (always visible on the web). */
 export function isSanPedroStage(code: string): boolean {
   return code in SAN_PEDRO_STAGE_NUMBERS;

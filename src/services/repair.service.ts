@@ -1,5 +1,5 @@
 import { supabase } from '@/lib/supabase';
-import { REPAIR_STAGE_CATALOG, isSanPedroStage } from '@/constants/repair-stages';
+import { OPTIONAL_GROUP_HEADERS, REPAIR_STAGE_CATALOG, isSanPedroStage } from '@/constants/repair-stages';
 import { fullName } from '@/utils/fullName';
 import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 import type { RepairCampaignStatus } from '@/types';
@@ -646,10 +646,13 @@ function mapStages(
   // Visibility rule (report / work actually executed, doc §3): keep a stage only
   // when it's mandatory OR its optional group was enabled by the technician.
   // Disabled optional groups (header + sub-stages) are dropped entirely.
-  // San Pedro repairs (they have the extra stages): every stage is shown,
-  // including the optional groups (Laminación interior / Instalación de núcleo).
+  // San Pedro repairs (they have the extra stages): optional groups the app
+  // has NOT unlocked show only their header stage (locked); their sub-stages
+  // are hidden. Unlocked groups show every stage.
   const sanPedro = nodes.some((n) => isSanPedroStage(n.stageCode));
-  const visible = nodes.filter((n) => sanPedro || !n.optional || n.enabled);
+  const visible = nodes.filter(
+    (n) => !n.optional || n.enabled || (sanPedro && OPTIONAL_GROUP_HEADERS.includes(n.stageCode)),
+  );
   visible.sort((a, b) => a.sortOrder - b.sortOrder);
   return visible;
 }
