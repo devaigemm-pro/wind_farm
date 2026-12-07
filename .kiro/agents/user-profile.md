@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 485
+- **Sesiones analizadas**: 489
 - **Última actualización**: 2026-12-07
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3545,3 +3545,23 @@
 - **Tarea principal**: Cierre tras mostrar todas las etapas (incl. 7 Instalación de núcleo) en reparaciones San Pedro; pendiente "a prod"
 - **Observaciones nuevas**: Cuando el usuario lista etapas como "obligatorias" para un parque, espera ver el flujo COMPLETO de ese parque en la web, no solo las nuevas. Sin correcciones explícitas adicionales.
 - **Patrones confirmados**: interpretar desde lo que ve en pantalla (alta), todo local hasta "a prod" (alta)
+
+### Sesión 486 - 2026-12-07
+- **Tarea principal**: Etapas de reparación San Pedro: mostrar todas, pero las no desbloqueadas en la app se ven BLOQUEADAS en la web (sin subir/mover fotos); luego "pasar a prop" (typo de prod)
+- **Observaciones nuevas**: La app manda sobre el estado de las etapas: la web refleja el bloqueo de la app (optional && !enabled = bloqueada con chip "Bloqueada"), no lo desbloquea. Volvió a cortar la verificación local para pasar a prod; se verificó con datos temporales locales + strings en chunks de prod. Typos ("prop") = prod.
+- **Patrones confirmados**: la app móvil como fuente de verdad (alta), "pasar a prod" corta verificación UI (alta), comunicación ultra-mínima (alta)
+
+### Sesión 487 - 2026-12-07
+- **Tarea principal**: Cierre tras deploy de etapas San Pedro (todas visibles, numeración de la app, bloqueadas si la app no las desbloqueó)
+- **Observaciones nuevas**: Regla consolidada para repairs San Pedro: web = espejo del estado de la app (visibilidad total + bloqueo según enabled). Login local de agent-browser falló (fill no envía); para próximas verificaciones UI locales usar token vía API o reintentar con click explícito. Sin correcciones.
+- **Patrones confirmados**: la app móvil como fuente de verdad (alta), "pasar a prod" = flujo completo (alta)
+
+### Sesión 488 - 2026-12-07
+- **Tarea principal**: Etapas bloqueadas (San Pedro): mostrar solo la etapa principal del grupo, sin sub-etapas
+- **Observaciones nuevas**: Refinamiento visual tras ver el deploy en prod: grupo bloqueado = solo cabecera (sp4, sp5, lam_int, nucleo — mismo OPTIONAL_HEADERS que la app); desbloqueado = todas sus sub-etapas. Itera en micro-pasos sobre la misma pantalla (visible → bloqueada → solo cabecera).
+- **Patrones confirmados**: iteración incremental rápida (alta), app como referencia (alta), interpretar desde lo que ve en pantalla (alta)
+
+### Sesión 489 - 2026-12-07
+- **Tarea principal**: Cierre tras ocultar sub-etapas de grupos bloqueados (San Pedro); pendiente "a prod"
+- **Observaciones nuevas**: Sin mensaje nuevo; cambio local listo. Sin correcciones.
+- **Patrones confirmados**: iteración incremental sobre la misma pantalla (alta), todo local hasta "a prod" (alta)
