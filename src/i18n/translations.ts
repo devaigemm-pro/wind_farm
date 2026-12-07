@@ -459,7 +459,7 @@ export const translations: TranslationMap = {
   'hoist.detailsTitle': { en: 'Hoist data', es: 'Datos del polipasto' },
   'hoist.tag': { en: 'TAG', es: 'TAG' },
   'hoist.inspectionDate': { en: 'Inspection date', es: 'Fecha de inspección' },
-  'hoist.inspectionDateHint': { en: 'Upload date of the hoist label photo', es: 'Fecha en que se subió la foto de la etiqueta del polipasto' },
+  'hoist.inspectionDateHint': { en: 'Editable. By default, the upload date of the hoist label photo', es: 'Editable. Por defecto, la fecha en que se subió la foto de la etiqueta del polipasto' },
   'hoist.manufacturer': { en: 'Manufacturer', es: 'Fabricante' },
   'hoist.model': { en: 'Model', es: 'Modelo' },
   'hoist.serialNumber': { en: 'Serial number', es: 'Número de serie' },

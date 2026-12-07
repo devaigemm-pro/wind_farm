@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 471
-- **Última actualización**: 2026-11-27
+- **Sesiones analizadas**: 478
+- **Última actualización**: 2026-12-07
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3471,3 +3471,40 @@
 - **Tarea principal**: Botón "Generar informe" individual solo con datos completos; freno = basta una holgura; en Anexo I no mostrar el freno vacío
 - **Observaciones nuevas**: Define reglas de negocio de completitud con ejemplos de dominio ("en el caso del freno debe estar al menos uno") — implica que los ítems alternativos cuentan como uno. Agrega el pedido complementario en un segundo mensaje ("además...") mientras el agente trabaja. Sin correcciones.
 - **Patrones confirmados**: URL exacta como referencia (alta), encadena pedidos con "además" (alta), reglas de negocio breves que el agente debe generalizar a toda la app (lista, contador, botones) (alta)
+- (Sesión 471, cont.) "pasar a prod" sin migraciones: merge + push + vercel; verificación por strings en chunks (i18n vive en design-system-*.js, lógica hoist en HoistCertificationWorkflow-*.js).
+
+### Sesión 472 - 2026-11-27
+- **Tarea principal**: "pasar a prod" — deploy de completitud de polipastos (freno alternativo, botón individual bloqueado, Anexo I sin freno vacío)
+- **Observaciones nuevas**: Ciclo corto feature → validación local → "pasar a prod" en el mismo día, sin revisar en detalle; confía en la verificación del agente. Sin correcciones.
+- **Patrones confirmados**: deploy solo con orden explícita (alta), "pasar a prod" = flujo completo con Vercel CLI (alta), comunicación ultra-mínima (alta)
+
+### Sesión 473 - 2026-12-02
+- **Tarea principal**: Pregunta conceptual a "compañero": para qué sirve "render" en el proyecto
+- **Observaciones nuevas**: pregunta de una frase, ambigua (React render, endpoint render de Supabase, render de logo a PNG). No existe Render.com en el proyecto. Se respondió con los 3 sentidos y se pidió aclaración.
+- **Patrones confirmados**: español, comunicación ultra-mínima, usa "compañero" también para preguntas de comprensión, no solo implementación
+
+### Sesión 474 - 2026-12-02
+- **Tarea principal**: Revisar si los requerimientos (.kiro/specs/wind-blade-inspection/requirements.md) están actualizados con las funcionalidades y cambios hechos desde el inicio
+- **Observaciones nuevas**: pide auditoría de documentación, no código. Se encontró que requirements/design/tasks no se tocan desde agosto; faltan reparaciones, cotizaciones, limpieza, polipastos, roles/acceso, administración y cargas. Se propuso plan (secciones 19-25) y se esperó aprobación antes de editar.
+- **Patrones confirmados**: español, mensaje de una frase, meta-nivel (cuida la documentación del proyecto), no repitió "compañero" en el segundo mensaje
+
+### Sesión 475 - 2026-12-02
+- **Tarea principal**: Aprobó con "hazlo" actualizar requirements.md (secciones 19-25 nuevas + ajustes a 1.2, 12, 15, 17)
+- **Observaciones nuevas**: aprueba planes con una palabra. Documentación del spec se redactó desde código/migraciones/docs móvil. Quedaron pendientes 16B, design.md y tasks.md.
+- **Patrones confirmados**: español, ultra-breve, alta autonomía, cuida documentación (meta-nivel), aprueba propuesta antes de editar
+
+### Sesión 476 - 2026-12-02
+- **Tarea principal**: "actualiza el documento por completo": auditar en detalle cada requisito de requirements.md (actualizado/agregado/eliminado) y reescribirlo
+- **Observaciones nuevas**: tras aprobar el plan parcial, pide la versión completa (secciones 1-18 incluidas). Se auditó con 4 sub-agentes en paralelo (solo lectura) y se aplicó con script. Quiere ver qué cambió, qué se agregó y qué se eliminó.
+- **Patrones confirmados**: español, ultra-breve, alta autonomía, exige completitud ("por completo", "en detalle"), meta-nivel documentación
+- (Sesión 472, cont.) Bug RLS "new row violates ... campaign" en polipastos: técnicos (16 usuarios) no podían UPDATE campaign (hoist_details por OCR automático al abrir, comentario/recomendación, estado). Reproducido en prod con transacción + rollback (`set local role authenticated` + request.jwt.claims del técnico). Fix: policy UPDATE solo para tipos hoist y roles technician/inspector/admin/supervisor (migración 20261128130000). Aplicar a prod requiere su OK (cambio de permisos).
+
+### Sesión 477 - 2026-12-07
+- **Tarea principal**: Bug RLS en polipastos ("new row violates row-level security policy for table campaign") reportado con screenshot
+- **Observaciones nuevas**: Reporta bugs de usuarios finales con solo un screenshot + "algunos usuarios tienen este error" — espera que el agente encuentre qué usuarios/rol y la causa. "algunos usuarios" = pista de permisos por rol. Migración de permisos queda local esperando su OK para prod.
+- **Patrones confirmados**: screenshot como spec/prueba (alta), confía en diagnóstico del agente (alta), verificación DB vía supabase db query --linked con transacción + rollback (alta), deploy/permisos en prod solo con orden explícita (alta)
+
+### Sesión 478 - 2026-12-07
+- **Tarea principal**: Cierre tras diagnóstico del error RLS de técnicos en polipastos (migración lista, pendiente "a prod")
+- **Observaciones nuevas**: Sin mensaje nuevo del usuario; queda esperando OK para aplicar el cambio de permisos en prod. Sin correcciones.
+- **Patrones confirmados**: cambios de permisos/deploy en prod solo con orden explícita (alta), diagnóstico de bugs por rol vía DB (alta)

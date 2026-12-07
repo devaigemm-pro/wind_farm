@@ -113,6 +113,8 @@ export interface HoistDetails {
   model?: string | null;
   serialNumber?: string | null;
   year?: string | null;
+  /** Inspection date edited on the web (YYYY-MM-DD); absent = label photo upload date. */
+  inspectionDate?: string | null;
   /** Manual override; null/absent = computed from the check results. */
   condition?: HoistConditionValue | null;
   /** When OCR of the label photo last ran (so it doesn't run on every visit). */
