@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 478
+- **Sesiones analizadas**: 485
 - **Última actualización**: 2026-12-07
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -130,6 +130,8 @@
 - **tipo de ítem nuevo: no inferirlo del resto de la etapa; posición: donde él diga** — al agregar ítems a la certificación de polipastos, "editable" con datos que vienen de la app = valor en caja de texto (measurement + webEditable), no verificación aunque el resto de la etapa sea verificación. Si no dice dónde van, preguntar en vez de ponerlos al final. En una etapa con sub-grupos, los ítems nuevos van en un sub-grupo con título, igual que los demás.
 
 - **"cada instrucción aplica al informe del que se habla"** — cuando hay dos variantes de un entregable (Anexo I certificados / Anexo II no certificados) y el usuario manda evidencia (screenshots) de una, los cambios aplican SOLO a esa variante. No generalizar a ambas. Si el mensaje mezcla instrucciones, asignar cada una a su informe; ante duda preguntar.
+
+- **"la app ya lo tiene" = la app es la referencia** — cuando el usuario dice que la app móvil ya implementa algo, revisar el código de la app (~/Documents/Kiro/wind_farm_drone) y los datos que ya escribió en prod ANTES de crear datos o códigos nuevos en la web. Replicar códigos, labels y numeración exactos.
 
 ## 8. Historial de Observaciones por Sesión
 
@@ -3508,3 +3510,38 @@
 - **Tarea principal**: Cierre tras diagnóstico del error RLS de técnicos en polipastos (migración lista, pendiente "a prod")
 - **Observaciones nuevas**: Sin mensaje nuevo del usuario; queda esperando OK para aplicar el cambio de permisos en prod. Sin correcciones.
 - **Patrones confirmados**: cambios de permisos/deploy en prod solo con orden explícita (alta), diagnóstico de bugs por rol vía DB (alta)
+
+### Sesión 479 - 2026-12-07
+- **Tarea principal**: Levantar el local (Docker/Supabase/Vite caídos tras reinicio), fecha de inspección editable, quitar ítem "Certificado de peso patrón", y "pasar a prod" (incluye permiso RLS de técnicos)
+- **Observaciones nuevas**: Interrumpe la verificación local para ir directo a prod — cuando dice "pasar a prod" acepta implícitamente el cambio de permisos pendiente. Tras reinicio del Mac /tmp se borra (plist launchd, venv de pdf); Vite con nohup necesita '< /dev/null' o queda suspendido (estado T). Eliminar ítem de catálogo = solo quitarlo del front (fotos viejas quedan en DB, ocultas).
+- **Patrones confirmados**: encadena pedidos con "además" (alta), "pasar a prod" = flujo completo (alta), comunicación ultra-mínima (alta)
+
+### Sesión 480 - 2026-12-07
+- **Tarea principal**: Cierre tras deploy de fecha de inspección editable, quitar "Certificado de peso patrón" y permiso RLS de técnicos en polipastos
+- **Observaciones nuevas**: Prioriza velocidad: corta la verificación local en UI y pide prod; el agente debe compensar verificando en prod (DB con transacción + rollback, strings en chunks) y decir explícitamente qué no se probó en pantalla. Sin correcciones.
+- **Patrones confirmados**: "pasar a prod" = flujo completo (alta), comunicación ultra-mínima (alta), encadena pedidos con "además" (alta)
+
+### Sesión 481 - 2026-12-07
+- **Tarea principal**: Agregar etapas/sub-etapas nuevas de reparación (4.1 Laminación viga carbono + Short cut… / 5 Remoción de Shell de pala donante🔒…) después de "Saneado", sin reemplazar, solo desplazar; luego acotó "solo para parque San Pedro"
+- **Observaciones nuevas**: Da la lista de etapas copiada de otra fuente (numeración jerárquica 4.1 / 5.1.x, emoji 🔒) y precisa el alcance en un segundo mensaje. Las etapas de reparación viven en DB: repair_stage (filas por reparación, sort_order = número mostrado en la web) creadas por la app móvil desde repair_stage_catalog GLOBAL (sin wind_farm). San Pedro II (be2ff3fb-710d-4202-ae54-642e1375869c) tiene 1 reparación/21 etapas. Se preguntó antes de tocar prod: etapa "4" faltante, significado de 🔒 (grupo opcional vs encabezado), obligatorias/opcionales, soporte en app móvil.
+- **Patrones confirmados**: verificar origen del dato (DB vs front) antes de editar (alta), encadena precisiones con un segundo mensaje (alta), preguntar solo ante ambigüedad real de datos en prod (alta)
+
+### Sesión 482 - 2026-12-07
+- **Tarea principal**: Etapas extra de reparación para San Pedro (4 / 4.1.x / 5 / 5.1.x) tras "Saneado", obligatorias; la app ya las tiene
+- **Observaciones nuevas**: Responde preguntas numeradas en una sola línea "1.- … 2.- …". "la app ya las tiene" = buscar el código de la app (~/Documents/Kiro/wind_farm_drone, Repair.kt RepairStages.SAN_PEDRO_*, sin commitear) y replicar sus códigos (sp4…sp5_1_5) y numeración; la app ya había sembrado las filas en prod (optional=true, enabled=false) → no se tocó la DB, solo la web (visibles siempre + numeración igual a la app).
+- **Patrones confirmados**: "usar el mismo método que X" / replicar lo que ya funciona (alta), verificar origen del dato (DB vs app vs front) antes de editar (alta)
+
+### Sesión 483 - 2026-12-07
+- **Tarea principal**: Cierre tras habilitar en la web las etapas San Pedro (sp4…sp5_1_5) visibles siempre y con numeración de la app; pendiente "a prod"
+- **Observaciones nuevas**: Quedó abierto si quiere los labels exactos de su lista en la DB (la app guardó minúsculas "short cut"/"shell") y si las etapas deben ser obligatorias también en la app móvil. Sin correcciones.
+- **Patrones confirmados**: la app móvil como referencia de códigos/datos (alta), todo local hasta "a prod" (alta)
+
+### Sesión 484 - 2026-12-07
+- **Tarea principal**: "no puedo visualizar la etapa 7 Instalación de núcleo y sus sub etapas" (San Pedro)
+- **Observaciones nuevas**: CORRECCIÓN implícita — el agente había mantenido ocultos los grupos opcionales no activados por el técnico (regla previa de la web). En San Pedro el usuario espera ver TODAS las etapas (1..15 con sub-etapas). Fix: en reparaciones San Pedro (tienen sp4) se muestran todas las etapas. Otros parques sin cambio.
+- **Patrones confirmados**: reporta lo que no ve en pantalla con el número/nombre exacto (alta), iteración incremental sobre la misma pantalla (alta)
+
+### Sesión 485 - 2026-12-07
+- **Tarea principal**: Cierre tras mostrar todas las etapas (incl. 7 Instalación de núcleo) en reparaciones San Pedro; pendiente "a prod"
+- **Observaciones nuevas**: Cuando el usuario lista etapas como "obligatorias" para un parque, espera ver el flujo COMPLETO de ese parque en la web, no solo las nuevas. Sin correcciones explícitas adicionales.
+- **Patrones confirmados**: interpretar desde lo que ve en pantalla (alta), todo local hasta "a prod" (alta)
