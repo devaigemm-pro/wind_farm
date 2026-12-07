@@ -1,7 +1,7 @@
 import { repairStageDisplayNumber } from '@/constants/repair-stages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Loader2, Pencil, Plus, RotateCcw, Star, Trash2, Upload, X } from 'lucide-react';
+import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Loader2, Lock, Pencil, Plus, RotateCcw, Star, Trash2, Upload, X } from 'lucide-react';
 import { useLanguage } from '@/components/design-system';
 import { useToast } from '@/store/toastStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -1552,14 +1552,17 @@ function StageRow({
 
   // This stage can RECEIVE a moved photo only when writable and it's a real
   // stage (has a repair_stage_id — catalog fallback stages have stageId null).
-  const canReceiveMove = !readOnly && !!onMovePhoto && stage.stageId != null;
+  // Optional stage NOT unlocked by the technician in the app: shown, but
+  // locked on the web (no uploads, no photos moved in, no reorder).
+  const locked = stage.optional && !stage.enabled;
+  const canReceiveMove = !readOnly && !locked && !!onMovePhoto && stage.stageId != null;
 
   // This stage can RECEIVE an UPLOAD (drop files from disk / "+" button) only
   // when writable, it's a real stage (has a repair_stage_id), and the defect
   // has a repair row (repairId) to attach the photo to. Catalog fallback stages
   // (no repair_stage_id) can't be uploaded to.
   const canUpload =
-    !readOnly && !!onUploadPhoto && stage.stageId != null && repairId != null;
+    !readOnly && !locked && !!onUploadPhoto && stage.stageId != null && repairId != null;
 
   // Run the upload for a batch of files, scoping the spinner to THIS stage.
   const runUpload = async (files: File[]) => {
@@ -1644,7 +1647,7 @@ function StageRow({
   };
 
   // ── Reorder the selected-for-report photos by dragging (same stage) ─────────
-  const canReorder = !readOnly && !!onReorderSelected;
+  const canReorder = !readOnly && !locked && !!onReorderSelected;
   const isReorderDrag = (e: React.DragEvent) =>
     canReorder && !!dragId && selected.some((p) => p.id === dragId) && !isForeignDrag(e);
   const endDrag = () => {
@@ -1706,7 +1709,12 @@ function StageRow({
             defectStages.some((s) => s.stageCode === 'sp4'),
           )}
         </span>
-        <h3 style={stageTitle}>{stage.stageLabel}</h3>
+        <h3 style={locked ? { ...stageTitle, color: '#9CA3AF' } : stageTitle}>{stage.stageLabel}</h3>
+        {locked && (
+          <span style={lockedChip} title={t('repair.stageLockedHint')}>
+            <Lock size={12} /> {t('repair.stageLocked')}
+          </span>
+        )}
         <span style={stageCount}>
           {photos.length} {t('repair.photos')} · {selected.length} {t('repair.selected')}
         </span>
@@ -2129,6 +2137,10 @@ const stageDropHintActive: React.CSSProperties = {
 const stageOrder: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', justifyContent: 'center', width: 22, height: 22,
   borderRadius: '50%', background: 'rgba(90,143,90,0.15)', color: C.brand, fontSize: 11, fontWeight: 700, flexShrink: 0,
+};
+const lockedChip: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', gap: 4, padding: '2px 8px', borderRadius: 4,
+  fontSize: 11, fontWeight: 600, background: '#F3F4F6', color: '#6B7280', flexShrink: 0,
 };
 const stageTitle: React.CSSProperties = { fontSize: 14, fontWeight: 600, color: '#1a1a1a', margin: 0, flex: 1 };
 const stageCount: React.CSSProperties = { fontSize: 12, color: C.muted };
