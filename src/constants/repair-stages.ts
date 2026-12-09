@@ -118,11 +118,16 @@ export const REPAIR_STAGE_CATALOG_BY_CODE: Record<string, RepairStageCatalogEntr
  */
 export const SAN_PEDRO_STAGE_NUMBERS: Record<string, string> = {
   sp4: '4',
+  // Stage 4 (updated in the app): flat sub-stages 4.1..4.9 (codes kept by the app).
   sp4_1: '4.1',
-  sp4_1_1: '4.1.1',
-  sp4_1_2: '4.1.2',
-  sp4_1_3: '4.1.3',
-  sp4_1_4: '4.1.4',
+  sp4_1_1: '4.2',
+  sp4_1_2: '4.3',
+  sp4_1_3: '4.4',
+  sp4_1_4: '4.5',
+  sp4_1_5: '4.6',
+  sp4_1_6: '4.7',
+  sp4_1_7: '4.8',
+  sp4_1_8: '4.9',
   sp5: '5',
   sp5_1: '5.1',
   sp5_1_1: '5.1.1',

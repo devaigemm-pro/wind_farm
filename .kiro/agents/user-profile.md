@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 493
-- **Última actualización**: 2026-12-07
+- **Sesiones analizadas**: 503
+- **Última actualización**: 2026-12-09
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3585,3 +3585,53 @@
 - **Tarea principal**: Cierre tras construir el dashboard "Avance de campañas" (/progress) en local; pendiente "a prod"
 - **Observaciones nuevas**: Feature grande entregado de una vez con reglas de avance reutilizadas y verificado con datos reales locales (cruce SQL 7/70 = 10%). Se informó al usuario que el local había estado apuntando a prod. Sin correcciones.
 - **Patrones confirmados**: alta autonomía en diseño de producto (alta), verificar antes de reportar (alta), todo local hasta "a prod" (alta)
+
+### Sesión 494 - 2026-12-07
+- **Tarea principal**: "pasar a prod" — dashboard Avance de campañas (/progress)
+- **Observaciones nuevas**: Verificado: chunk CampaignProgress en prod, ruta /progress 200 y bundle apunta a Supabase prod (no a local). Sin correcciones.
+- **Patrones confirmados**: "pasar a prod" = flujo completo (alta), comunicación ultra-mínima (alta)
+
+### Sesión 495 - 2026-12-07
+- **Tarea principal**: Cierre tras deploy del dashboard Avance de campañas
+- **Observaciones nuevas**: Sin mensaje nuevo; feature en prod esperando su revisión visual. Sin correcciones.
+- **Patrones confirmados**: "pasar a prod" = flujo completo (alta), alta autonomía (alta)
+
+### Sesión 496 - 2026-12-07
+- **Tarea principal**: Entregar la lógica del dashboard Avance de campañas para el desarrollador del app móvil
+- **Observaciones nuevas**: Pide specs para terceros (dev del app) → formato docs/INSTRUCCIONES-APP-MOVIL-*.md (mismo estilo que limpieza/polipastos): reglas por tipo, endpoints rest/v1 exactos, fórmulas, pseudocódigo Kotlin, ejemplo de verificación y limitaciones. Sin correcciones.
+- **Patrones confirmados**: documentación como contrato con el app (alta), replicar formato existente (alta)
+
+### Sesión 497 - 2026-12-07
+- **Tarea principal**: Cierre tras entregar docs/INSTRUCCIONES-APP-MOVIL-avance-campanas.md (lógica del dashboard para el dev del app)
+- **Observaciones nuevas**: Sin mensaje nuevo. Sin correcciones.
+- **Patrones confirmados**: documentación como contrato web↔app (alta)
+
+### Sesión 498 - 2026-12-07
+- **Tarea principal**: Exportar el avance de campañas a PDF usando la portada de cada tipo de campaña
+- **Observaciones nuevas**: "usar la portada de cada campaña según corresponda" = reutilizar EXACTAMENTE las portadas existentes: repairs.png (reparación y limpieza, logo izq, título abajo) y Portada_polipasto.png (polipastos, logo der, título al medio), overlay verde. PDF: botón por sección + "Exportar todo" (una portada por tipo). Verificado renderizando el PDF.
+- **Patrones confirmados**: replicar lo que ya funciona (alta), iteración incremental sobre el mismo feature (alta), alta autonomía (alta)
+
+### Sesión 499 - 2026-12-07
+- **Tarea principal**: Cierre tras exportación PDF del avance de campañas (local; pendiente "a prod")
+- **Observaciones nuevas**: Queda abierta la propuesta de distinguir reparaciones con misma turbina+pala (etiquetas duplicadas "WTG06 · LE"). Sin correcciones.
+- **Patrones confirmados**: replicar portadas/formatos existentes (alta), todo local hasta "a prod" (alta)
+
+### Sesión 500 - 2026-12-09
+- **Tarea principal**: Reestructurar etapa 4 de reparación San Pedro (4.1–4.9 planas, postcurado 70°, Mesh/Shortcut/Biax)
+- **Observaciones nuevas**: Esta vez la app NO tiene la estructura nueva (Repair.kt sigue con sp4_1 / sp4_1_1..4). La app reconcilia etapas San Pedro al abrir (inserta códigos faltantes y fuerza sort_order de su catálogo) → cambiar solo DB/web se revierte o duplica. Se preguntó antes de tocar prod: quién actualiza la app y confirmación de códigos. En prod: sp4 desbloqueado con 7 fotos (cabecera), sub-etapas sin fotos.
+- **Patrones confirmados**: app como fuente de verdad (alta), verificar origen del dato antes de editar (alta), preguntar ante cambios en prod con dependencia de otro sistema (alta)
+
+### Sesión 501 - 2026-12-09
+- **Tarea principal**: Cierre con preguntas pendientes sobre la reestructura de la etapa 4 de San Pedro (quién actualiza la app; "Shortcut" en 4.6)
+- **Observaciones nuevas**: Sin respuesta aún; no se tocó prod, web ni app. También pendientes: "a prod" del PDF de avance y si distinguir reparaciones con misma turbina+pala. Sin correcciones.
+- **Patrones confirmados**: app móvil como fuente de verdad (alta), preguntar antes de cambios en prod con dependencia de otro sistema (alta)
+
+### Sesión 502 - 2026-12-09
+- **Tarea principal**: Etapa 4 San Pedro reestructurada (4.1–4.9); "la app ya modificó las etapas", "la nueva lista reemplaza a la anterior"
+- **Observaciones nuevas**: Cuando dice "la app ya lo modificó", la app también reconcilia la DB de prod al abrir: las filas ya estaban (códigos sp4_1..sp4_1_8 conservados, labels nuevos, sort_order corrido). La web solo necesitó replicar la numeración del displayNumber de Repair.kt. Siempre releer Repair.kt + filas de prod antes de tocar nada.
+- **Patrones confirmados**: app móvil como fuente de verdad (alta), mínimo cambio necesario (alta), responde preguntas numeradas en una línea (alta)
+
+### Sesión 503 - 2026-12-09
+- **Tarea principal**: Cierre tras ajustar la numeración web de la etapa 4 de San Pedro (4.1–4.9) a la de la app
+- **Observaciones nuevas**: Pendiente "a prod" (numeración etapa 4 + PDF de avance) y la propuesta de distinguir reparaciones con misma turbina+pala. Sin correcciones.
+- **Patrones confirmados**: app móvil como fuente de verdad (alta), todo local hasta "a prod" (alta)

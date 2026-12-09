@@ -13,7 +13,9 @@ import {
   XAxis,
   YAxis,
 } from 'recharts';
-import { ChevronDown, ChevronRight, ExternalLink, RefreshCw } from 'lucide-react';
+import { ChevronDown, ChevronRight, Download, ExternalLink, Loader2, RefreshCw } from 'lucide-react';
+import { useToast } from '@/store/toastStore';
+import { exportCampaignProgressPdf } from '@/services/campaignProgressPdf.service';
 import './Dashboard.css';
 import { FilterSelect } from '@/components/atoms/FilterSelect';
 import { ChartCard } from '@/components/organisms/ChartCard';
@@ -21,12 +23,13 @@ import { useLanguage } from '@/components/design-system';
 import { useCampaignProgress, useProgressWindFarms } from '@/hooks/useCampaignProgress';
 import {
   dayKey,
-  daysBetween,
   itemsOn,
+  progressDays,
   progressAt,
   unitsCompletedBy,
   type ProgressCampaign,
   type ProgressKind,
+  type ProgressRange,
 } from '@/services/campaignProgress.service';
 
 /** Matte palette (same family as the dashboard charts). */
@@ -39,7 +42,7 @@ const KIND_KEYS: Record<ProgressKind, { title: string; unit: string; items: stri
   hoist: { title: 'progress.hoist', unit: 'progress.unitTurbines', items: 'progress.itemsHoist' },
 };
 
-type Range = 'all' | '30' | '7';
+type Range = ProgressRange;
 
 const shortDay = (k: string) => {
   const [, m, d] = k.split('-');
@@ -69,6 +72,21 @@ export default function CampaignProgress() {
   const kinds: ProgressKind[] = ['repair', 'cleaning', 'hoist'];
   const data = progress.data;
   const hasAny = !!data && kinds.some((k) => data[k].length > 0);
+  const toast = useToast();
+  const [exporting, setExporting] = useState<string | null>(null);
+  const farmName = farms.data?.find((f) => f.id === farmId)?.name ?? '';
+  // Export one type (its own cover) or every type of the farm (one cover each).
+  const exportPdf = async (which: ProgressKind | 'all') => {
+    if (!data || exporting) return;
+    setExporting(which);
+    try {
+      await exportCampaignProgressPdf({ farmName, data, kinds: which === 'all' ? kinds : [which], range });
+    } catch (err) {
+      toast.error((err as Error)?.message || t('progress.exportError'));
+    } finally {
+      setExporting(null);
+    }
+  };
 
   return (
     <div className="dashboard-page">
@@ -97,6 +115,16 @@ export default function CampaignProgress() {
             <RefreshCw size={14} style={progress.isFetching ? { animation: 'spin 1s linear infinite' } : undefined} />
             {t('progress.refresh')}
           </button>
+          <button
+            type="button"
+            style={{ ...exportBtn, opacity: !hasAny || !!exporting ? 0.5 : 1 }}
+            onClick={() => void exportPdf('all')}
+            disabled={!hasAny || !!exporting}
+            title={t('progress.exportAllHint')}
+          >
+            {exporting === 'all' ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={14} />}
+            {t('progress.exportAll')}
+          </button>
         </div>
       </div>
       <p style={hint}>{t('progress.hint')}</p>
@@ -108,7 +136,16 @@ export default function CampaignProgress() {
       {data &&
         kinds
           .filter((k) => data[k].length > 0)
-          .map((k) => <KindSection key={k} kind={k} campaigns={data[k]} range={range} />)}
+          .map((k) => (
+            <KindSection
+              key={k}
+              kind={k}
+              campaigns={data[k]}
+              range={range}
+              exporting={exporting === k}
+              onExport={() => void exportPdf(k)}
+            />
+          ))}
     </div>
   );
 }
@@ -117,10 +154,14 @@ function KindSection({
   kind,
   campaigns,
   range,
+  exporting,
+  onExport,
 }: {
   kind: ProgressKind;
   campaigns: ProgressCampaign[];
   range: Range;
+  exporting: boolean;
+  onExport: () => void;
 }) {
   const { t } = useLanguage();
   const navigate = useNavigate();
@@ -128,17 +169,7 @@ function KindSection({
   const keys = KIND_KEYS[kind];
   const today = dayKey(new Date());
 
-  const days = useMemo(() => {
-    const starts = campaigns.flatMap((c) => [c.createdAt, ...c.units.flatMap((u) => u.doneAt)]).filter(Boolean).sort();
-    let from = starts.length ? dayKey(starts[0]!) : today;
-    if (range !== 'all') {
-      const d = new Date();
-      d.setDate(d.getDate() - (Number(range) - 1));
-      const r = dayKey(d);
-      if (r > from) from = r;
-    }
-    return daysBetween(from, today);
-  }, [campaigns, range, today]);
+  const days = useMemo(() => progressDays(campaigns, range), [campaigns, range]);
 
   const allUnits = campaigns.flatMap((c) => c.units);
   const multi = campaigns.length > 1;
@@ -178,7 +209,13 @@ function KindSection({
 
   return (
     <section style={section}>
-      <h2 style={sectionTitle}>{t(keys.title)}</h2>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
+        <h2 style={sectionTitle}>{t(keys.title)}</h2>
+        <button type="button" style={{ ...exportBtn, opacity: exporting ? 0.5 : 1 }} onClick={onExport} disabled={exporting}>
+          {exporting ? <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> : <Download size={14} />}
+          {t('progress.exportPdf')}
+        </button>
+      </div>
       <div style={kpiRow}>
         <Kpi label={t('progress.kpiCampaigns')} value={String(campaigns.length)} />
         <Kpi label={t(keys.unit)} value={`${completed}/${allUnits.length}`} sub={t('progress.kpiCompleted')} />
@@ -388,6 +425,10 @@ const td: React.CSSProperties = { padding: '10px 12px', borderBottom: '1px solid
 const dot: React.CSSProperties = { width: 8, height: 8, borderRadius: 999, display: 'inline-block' };
 const linkBtn: React.CSSProperties = {
   background: 'none', border: 'none', cursor: 'pointer', color: '#5A8F5A', padding: 4, display: 'inline-flex',
+};
+const exportBtn: React.CSSProperties = {
+  display: 'inline-flex', alignItems: 'center', gap: 6, background: '#5A8F5A', color: '#fff',
+  border: 'none', borderRadius: 8, padding: '7px 12px', fontSize: 12, fontWeight: 600, cursor: 'pointer',
 };
 const refreshBtn: React.CSSProperties = {
   display: 'inline-flex', alignItems: 'center', gap: 6, background: '#fff', color: '#5A8F5A',
