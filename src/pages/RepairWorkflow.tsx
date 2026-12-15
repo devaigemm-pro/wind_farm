@@ -1,4 +1,4 @@
-import { repairStageDisplayNumber } from '@/constants/repair-stages';
+import { isSanPedroV2, repairStageDisplayNumber } from '@/constants/repair-stages';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Loader2, Lock, Pencil, Plus, RotateCcw, Star, Trash2, Upload, X } from 'lucide-react';
@@ -1707,6 +1707,7 @@ function StageRow({
             stage.stageCode,
             stage.sortOrder,
             defectStages.some((s) => s.stageCode === 'sp4'),
+            isSanPedroV2(defectStages.map((s) => s.stageCode)),
           )}
         </span>
         <h3 style={locked ? { ...stageTitle, color: '#9CA3AF' } : stageTitle}>{stage.stageLabel}</h3>

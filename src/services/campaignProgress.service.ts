@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { chunkArray } from '@/utils/chunk';
 import { CLEANING_ZONE_CATALOG } from '@/constants/cleaning-zones';
 import { HOIST_CERT_CATALOG } from '@/constants/hoist-certification-steps';
-import { REPAIR_STAGE_CATALOG } from '@/constants/repair-stages';
+import { REPAIR_STAGE_CATALOG, SAN_PEDRO_V2_BY_CODE, isSanPedroV2 } from '@/constants/repair-stages';
 import { HOIST_BRAKE_ALTERNATIVES } from '@/services/hoistCertification.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -113,7 +113,7 @@ async function repairCampaigns(windFarmId: string): Promise<ProgressCampaign[]> 
     : [];
   const repairIds = repairs.map((r) => r.id as string);
   const stages = repairIds.length
-    ? await readIn('repair_stage', 'id, repair_id, optional, enabled', 'repair_id', repairIds)
+    ? await readIn('repair_stage', 'id, repair_id, stage_code, optional, enabled', 'repair_id', repairIds)
     : [];
   const photos = stages.length
     ? await readIn('repair_photo', 'id, repair_stage_id, captured_at, created_at', 'repair_stage_id', stages.map((s) => s.id as string))
@@ -138,9 +138,19 @@ async function repairCampaigns(windFarmId: string): Promise<ProgressCampaign[]> 
         const repair = repairByWo.get(w.id as string);
         if (!repair) return { id: w.id as string, label, total: REPAIR_MANDATORY_TOTAL, doneAt: [], completed: false };
         // Same visibility rule as the web: mandatory + optional groups unlocked.
-        const visible = (stagesByRepair.get(repair.id as string) ?? []).filter(
-          (s) => s.optional !== true || s.enabled !== false,
-        );
+        const rows = stagesByRepair.get(repair.id as string) ?? [];
+        const codes = rows.map((s) => s.stage_code as string);
+        let visible: Row[];
+        if (isSanPedroV2(codes)) {
+          // San Pedro v2: catalog stages only; optional groups count when unlocked.
+          const enabledHeader = (g: string) => rows.some((s) => s.stage_code === g && s.enabled !== false);
+          visible = rows.filter((s) => {
+            const cat = SAN_PEDRO_V2_BY_CODE[s.stage_code as string];
+            return !!cat && (!cat.optional || enabledHeader(cat.group!));
+          });
+        } else {
+          visible = rows.filter((s) => s.optional !== true || s.enabled !== false);
+        }
         const total = visible.length || REPAIR_MANDATORY_TOTAL;
         const completedAt = repair.status === 'completed' ? ((repair.completed_at as string) || '') : '';
         const doneAt: string[] = [];

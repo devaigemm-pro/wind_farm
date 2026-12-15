@@ -138,6 +138,49 @@ export const SAN_PEDRO_STAGE_NUMBERS: Record<string, string> = {
 };
 
 /**
+ * Parque San Pedro — FLOW v2 (16 steps), mirror of the app's
+ * RepairStages.SAN_PEDRO_ALL (Repair.kt). A repair uses it when it has the
+ * marker stage `sp_rem_shell_danado`. Codes of the base flow are reused when
+ * the step is equivalent (photos are kept). Legacy rows not in this catalog
+ * (saneado, sp4*, sp5*, lam_int_ajuste) are hidden, kept in the DB.
+ */
+export const SAN_PEDRO_V2_MARKER = 'sp_rem_shell_danado';
+
+export interface SanPedroV2Stage {
+  code: string;
+  number: string;
+  optional: boolean;
+  /** Header of its optional group (null for mandatory steps). */
+  group: string | null;
+}
+
+export const SAN_PEDRO_V2_STAGES: readonly SanPedroV2Stage[] = [
+  ['etiqueta', '1'], ['analisis_falla', '2'], ['sp_rem_shell_danado', '3'], ['sp_rem_shell_donante', '4'],
+  ['sp_rem_shortcut', '5'],
+  ['sp_viga', '6', 'sp_viga'], ['sp_viga_carbono', '6.1', 'sp_viga'], ['sp_viga_vacio', '6.2', 'sp_viga'],
+  ['sp_viga_manta', '6.3', 'sp_viga'], ['sp_viga_postcurado', '6.4', 'sp_viga'], ['sp_viga_resultado', '6.5', 'sp_viga'],
+  ['sp_mesh', '7', 'sp_mesh'], ['sp_mesh_vacio', '7.1', 'sp_mesh'], ['sp_mesh_postcurado', '7.2', 'sp_mesh'],
+  ['sp_mesh_resultado', '7.3', 'sp_mesh'],
+  ['sp_union_cables', '8'], ['sp_pegado_shell', '9'], ['sp_rem_telas_nucleo', '10'],
+  ['lam_int', '11', 'lam_int'], ['lam_int_vacio', '11.1', 'lam_int'], ['lam_int_manta', '11.2', 'lam_int'],
+  ['lam_int_resultado', '11.3', 'lam_int'],
+  ['nucleo', '12', 'nucleo'], ['nucleo_vacio', '12.1', 'nucleo'], ['nucleo_manta', '12.2', 'nucleo'],
+  ['nucleo_resultado', '12.3', 'nucleo'], ['nucleo_ajuste', '12.4', 'nucleo'],
+  ['laminacion', '13', 'laminacion'], ['sistema_vacio', '13.1', 'laminacion'], ['manta_termica', '13.2', 'laminacion'],
+  ['resultado_laminacion', '13.3', 'laminacion'], ['ajuste_post_laminado', '13.4', 'laminacion'],
+  ['aplicacion_filler', '14'], ['ajuste_post_filler', '15'], ['pintura_primera_mano', '16'],
+].map(([code, number, group]) => ({ code: code!, number: number!, optional: !!group, group: group ?? null }));
+
+export const SAN_PEDRO_V2_BY_CODE: Record<string, SanPedroV2Stage> = Object.fromEntries(
+  SAN_PEDRO_V2_STAGES.map((s) => [s.code, s]),
+);
+
+/** True when the repair's stages follow the San Pedro v2 flow. */
+export function isSanPedroV2(codes: readonly string[]): boolean {
+  return codes.includes(SAN_PEDRO_V2_MARKER);
+}
+
+/**
  * Header stage of each optional group (same list as the app's
  * RepairStages.OPTIONAL_HEADERS). A locked group shows only its header.
  */
@@ -178,7 +221,13 @@ const SAN_PEDRO_SHIFTED_NUMBERS: Record<string, string> = {
  * the app numbering (4, 4.1, 4.1.1 … 5.1.5, then 6…15); other repairs keep
  * their sort_order as before.
  */
-export function repairStageDisplayNumber(code: string, sortOrder: number, sanPedro: boolean): string {
+export function repairStageDisplayNumber(
+  code: string,
+  sortOrder: number,
+  sanPedro: boolean,
+  sanPedroV2 = false,
+): string {
+  if (sanPedroV2) return SAN_PEDRO_V2_BY_CODE[code]?.number ?? String(sortOrder);
   if (sanPedro) return SAN_PEDRO_STAGE_NUMBERS[code] ?? SAN_PEDRO_SHIFTED_NUMBERS[code] ?? String(sortOrder);
   return String(sortOrder);
 }

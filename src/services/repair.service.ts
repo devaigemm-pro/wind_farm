@@ -1,5 +1,11 @@
 import { supabase } from '@/lib/supabase';
-import { OPTIONAL_GROUP_HEADERS, REPAIR_STAGE_CATALOG, isSanPedroStage } from '@/constants/repair-stages';
+import {
+  OPTIONAL_GROUP_HEADERS,
+  REPAIR_STAGE_CATALOG,
+  SAN_PEDRO_V2_BY_CODE,
+  isSanPedroStage,
+  isSanPedroV2,
+} from '@/constants/repair-stages';
 import { fullName } from '@/utils/fullName';
 import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 import type { RepairCampaignStatus } from '@/types';
@@ -649,6 +655,25 @@ function mapStages(
   // San Pedro repairs (they have the extra stages): optional groups the app
   // has NOT unlocked show only their header stage (locked); their sub-stages
   // are hidden. Unlocked groups show every stage.
+  // San Pedro v2 flow (16 steps, app catalog): legacy rows outside the catalog
+  // are hidden; the catalog decides `optional`; group headers always shown
+  // (locked when disabled), sub-stages only when their header is unlocked.
+  if (isSanPedroV2(nodes.map((n) => n.stageCode))) {
+    const headerEnabled = (code: string) => nodes.some((n) => n.stageCode === code && n.enabled);
+    const v2 = nodes
+      .filter((n) => SAN_PEDRO_V2_BY_CODE[n.stageCode])
+      .map((n) => {
+        const cat = SAN_PEDRO_V2_BY_CODE[n.stageCode]!;
+        return { ...n, optional: cat.optional, enabled: cat.optional ? n.enabled : true };
+      })
+      .filter((n) => {
+        const cat = SAN_PEDRO_V2_BY_CODE[n.stageCode]!;
+        if (!cat.optional || cat.group === n.stageCode) return true;
+        return headerEnabled(cat.group!);
+      });
+    v2.sort((a, b) => a.sortOrder - b.sortOrder);
+    return v2;
+  }
   const sanPedro = nodes.some((n) => isSanPedroStage(n.stageCode));
   const visible = nodes.filter(
     (n) => !n.optional || n.enabled || (sanPedro && OPTIONAL_GROUP_HEADERS.includes(n.stageCode)),
