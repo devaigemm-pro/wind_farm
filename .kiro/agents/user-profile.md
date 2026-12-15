@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 503
-- **Última actualización**: 2026-12-09
+- **Sesiones analizadas**: 508
+- **Última actualización**: 2026-12-15
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3635,3 +3635,28 @@
 - **Tarea principal**: Cierre tras ajustar la numeración web de la etapa 4 de San Pedro (4.1–4.9) a la de la app
 - **Observaciones nuevas**: Pendiente "a prod" (numeración etapa 4 + PDF de avance) y la propuesta de distinguir reparaciones con misma turbina+pala. Sin correcciones.
 - **Patrones confirmados**: app móvil como fuente de verdad (alta), todo local hasta "a prod" (alta)
+
+### Sesión 504 - 2026-12-09
+- **Tarea principal**: "pasar a prod" — PDF de avance de campañas + numeración 4.1–4.9 de San Pedro
+- **Observaciones nuevas**: Deploy en lote de varios cambios locales acumulados. Verificado por strings en chunks de prod. Sin correcciones.
+- **Patrones confirmados**: "pasar a prod" = flujo completo (alta), comunicación ultra-mínima (alta)
+
+### Sesión 505 - 2026-12-09
+- **Tarea principal**: Cierre tras deploy del PDF de avance y numeración 4.1–4.9 de San Pedro
+- **Observaciones nuevas**: Sin mensaje nuevo. Pendiente: distinguir reparaciones con misma turbina+pala en el dashboard/PDF. Sin correcciones.
+- **Patrones confirmados**: "pasar a prod" = flujo completo (alta), app móvil como fuente de verdad (alta)
+
+### Sesión 506 - 2026-12-15
+- **Tarea principal**: (compañero) Nuevo flujo completo de reparación San Pedro: 16 pasos con grupos 🔒 (6, 7, 11, 12, 13)
+- **Observaciones nuevas**: La app ya tenía el flujo v2 (Repair.kt sin commitear, marcador `sp_rem_shell_danado`, reutiliza códigos base lam_int/nucleo/laminacion…, oculta filas legacy). Web replicada en local (numeración + visibilidad + dashboard de avance). RIESGO detectado: la reparación de San Pedro II en prod tiene ~99 fotos en etapas legacy (saneado 18, sp4 7, sp4_1 40, sp4_1_5 20…) que quedarían ocultas en app y web tras la reconciliación → se preguntó si mover esas fotos a los pasos nuevos equivalentes antes de pasar a prod.
+- **Patrones confirmados**: app móvil como fuente de verdad (alta), proteger datos/fotos en prod antes de cambios estructurales (alta), modo compañero con lista copiada como spec (alta)
+
+### Sesión 507 - 2026-12-15
+- **Tarea principal**: Cierre con preguntas pendientes sobre migración de fotos del flujo San Pedro v2
+- **Observaciones nuevas**: Web v2 lista en local, sin prod. Pendiente: mover ~99 fotos legacy a pasos nuevos (mapeo propuesto), destino de las 18 fotos de "Saneado", y si la app v2 ya está publicada. Sin correcciones.
+- **Patrones confirmados**: proteger fotos/datos en prod antes de cambios estructurales (alta), app móvil como fuente de verdad (alta)
+
+### Sesión 508 - 2026-12-15
+- **Tarea principal**: Cierre en espera de respuestas sobre el flujo San Pedro v2 (migración de ~99 fotos legacy, destino de "Saneado", publicación de la app)
+- **Observaciones nuevas**: Sin mensaje nuevo; nada tocado en prod. Sin correcciones.
+- **Patrones confirmados**: proteger datos en prod antes de cambios estructurales (alta), app móvil como fuente de verdad (alta)
