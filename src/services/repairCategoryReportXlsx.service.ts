@@ -17,12 +17,13 @@ export async function downloadRepairCategoryReportXlsx(
   opts: {
     turbineName: string | null;
     campaignName: string | null;
+    technicians: { id: string; name: string }[];
     windFarmName: string | null;
     t: (key: string) => string;
     formatType: (type: string) => string;
   },
 ): Promise<void> {
-  const { t, turbineName, formatType, campaignName, windFarmName } = opts;
+  const { t, turbineName, formatType, campaignName, windFarmName, technicians } = opts;
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(t('repair.exportSheet'));
@@ -52,10 +53,13 @@ export async function downloadRepairCategoryReportXlsx(
       blade: orDash(BLADE_LABELS[d.bladePosition]),
       side: orDash(d.side),
       type: orDash(d.type ? formatType(d.type) : null),
-      start: orDash(node.startCategory),
+      // Same source as the screen: initial category = defect severity.
+      start: orDash(node.defect.severity || node.startCategory),
       final: orDash(node.finalCategory),
       progress: node.progressPercent == null ? '-' : `${node.progressPercent}%`,
-      technician: orDash(node.technicianName),
+      technician: orDash(
+        technicians.find((x) => x.id === node.assignedTechnicianId)?.name ?? node.technicianName,
+      ),
     });
   }
 

@@ -542,6 +542,7 @@ export function RepairWorkflow() {
       await downloadRepairCategoryReportXlsx(tree, {
         turbineName: campaign?.turbineName ?? null,
         campaignName: campaign?.name ?? null,
+        technicians,
         windFarmName: campaign?.windFarmName ?? null,
         t,
         formatType: (type) => formatDefectType(type, locale),
