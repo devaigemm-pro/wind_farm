@@ -14,6 +14,8 @@ export const translations: TranslationMap = {
   'repair.exportCol.type': { en: 'Type', es: 'Tipo' },
   'repair.exportCol.startCategory': { en: 'Initial category', es: 'Categoría inicial' },
   'repair.exportCol.finalCategory': { en: 'Final category', es: 'Categoría final' },
+  'repair.exportCol.progress': { en: 'Progress', es: '% de avance' },
+  'repair.exportCol.technician': { en: 'Technician in charge', es: 'Técnico a cargo' },
   'repair.exportSheet': { en: 'Categories', es: 'Categorías' },
   'sidebar.dashboard': { en: 'Dashboard', es: 'Panel' },
   'sidebar.progress': { en: 'Campaign progress', es: 'Avance de campañas' },

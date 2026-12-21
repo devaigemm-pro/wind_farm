@@ -33,6 +33,8 @@ export async function downloadRepairCategoryReportXlsx(
     { header: t('repair.exportCol.type'), key: 'type', width: 24 },
     { header: t('repair.exportCol.startCategory'), key: 'start', width: 18 },
     { header: t('repair.exportCol.finalCategory'), key: 'final', width: 18 },
+    { header: t('repair.exportCol.progress'), key: 'progress', width: 14 },
+    { header: t('repair.exportCol.technician'), key: 'technician', width: 24 },
   ];
   ws.getRow(1).font = { bold: true };
 
@@ -46,6 +48,8 @@ export async function downloadRepairCategoryReportXlsx(
       type: orDash(d.type ? formatType(d.type) : null),
       start: orDash(node.startCategory),
       final: orDash(node.finalCategory),
+      progress: node.progressPercent == null ? '-' : `${node.progressPercent}%`,
+      technician: orDash(node.technicianName),
     });
   }
 
