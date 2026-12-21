@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 526
+- **Sesiones analizadas**: 528
 - **Última actualización**: 2026-12-17
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3752,3 +3752,13 @@
 - **Tarea principal**: Corregir xlsx de reparaciones: categorías inicial/final no se llenaban en todos los defectos.
 - **Observaciones nuevas**: La pantalla toma "Categoría de inicio" de defect.severity (NO de repair.start_category) y el técnico de assignedTechnicianId + lista useTechnicians (node.technicianName siempre null). Reportes deben leer del mismo origen que la UI. Verificado en DB prod: campaña be143f68 tiene 8 repairs, start_category 1, final_category 3, severity 8.
 - **Patrones confirmados**: "replicar el origen de datos de la pantalla", describe bug desde lo visual, verificar en DB antes de culpar al código.
+
+### Sesión 527 - 2026-12-17
+- **Tarea principal**: "pasar a prod" del fix de categorías y técnico en el xlsx de reparaciones.
+- **Observaciones nuevas**: Aprobó deploy sin comentar el hallazgo de que 5/8 defectos no tienen categoría final en DB. Verificación en prod por grep del código nuevo en el chunk RepairWorkflow.
+- **Patrones confirmados**: aprobación de deploy ultra-breve (pasar a prod), flujo preview y luego prod por iteración.
+
+### Sesión 528 - 2026-12-17
+- **Tarea principal**: Agregar columna "Número de pala" al lado de "Pala" en el xlsx de reparaciones.
+- **Observaciones nuevas**: Mensaje con typos y frase cortada ("al lado de la coluumna para"). Se interpretó como serial de pala (defect.bladeSerial) junto a Pala; ambiguo vs posición 1/2/3, dejado para confirmar.
+- **Patrones confirmados**: iteración incremental sobre el mismo xlsx, comunicación ultra-mínima con typos.
