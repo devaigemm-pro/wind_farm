@@ -12,6 +12,7 @@ export const translations: TranslationMap = {
   'repair.exportCol.defect': { en: 'Defect', es: 'Defecto' },
   'repair.exportCol.turbine': { en: 'Turbine', es: 'Turbina' },
   'repair.exportCol.blade': { en: 'Blade', es: 'Pala' },
+  'repair.exportCol.bladeSerial': { en: 'Blade number', es: 'Número de pala' },
   'repair.exportCol.side': { en: 'Side', es: 'Lado' },
   'repair.exportCol.type': { en: 'Type', es: 'Tipo' },
   'repair.exportCol.startCategory': { en: 'Initial category', es: 'Categoría inicial' },
