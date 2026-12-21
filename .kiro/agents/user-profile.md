@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 508
-- **Última actualización**: 2026-12-15
+- **Sesiones analizadas**: 519
+- **Última actualización**: 2026-12-17
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -132,6 +132,8 @@
 - **"cada instrucción aplica al informe del que se habla"** — cuando hay dos variantes de un entregable (Anexo I certificados / Anexo II no certificados) y el usuario manda evidencia (screenshots) de una, los cambios aplican SOLO a esa variante. No generalizar a ambas. Si el mensaje mezcla instrucciones, asignar cada una a su informe; ante duda preguntar.
 
 - **"la app ya lo tiene" = la app es la referencia** — cuando el usuario dice que la app móvil ya implementa algo, revisar el código de la app (~/Documents/Kiro/wind_farm_drone) y los datos que ya escribió en prod ANTES de crear datos o códigos nuevos en la web. Replicar códigos, labels y numeración exactos.
+
+- **"pertenece al parque X" se define por la turbina, no por la campaña** — en la pantalla de parque (/assets-wind/:id) las campañas se listan por campaign.wind_farm_id, pero sus inspecciones se filtran por turbine.wind_farm_id (blade→turbine o turbine directa). Para mover datos entre parques hay que cuadrar AMBOS y verificar con la MISMA consulta que usa el front (getWindFarmInspections) antes de reportar. Tras "aún no aparece" = el fix fue insuficiente: ir a la raíz.
 
 ## 8. Historial de Observaciones por Sesión
 
@@ -3660,3 +3662,58 @@
 - **Tarea principal**: Cierre en espera de respuestas sobre el flujo San Pedro v2 (migración de ~99 fotos legacy, destino de "Saneado", publicación de la app)
 - **Observaciones nuevas**: Sin mensaje nuevo; nada tocado en prod. Sin correcciones.
 - **Patrones confirmados**: proteger datos en prod antes de cambios estructurales (alta), app móvil como fuente de verdad (alta)
+
+### Sesión 509 - 2026-12-15
+- **Tarea principal**: Aplicar flujo San Pedro v2 en prod: migrar fotos legacy a pasos nuevos ("Saneado" → etapa 5) + deploy web
+- **Observaciones nuevas**: Respondió "1.- si; 2.- en la etapa 5; 3.- si" → con respuestas a preguntas de datos en prod, el OK implica ejecutar también el deploy (modo compañero). Flujo seguido: backup JSON (stage+photo) → SQL que replica el reconcile de la app (insert faltantes, alinear order/label/optional) + mover 99 fotos + desbloquear grupos 6 y 7 → dry-run con rollback → commit → verificación (104 fotos, 0 en legacy, 0 mismatch) → deploy web → simulación de la lógica web con filas reales de prod (24 pasos visibles, 104 fotos).
+- **Patrones confirmados**: responde preguntas numeradas en una línea (alta), proteger datos con backup + dry-run (alta), app como fuente de verdad (alta)
+
+### Sesión 510 - 2026-12-15
+- **Tarea principal**: Cierre tras migración en prod del flujo San Pedro v2 (fotos movidas + web desplegada)
+- **Observaciones nuevas**: Pendientes informados: revisar PDF de reparación con el flujo nuevo y commitear el cambio de la app en wind_farm_drone. Sin correcciones.
+- **Patrones confirmados**: backup + dry-run antes de tocar datos en prod (alta), app móvil como fuente de verdad (alta)
+
+### Sesión 511 - 2026-12-15
+- **Tarea principal**: Cierre sin mensaje nuevo tras el flujo San Pedro v2 en prod
+- **Observaciones nuevas**: Sin cambios ni correcciones. Pendientes: revisar PDF de reparación con flujo nuevo; commitear app en wind_farm_drone.
+- **Patrones confirmados**: app móvil como fuente de verdad (alta), backup + dry-run en prod (alta)
+
+### Sesión 512 - 2026-12-17
+- **Tarea principal**: En /assets-wind/{Fila de Mogote} no aparecía ninguna campaña de inspección; la campaña "Core-tec - Fila de Mogote WT02" (manual import de Skyvisor, turbina FDM-T02, 465 fotos) estaba asociada a WindFarm Test
+- **Observaciones nuevas**: Interrumpió mi diagnóstico con el dato clave ("la inspección que corresponde a ese parque está asociada a windfarm test") + screenshot de la campaña. Causa raíz: campaign.wind_farm_id apuntaba al parque de pruebas (los imports FDM-T02..T08 se hicieron bajo WindFarm Test; Fila de Mogote real tiene WTG01–07). Fix mínimo y reversible: UPDATE de 1 fila de campaign.wind_farm_id con backup JSON (~/wind_farm_backups/prod_campaign_1118f958_*.json). Las filas del acordeón vienen de inspection→turbine, no del parque, así que no se rompe nada; la turbina FDM-T02 sigue en WindFarm Test.
+- **Patrones confirmados**: describe el síntoma con URL + screenshot (alta), diagnosticar en DB prod con supabase db query --linked (alta), cambio mínimo con backup (alta)
+
+### Sesión 513 - 2026-12-17
+- **Tarea principal**: Cierre tras mover la campaña de inspección "Core-tec - Fila de Mogote WT02" a Fila de Mogote (prod)
+- **Observaciones nuevas**: Pendiente decisión: la turbina FDM-T02 (y FDM-T03..T08) siguen en WindFarm Test; opciones mover a Fila de Mogote o unir con WTG02. Sin correcciones.
+- **Patrones confirmados**: cambios mínimos y reversibles con backup en prod (alta), preguntar antes de operaciones delicadas de datos (alta)
+
+### Sesión 514 - 2026-12-17
+- **Tarea principal**: Cierre de sesión (hook Stop) tras mover la campaña de inspección de Fila de Mogote desde WindFarm Test en prod
+- **Observaciones nuevas**: Interrumpe el trabajo del agente con el dato clave en una frase + screenshot; prefiere que el agente corrija el dato en prod con backup y reporte, en vez de preguntar antes. Pendiente: destino de la turbina FDM-T02 (mover a Fila de Mogote / unir con WTG02 / dejar). Sin correcciones.
+- **Patrones confirmados**: URL + screenshot como evidencia (alta), cambios mínimos y reversibles con backup en prod (alta), comunicación ultra-mínima (alta)
+
+### Sesión 515 - 2026-12-17
+- **Tarea principal**: "aún no aparece en prod" — la campaña ya listada en Fila de Mogote mostraba "(0) No hay inspecciones" (screenshot)
+- **Observaciones nuevas**: CORRECCIÓN: mi fix previo (solo campaign.wind_farm_id) era incompleto y mi afirmación de que las filas no dependían del parque fue incorrecta. getWindFarmInspections (asset-detail.service.ts) filtra las inspecciones por turbine.wind_farm_id (blade→turbine o turbine directa), NO por campaign. Un dato de "pertenece al parque X" en esta app tiene que cuadrar en AMBOS: campaign.wind_farm_id y turbine.wind_farm_id. Fix: mover turbina FDM-T02 a Fila de Mogote (backup ~/wind_farm_backups/prod_turbine_FDM-T02_*.json). Efecto lateral: la turbina queda junto a WTG02 en Fila de Mogote; su reparación CI251 y limpieza "Oct - test2" siguen en WindFarm Test.
+- **Patrones confirmados**: "aún no funciona" = fix anterior insuficiente → diagnosticar más profundo (alta), reporta con screenshot (alta), verificar con la MISMA query/filtro que usa el front antes de reportar (nueva regla)
+
+### Sesión 516 - 2026-12-17
+- **Tarea principal**: Cierre tras mover la turbina FDM-T02 a Fila de Mogote (prod) para que la inspección aparezca
+- **Observaciones nuevas**: Pendientes: unir FDM-T02 con WTG02 si son la misma turbina; mover CI251 y "Oct - test2"; destino de FDM-T03..T08. Sin correcciones nuevas.
+- **Patrones confirmados**: "aún no aparece" = fix insuficiente → ir a la raíz (alta), cambios mínimos con backup en prod (alta)
+
+### Sesión 517 - 2026-12-17
+- **Tarea principal**: Cierre (hook Stop): inspección de Fila de Mogote que no aparecía en la pantalla del parque (campaña + turbina FDM-T02 asociadas a WindFarm Test)
+- **Observaciones nuevas**: CORRECCIÓN del usuario ("aún no aparece en prod" + screenshot "(0) No hay inspecciones"): mi primer fix cambió solo campaign.wind_farm_id y afirmé erróneamente que las filas no dependían del parque. Se corrigió moviendo la turbina FDM-T02 (backups en ~/wind_farm_backups). Agregada regla a sección 7. Pendientes: unir FDM-T02 con WTG02, mover CI251 / "Oct - test2", destino de FDM-T03..T08.
+- **Patrones confirmados**: "aún no aparece/funciona" = diagnosticar más profundo (alta, 4+ sesiones), screenshot como evidencia (alta), cambios mínimos con backup en prod (alta), comunicación ultra-mínima (alta)
+
+### Sesión 518 - 2026-12-17
+- **Tarea principal**: Reporte xlsx de categoría inicial/final por defecto en /repairs/:id, con botón "Exportar reporte Excel" a la derecha del título "Flujo de Reparación".
+- **Observaciones nuevas**: Dio URL + posición exacta del botón en una frase; datos (start_category/final_category) ya existían en repair. El sub-agente desarrollador no tiene shell: build (pnpm run build falla por chequeo de deps, usar tsc -b + vite build) y preview (LaunchAgent plist) los hace el compañero.
+- **Patrones confirmados**: modo compañero, URL como referencia, comunicación mínima, español.
+
+### Sesión 519 - 2026-12-17
+- **Tarea principal**: Agregar columnas % de avance y técnico a cargo al xlsx de reporte de categorías en /repairs/:id.
+- **Observaciones nuevas**: Pedido de una línea sin repetir contexto; se asume que "agregar" se refiere al reporte recién creado. Datos ya estaban en RepairDefectNode (progressPercent, technicianName).
+- **Patrones confirmados**: iteración incremental, comunicación ultra-mínima, contexto implícito.
