@@ -5,6 +5,16 @@ type TranslationMap = Record<string, Record<Locale, string>>;
 export const translations: TranslationMap = {
   // ─── Sidebar ────────────────────────────────────────────────────────────────
   'sidebar.overview': { en: 'Overview', es: 'Resumen' },
+  'repair.exportExcel': { en: 'Export Excel report', es: 'Exportar reporte Excel' },
+  'repair.exportExcelError': { en: 'Could not generate the Excel report', es: 'No se pudo generar el reporte Excel' },
+  'repair.exportCol.defect': { en: 'Defect', es: 'Defecto' },
+  'repair.exportCol.turbine': { en: 'Turbine', es: 'Turbina' },
+  'repair.exportCol.blade': { en: 'Blade', es: 'Pala' },
+  'repair.exportCol.side': { en: 'Side', es: 'Lado' },
+  'repair.exportCol.type': { en: 'Type', es: 'Tipo' },
+  'repair.exportCol.startCategory': { en: 'Initial category', es: 'Categoría inicial' },
+  'repair.exportCol.finalCategory': { en: 'Final category', es: 'Categoría final' },
+  'repair.exportSheet': { en: 'Categories', es: 'Categorías' },
   'sidebar.dashboard': { en: 'Dashboard', es: 'Panel' },
   'sidebar.progress': { en: 'Campaign progress', es: 'Avance de campañas' },
   'progress.title': { en: 'Campaign progress', es: 'Avance de campañas' },

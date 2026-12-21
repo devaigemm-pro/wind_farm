@@ -27,6 +27,7 @@ import {
   downloadPersistedRepairReport,
   persistRepairReport,
 } from '@/services/repairReportPdf.service';
+import { downloadRepairCategoryReportXlsx } from '@/services/repairCategoryReportXlsx.service';
 import type { RepairDefectNode, RepairPhoto, RepairStageNode, Technician } from '@/services/repair.service';
 
 const C = {
@@ -533,6 +534,23 @@ export function RepairWorkflow() {
       );
     });
 
+  const [exporting, setExporting] = useState(false);
+  const handleExportExcel = async () => {
+    if (!tree) return;
+    setExporting(true);
+    try {
+      await downloadRepairCategoryReportXlsx(tree, {
+        turbineName: campaign?.turbineName ?? null,
+        t,
+        formatType: (type) => formatDefectType(type, locale),
+      });
+    } catch (err) {
+      toast.error((err as Error)?.message || t('repair.exportExcelError'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   if (campaignLoading) {
     return <div style={page}><p style={{ color: C.muted }}>{t('general.loading')}</p></div>;
   }
@@ -543,7 +561,7 @@ export function RepairWorkflow() {
         <button style={backBtn} onClick={() => navigate(-1)}>
           <ArrowLeft size={16} /> {t('general.back')}
         </button>
-        <div style={headerRow}>
+        <div style={{ ...headerRow, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
           <div>
             <h1 style={title}>{t('repair.workflowTitle')}</h1>
             <p style={subtitle}>
@@ -551,6 +569,13 @@ export function RepairWorkflow() {
               {campaign?.windFarmName ? ` · ${campaign.windFarmName}` : ''}
             </p>
           </div>
+          <button
+            style={backBtn}
+            onClick={handleExportExcel}
+            disabled={exporting || treeLoading || !tree || tree.length === 0}
+          >
+            {exporting ? <Loader2 size={16} /> : <Download size={16} />} {t('repair.exportExcel')}
+          </button>
         </div>
       </div>
 
