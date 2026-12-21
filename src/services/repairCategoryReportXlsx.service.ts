@@ -34,6 +34,7 @@ export async function downloadRepairCategoryReportXlsx(
     { header: t('repair.exportCol.defect'), key: 'defect', width: 16 },
     { header: t('repair.exportCol.turbine'), key: 'turbine', width: 18 },
     { header: t('repair.exportCol.blade'), key: 'blade', width: 12 },
+    { header: t('repair.exportCol.bladeSerial'), key: 'bladeSerial', width: 18 },
     { header: t('repair.exportCol.side'), key: 'side', width: 14 },
     { header: t('repair.exportCol.type'), key: 'type', width: 24 },
     { header: t('repair.exportCol.startCategory'), key: 'start', width: 18 },
@@ -51,6 +52,7 @@ export async function downloadRepairCategoryReportXlsx(
       defect: orDash(d.defectNumber ?? d.defectIdentifier),
       turbine: orDash(d.turbineName ?? turbineName),
       blade: orDash(BLADE_LABELS[d.bladePosition]),
+      bladeSerial: orDash(d.bladeSerial),
       side: orDash(d.side),
       type: orDash(d.type ? formatType(d.type) : null),
       // Same source as the screen: initial category = defect severity.
