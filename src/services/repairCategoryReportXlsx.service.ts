@@ -16,23 +16,19 @@ export async function downloadRepairCategoryReportXlsx(
   tree: RepairTree,
   opts: {
     turbineName: string | null;
-    campaignId: string | null;
     campaignName: string | null;
-    windFarmId: string | null;
     windFarmName: string | null;
     t: (key: string) => string;
     formatType: (type: string) => string;
   },
 ): Promise<void> {
-  const { t, turbineName, formatType, campaignId, campaignName, windFarmId, windFarmName } = opts;
+  const { t, turbineName, formatType, campaignName, windFarmName } = opts;
   const ExcelJS = (await import('exceljs')).default;
   const wb = new ExcelJS.Workbook();
   const ws = wb.addWorksheet(t('repair.exportSheet'));
 
   ws.columns = [
-    { header: t('repair.exportCol.campaignId'), key: 'campaignId', width: 38 },
     { header: t('repair.exportCol.campaign'), key: 'campaign', width: 24 },
-    { header: t('repair.exportCol.windFarmId'), key: 'windFarmId', width: 38 },
     { header: t('repair.exportCol.windFarm'), key: 'windFarm', width: 24 },
     { header: t('repair.exportCol.defect'), key: 'defect', width: 16 },
     { header: t('repair.exportCol.turbine'), key: 'turbine', width: 18 },
@@ -49,9 +45,7 @@ export async function downloadRepairCategoryReportXlsx(
   for (const node of tree) {
     const d = node.defect;
     ws.addRow({
-      campaignId: orDash(campaignId),
       campaign: orDash(campaignName),
-      windFarmId: orDash(windFarmId),
       windFarm: orDash(windFarmName),
       defect: orDash(d.defectNumber ?? d.defectIdentifier),
       turbine: orDash(d.turbineName ?? turbineName),
