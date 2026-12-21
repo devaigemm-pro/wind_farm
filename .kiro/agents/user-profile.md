@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 522
+- **Sesiones analizadas**: 526
 - **Última actualización**: 2026-12-17
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3732,3 +3732,23 @@
 - **Tarea principal**: "a prod" para las columnas de campaña y parque del xlsx de reparaciones.
 - **Observaciones nuevas**: "a prod" (2 palabras) = aprobación de deploy completo. Tras interrumpir una respuesta, el usuario pasó directo a la instrucción siguiente.
 - **Patrones confirmados**: aprobación de deploy ultra-breve, flujo build, preview y prod por iteración.
+
+### Sesión 523 - 2026-12-17
+- **Tarea principal**: Quitar columnas ID campaña e ID parque del xlsx de reparaciones y pasar a prod.
+- **Observaciones nuevas**: Los UUID sobraban: al pedir "id de campaña y parque" probablemente quería nombres. Ante un pedido ambiguo de "id", conviene preguntar o dar nombres primero.
+- **Patrones confirmados**: aprobación de deploy en 3 palabras, iteración incremental sobre el mismo entregable.
+
+### Sesión 524 - 2026-12-17
+- **Tarea principal**: Preguntó qué opciones hay para enviar estados de avance diarios por correo.
+- **Observaciones nuevas**: Pregunta de opciones antes de implementar; se respondió con tabla comparativa (pg_cron + Edge Function + Resend, Vercel Cron, GitHub Actions, n8n) y 4 preguntas de alcance. Pendiente su decisión.
+- **Patrones confirmados**: pide opciones/comparación antes de decidir, comunicación ultra-mínima.
+
+### Sesión 525 - 2026-12-17
+- **Tarea principal**: Aclaró que los destinatarios de los reportes diarios por correo son de dominios externos.
+- **Observaciones nuevas**: Responde las preguntas de alcance de a una, con un dato corto. Implica dominio emisor verificado (SPF/DKIM/DMARC), servicio transaccional (Resend/SES) y tabla de destinatarios. Pendientes: dominio propio, alcance por parque, formato, hora.
+- **Patrones confirmados**: comunicación ultra-mínima, decide por partes, pide opciones antes de implementar.
+
+### Sesión 526 - 2026-12-17
+- **Tarea principal**: Corregir xlsx de reparaciones: categorías inicial/final no se llenaban en todos los defectos.
+- **Observaciones nuevas**: La pantalla toma "Categoría de inicio" de defect.severity (NO de repair.start_category) y el técnico de assignedTechnicianId + lista useTechnicians (node.technicianName siempre null). Reportes deben leer del mismo origen que la UI. Verificado en DB prod: campaña be143f68 tiene 8 repairs, start_category 1, final_category 3, severity 8.
+- **Patrones confirmados**: "replicar el origen de datos de la pantalla", describe bug desde lo visual, verificar en DB antes de culpar al código.
