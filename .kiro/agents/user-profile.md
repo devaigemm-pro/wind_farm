@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 519
+- **Sesiones analizadas**: 521
 - **Última actualización**: 2026-12-17
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3717,3 +3717,13 @@
 - **Tarea principal**: Agregar columnas % de avance y técnico a cargo al xlsx de reporte de categorías en /repairs/:id.
 - **Observaciones nuevas**: Pedido de una línea sin repetir contexto; se asume que "agregar" se refiere al reporte recién creado. Datos ya estaban en RepairDefectNode (progressPercent, technicianName).
 - **Patrones confirmados**: iteración incremental, comunicación ultra-mínima, contexto implícito.
+
+### Sesión 520 - 2026-12-17
+- **Tarea principal**: "pasar a prod" del reporte xlsx de categorías en /repairs/:id.
+- **Observaciones nuevas**: "pasar a prod" cuenta como aprobación de deploy (rebase, merge a main, push, vercel --prod). Verificado con grep de cadenas nuevas en los chunks servidos.
+- **Patrones confirmados**: aprobación de deploy en 3 palabras, comunicación ultra-mínima.
+
+### Sesión 521 - 2026-12-17
+- **Tarea principal**: Agregar id de campaña y parque asociado al xlsx de reporte de categorías en /repairs/:id.
+- **Observaciones nuevas**: Pedido ambiguo (id vs nombre); se agregaron ID y nombre de ambos. Datos disponibles en useRepairCampaignDetail (id, name, windFarmId, windFarmName). Preview local actualizado, sin deploy.
+- **Patrones confirmados**: iteración incremental sobre el mismo entregable, comunicación ultra-mínima.
