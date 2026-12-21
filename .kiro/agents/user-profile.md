@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 521
+- **Sesiones analizadas**: 522
 - **Última actualización**: 2026-12-17
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3727,3 +3727,8 @@
 - **Tarea principal**: Agregar id de campaña y parque asociado al xlsx de reporte de categorías en /repairs/:id.
 - **Observaciones nuevas**: Pedido ambiguo (id vs nombre); se agregaron ID y nombre de ambos. Datos disponibles en useRepairCampaignDetail (id, name, windFarmId, windFarmName). Preview local actualizado, sin deploy.
 - **Patrones confirmados**: iteración incremental sobre el mismo entregable, comunicación ultra-mínima.
+
+### Sesión 522 - 2026-12-17
+- **Tarea principal**: "a prod" para las columnas de campaña y parque del xlsx de reparaciones.
+- **Observaciones nuevas**: "a prod" (2 palabras) = aprobación de deploy completo. Tras interrumpir una respuesta, el usuario pasó directo a la instrucción siguiente.
+- **Patrones confirmados**: aprobación de deploy ultra-breve, flujo build, preview y prod por iteración.
