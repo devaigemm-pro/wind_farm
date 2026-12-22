@@ -1410,6 +1410,15 @@ export const repairService = {
    * campaign bump is a no-op when it's already in progress/open. Robust: reads
    * the campaign status and only writes when it's 'repair_done'.
    */
+  async completeDefect(repairId: string): Promise<void> {
+    // Mark a SINGLE defect as finished (locks it on the web). The DB trigger
+    // repair_recompute_campaign updates the campaign status accordingly.
+    const { error } = await db
+      .from('repair')
+      .update({ status: 'completed', completed_at: new Date().toISOString() })
+      .eq('id', repairId);
+    if (error) throw new RepairServiceError(error.message, error.code);
+  },
   async reopenDefect(repairId: string, campaignId: string): Promise<void> {
     // 1. Reopen the defect's repair row.
     const { error: repairErr } = await db

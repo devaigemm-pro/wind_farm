@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 528
-- **Última actualización**: 2026-12-17
+- **Sesiones analizadas**: 531
+- **Última actualización**: 2026-12-22
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3762,3 +3762,18 @@
 - **Tarea principal**: Agregar columna "Número de pala" al lado de "Pala" en el xlsx de reparaciones.
 - **Observaciones nuevas**: Mensaje con typos y frase cortada ("al lado de la coluumna para"). Se interpretó como serial de pala (defect.bladeSerial) junto a Pala; ambiguo vs posición 1/2/3, dejado para confirmar.
 - **Patrones confirmados**: iteración incremental sobre el mismo xlsx, comunicación ultra-mínima con typos.
+
+### Sesión 529 - 2026-12-17
+- **Tarea principal**: "a prod" de la columna Número de pala en el xlsx de reparaciones.
+- **Observaciones nuevas**: Aprobó deploy sin confirmar la interpretación (serial vs posición), lo que sugiere que el serial era lo esperado; pendiente de corrección si no.
+- **Patrones confirmados**: aprobación de deploy ultra-breve, flujo preview y luego prod por iteración.
+
+### Sesión 530 - 2026-12-17
+- **Tarea principal**: Candado por defecto en /repairs/:id: candado abierto = en progreso, cerrado = terminado y bloqueado (gris, colapsado), para distinguir pendientes de terminados.
+- **Observaciones nuevas**: Entrega mockup con imagen (screenshot dibujado en verde sobre la app móvil). Reutiliza repair.status completed/in_progress y el reabrir existente; trigger repair_recompute_campaign recalcula la campaña. Preview muere entre turnos: re-verificar y reiniciar con plist antes de dar URL.
+- **Patrones confirmados**: imagen como spec, modo compañero, iteración incremental.
+
+### Sesión 531 - 2026-12-22
+- **Tarea principal**: Al bloquear un defecto en /repairs/:id mostrar solo la cabecera, sin botón Generar informe.
+- **Observaciones nuevas**: Corrige la primera versión del candado con screenshot de la cabecera bloqueada. "Solo la parte superior" = ocultar cuerpo, bloque de categorías/técnico/% de avance, chevron y Generar Informe. Lección: NO correr prettier --write sobre archivos grandes del repo (reformateó 876 líneas); usar solo ediciones puntuales. Hay auto-commits de sesión que ya incluyen cambios previos.
+- **Patrones confirmados**: iteración incremental, screenshot como spec, comunicación ultra-mínima.

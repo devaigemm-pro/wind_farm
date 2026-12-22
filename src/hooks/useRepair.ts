@@ -374,6 +374,17 @@ export function useTechnicians() {
  * the tree + summary (so the defect badge flips) and the campaigns list (so the
  * panel status badge updates without a reload).
  */
+export function useCompleteDefect(campaignId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (repairId: string) => repairService.completeDefect(repairId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['repair-tree', campaignId] });
+      queryClient.invalidateQueries({ queryKey: ['repair-summary', campaignId] });
+      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+    },
+  });
+}
 export function useReopenDefect(campaignId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
