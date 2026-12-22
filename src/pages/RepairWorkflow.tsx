@@ -1081,9 +1081,11 @@ function DefectSection({
     <div style={isCompleted ? { ...defectCard, ...defectCardLocked } : defectCard}>
       <button
         style={isCompleted ? { ...defectHeader, ...defectHeaderLocked } : defectHeader}
-        onClick={() => setOpen((o) => !o)}
+        onClick={() => {
+          if (!isCompleted) setOpen((o) => !o);
+        }}
       >
-        {open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
+        {isCompleted ? null : open ? <ChevronDown size={18} /> : <ChevronRight size={18} />}
         <span style={isCompleted ? { ...defectIndex, background: '#9CA3AF' } : defectIndex}>
           {defectNumber}
         </span>
@@ -1127,6 +1129,7 @@ function DefectSection({
           };
           return (
             <>
+              {!isCompleted && (
               <span
                 role="button"
                 tabIndex={disabled ? -1 : 0}
@@ -1153,6 +1156,7 @@ function DefectSection({
                 )}
                 {generateLabel}
               </span>
+              )}
               {hasReport && (
                 <span
                   role="button"
@@ -1266,6 +1270,7 @@ function DefectSection({
       {/* Always-visible per-defect repair progress controls (start/final
           category, assigned technician, progress %). Shown right below the
           defect header and BEFORE the stages. Read-only for the client. */}
+      {!isCompleted && (
       <div style={progressBlock}>
         <label style={editField}>
           <span style={editLabel}>{t('repair.startCategory')}</span>
@@ -1330,6 +1335,7 @@ function DefectSection({
           />
         </label>
       </div>
+      )}
 
       {editing && (
         <div style={editForm}>
@@ -1388,7 +1394,7 @@ function DefectSection({
         </div>
       )}
 
-      {open && (
+      {open && !isCompleted && (
         <StagesList
           node={node}
           t={t}
