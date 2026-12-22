@@ -364,6 +364,7 @@ export const translations: TranslationMap = {
   'repair.completeDefect': { en: 'Mark as finished and lock', es: 'Marcar como terminado y bloquear' },
   'repair.completeDefectSuccess': { en: 'Defect finished and locked', es: 'Defecto terminado y bloqueado' },
   'repair.completeDefectError': { en: 'Could not lock the defect', es: 'No se pudo bloquear el defecto' },
+  'repair.radius': { en: 'Radius', es: 'Radio' },
   'repair.reopenDefect': { en: 'Unlock and reopen defect', es: 'Desbloquear y reabrir defecto' },
   'repair.reopenDefectSuccess': { en: 'Defect reopened', es: 'Defecto reabierto' },
   'repair.reopenDefectError': { en: 'Could not reopen the defect', es: 'No se pudo reabrir el defecto' },

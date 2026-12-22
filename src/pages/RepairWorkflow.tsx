@@ -1100,6 +1100,10 @@ function DefectSection({
               ? `${formatDefectType(defect.type, locale)} - ${defect.defectIdentifier.trim()}`
               : formatDefectType(defect.type, locale)}
           </div>
+          {/* Radius = distance from root (m), same unit as the rest of the app. */}
+          <div style={defectRadius}>
+            {t('repair.radius')}: {defect.distanceFromRoot ? `${defect.distanceFromRoot} m` : '—'}
+          </div>
           <div style={defectMeta}>
             {t('repair.category')} {defect.severity || '—'}
             {node.technicianName ? ` · ${node.technicianName}` : ''}
@@ -2126,6 +2130,7 @@ const defectIndex: React.CSSProperties = {
   flexShrink: 0,
 };
 const defectTitle: React.CSSProperties = { fontSize: 15, fontWeight: 700, color: '#1a1a1a' };
+const defectRadius: React.CSSProperties = { fontSize: 11, color: '#9CA3AF', marginTop: 1 };
 const defectMeta: React.CSSProperties = { fontSize: 12, color: C.muted, marginTop: 2 };
 const defectCount: React.CSSProperties = { fontSize: 12, color: C.muted, flexShrink: 0 };
 const defectPdfBtn: React.CSSProperties = {
