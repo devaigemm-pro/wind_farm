@@ -68,6 +68,52 @@ interface HistoryRow {
  * repair screen) and final category (repair.final_category). The "Actual"
  * column is the latest known category. Observations are left blank to fill in.
  */
+/** Brand green used to highlight the word "Insight" of the logo. */
+const INSIGHT_GREEN: RGB = [76, 175, 80];
+
+/**
+ * Loads /core-insight-logo.png and recolors the word "Insight" (right ~34% of
+ * the image, gray/white pixels only; the green separator bar is untouched) to
+ * brand green, keeping its shading. Returns a PNG data URL, or null if the
+ * logo can't be loaded.
+ */
+async function loadLogoWithGreenInsight(): Promise<string | null> {
+  const img = new Image();
+  img.src = '/core-insight-logo.png';
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve();
+    img.onerror = () => reject(new Error('logo'));
+  });
+  // Downscale (source is 2172px wide) to keep the PDF light.
+  const w = Math.min(img.naturalWidth, 900);
+  const h = Math.round((img.naturalHeight * w) / img.naturalWidth);
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+  ctx.drawImage(img, 0, 0, w, h);
+  const image = ctx.getImageData(0, 0, w, h);
+  const px = image.data;
+  const x0 = Math.floor(w * 0.66);
+  for (let y = 0; y < h; y++) {
+    for (let x = x0; x < w; x++) {
+      const i = (y * w + x) * 4;
+      const r = px[i] ?? 0;
+      const g = px[i + 1] ?? 0;
+      const b = px[i + 2] ?? 0;
+      if ((px[i + 3] ?? 0) === 0) continue;
+      if (Math.abs(r - g) >= 25 || Math.abs(g - b) >= 25) continue; // not gray
+      const f = 0.55 + 0.45 * ((r + g + b) / 3 / 255);
+      px[i] = Math.round(INSIGHT_GREEN[0] * f);
+      px[i + 1] = Math.round(INSIGHT_GREEN[1] * f);
+      px[i + 2] = Math.round(INSIGHT_GREEN[2] * f);
+    }
+  }
+  ctx.putImageData(image, 0, 0);
+  return canvas.toDataURL('image/png');
+}
+
 export async function downloadRepairCategoryHistoryPdf(opts: {
   turbineId: string;
   turbineName: string | null;
@@ -176,13 +222,8 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   paintBackground();
 
   try {
-    const resp = await fetch('/core-insight-logo.png');
-    if (resp.ok) {
-      const buf = new Uint8Array(await resp.arrayBuffer());
-      let binary = '';
-      for (let i = 0; i < buf.length; i++) binary += String.fromCharCode(buf[i] ?? 0);
-      doc.addImage('data:image/png;base64,' + btoa(binary), 'PNG', margin, 10, 42, 14);
-    }
+    const logo = await loadLogoWithGreenInsight();
+    if (logo) doc.addImage(logo, 'PNG', margin, 10, 42, 14);
   } catch {
     /* logo is optional */
   }
