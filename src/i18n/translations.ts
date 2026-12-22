@@ -5,6 +5,8 @@ type TranslationMap = Record<string, Record<Locale, string>>;
 export const translations: TranslationMap = {
   // ─── Sidebar ────────────────────────────────────────────────────────────────
   'sidebar.overview': { en: 'Overview', es: 'Resumen' },
+  'repair.exportHistory': { en: 'Blade history report', es: 'Reporte histórico de palas' },
+  'repair.exportHistoryError': { en: 'Could not generate the history PDF', es: 'No se pudo generar el historial en PDF' },
   'repair.exportExcel': { en: 'Export Excel report', es: 'Exportar reporte Excel' },
   'repair.exportExcelError': { en: 'Could not generate the Excel report', es: 'No se pudo generar el reporte Excel' },
   'repair.exportCol.campaign': { en: 'Campaign', es: 'Campaña' },

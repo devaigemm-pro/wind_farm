@@ -28,7 +28,7 @@ import {
   downloadPersistedRepairReport,
   persistRepairReport,
 } from '@/services/repairReportPdf.service';
-import { downloadRepairCategoryReportXlsx } from '@/services/repairCategoryReportXlsx.service';
+import { downloadRepairCategoryHistoryPdf } from '@/services/repairCategoryHistoryPdf.service';
 import type { RepairDefectNode, RepairPhoto, RepairStageNode, Technician } from '@/services/repair.service';
 
 const C = {
@@ -551,25 +551,22 @@ export function RepairWorkflow() {
     });
 
   const [exporting, setExporting] = useState(false);
-  const handleExportExcel = async () => {
-    if (!tree) return;
+  const handleExportHistory = async () => {
+    if (!campaign?.turbineId) return;
     setExporting(true);
     try {
-      await downloadRepairCategoryReportXlsx(tree, {
-        turbineName: campaign?.turbineName ?? null,
-        campaignName: campaign?.name ?? null,
-        technicians,
-        windFarmName: campaign?.windFarmName ?? null,
-        t,
+      await downloadRepairCategoryHistoryPdf({
+        turbineId: campaign.turbineId,
+        turbineName: campaign.turbineName ?? null,
+        windFarmName: campaign.windFarmName ?? null,
         formatType: (type) => formatDefectType(type, locale),
       });
     } catch (err) {
-      toast.error((err as Error)?.message || t('repair.exportExcelError'));
+      toast.error((err as Error)?.message || t('repair.exportHistoryError'));
     } finally {
       setExporting(false);
     }
   };
-
   if (campaignLoading) {
     return <div style={page}><p style={{ color: C.muted }}>{t('general.loading')}</p></div>;
   }
@@ -590,10 +587,15 @@ export function RepairWorkflow() {
           </div>
           <button
             style={backBtn}
-            onClick={handleExportExcel}
-            disabled={exporting || treeLoading || !tree || tree.length === 0}
+            onClick={handleExportHistory}
+            disabled={exporting || treeLoading || !campaign?.turbineId}
           >
-            {exporting ? <Loader2 size={16} /> : <Download size={16} />} {t('repair.exportExcel')}
+            {exporting ? (
+              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+            ) : (
+              <Download size={16} />
+            )}{' '}
+            {t('repair.exportHistory')}
           </button>
         </div>
       </div>
