@@ -28,6 +28,8 @@ const HEADER_BLUE: RGB = [31, 78, 121];
 const HEADER_BG: RGB = [221, 235, 247];
 const ROW_ALT: RGB = [217, 225, 242];
 const ACTUAL_BG: RGB = [242, 220, 219];
+/** Light green page background. */
+const PAGE_BG: RGB = [232, 245, 233];
 const BLADE_LABELS: Record<number, string> = { 1: 'A', 2: 'B', 3: 'C' };
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -167,6 +169,11 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const margin = 12;
+  const paintBackground = () => {
+    doc.setFillColor(...PAGE_BG);
+    doc.rect(0, 0, pageW, doc.internal.pageSize.getHeight(), 'F');
+  };
+  paintBackground();
 
   try {
     const resp = await fetch('/core-insight-logo.png');
@@ -204,6 +211,10 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
     theme: 'grid',
     styles: { fontSize: 8, cellPadding: 1.8, lineColor: [191, 191, 191], lineWidth: 0.2, valign: 'middle' },
     headStyles: { fillColor: HEADER_BG, textColor: HEADER_BLUE, fontStyle: 'bold', halign: 'center' },
+    // Pages added by the table get the same background before anything is drawn.
+    willDrawPage: (data) => {
+      if (data.pageNumber > 1) paintBackground();
+    },
     columnStyles: {
       0: { fontStyle: 'bold', textColor: HEADER_BLUE, cellWidth: 24 },
       1: { cellWidth: landscape ? 60 : 48 },
@@ -254,6 +265,7 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   let y = finalY + 8;
   if (y > doc.internal.pageSize.getHeight() - 15) {
     doc.addPage();
+    paintBackground();
     y = 20;
   }
   doc.setFont('helvetica', 'bold');
