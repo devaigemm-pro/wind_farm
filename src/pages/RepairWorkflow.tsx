@@ -1100,9 +1100,13 @@ function DefectSection({
               ? `${formatDefectType(defect.type, locale)} - ${defect.defectIdentifier.trim()}`
               : formatDefectType(defect.type, locale)}
           </div>
-          {/* Radius = distance from root (m), same unit as the rest of the app. */}
+          {/* Radius = distance from root. Stored in meters (as the rest of the
+              app uses it); shown in mm. */}
           <div style={defectRadius}>
-            {t('repair.radius')}: {defect.distanceFromRoot ? `${defect.distanceFromRoot} m` : '—'}
+            {t('repair.radius')}:{' '}
+            {defect.distanceFromRoot
+              ? `${Math.round(defect.distanceFromRoot * 1000).toLocaleString('es-CL')} mm`
+              : '—'}
           </div>
           <div style={defectMeta}>
             {t('repair.category')} {defect.severity || '—'}
