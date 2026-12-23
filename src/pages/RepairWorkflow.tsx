@@ -28,7 +28,7 @@ import {
   downloadPersistedRepairReport,
   persistRepairReport,
 } from '@/services/repairReportPdf.service';
-import { downloadRepairCategoryReportXlsx } from '@/services/repairCategoryReportXlsx.service';
+import { downloadRepairCategoryHistoryPdf } from '@/services/repairCategoryHistoryPdf.service';
 import type { RepairDefectNode, RepairPhoto, RepairStageNode, Technician } from '@/services/repair.service';
 
 const C = {
@@ -551,25 +551,22 @@ export function RepairWorkflow() {
     });
 
   const [exporting, setExporting] = useState(false);
-  const handleExportExcel = async () => {
-    if (!tree) return;
+  const handleExportHistory = async () => {
+    if (!campaign?.turbineId) return;
     setExporting(true);
     try {
-      await downloadRepairCategoryReportXlsx(tree, {
-        turbineName: campaign?.turbineName ?? null,
-        campaignName: campaign?.name ?? null,
-        technicians,
-        windFarmName: campaign?.windFarmName ?? null,
-        t,
+      await downloadRepairCategoryHistoryPdf({
+        turbineId: campaign.turbineId,
+        turbineName: campaign.turbineName ?? null,
+        windFarmName: campaign.windFarmName ?? null,
         formatType: (type) => formatDefectType(type, locale),
       });
     } catch (err) {
-      toast.error((err as Error)?.message || t('repair.exportExcelError'));
+      toast.error((err as Error)?.message || t('repair.exportHistoryError'));
     } finally {
       setExporting(false);
     }
   };
-
   if (campaignLoading) {
     return <div style={page}><p style={{ color: C.muted }}>{t('general.loading')}</p></div>;
   }
@@ -590,10 +587,15 @@ export function RepairWorkflow() {
           </div>
           <button
             style={backBtn}
-            onClick={handleExportExcel}
-            disabled={exporting || treeLoading || !tree || tree.length === 0}
+            onClick={handleExportHistory}
+            disabled={exporting || treeLoading || !campaign?.turbineId}
           >
-            {exporting ? <Loader2 size={16} /> : <Download size={16} />} {t('repair.exportExcel')}
+            {exporting ? (
+              <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
+            ) : (
+              <Download size={16} />
+            )}{' '}
+            {t('repair.exportHistory')}
           </button>
         </div>
       </div>
@@ -1099,6 +1101,14 @@ function DefectSection({
             {defect.defectIdentifier?.trim()
               ? `${formatDefectType(defect.type, locale)} - ${defect.defectIdentifier.trim()}`
               : formatDefectType(defect.type, locale)}
+          </div>
+          {/* Radius = distance from root. Stored in meters (as the rest of the
+              app uses it); shown in mm. */}
+          <div style={defectRadius}>
+            {t('repair.radius')}:{' '}
+            {defect.distanceFromRoot
+              ? `${Math.round(defect.distanceFromRoot * 1000).toLocaleString('es-CL')} mm`
+              : '—'}
           </div>
           <div style={defectMeta}>
             {t('repair.category')} {defect.severity || '—'}
@@ -2126,6 +2136,7 @@ const defectIndex: React.CSSProperties = {
   flexShrink: 0,
 };
 const defectTitle: React.CSSProperties = { fontSize: 15, fontWeight: 700, color: '#1a1a1a' };
+const defectRadius: React.CSSProperties = { fontSize: 11, color: '#9CA3AF', marginTop: 1 };
 const defectMeta: React.CSSProperties = { fontSize: 12, color: C.muted, marginTop: 2 };
 const defectCount: React.CSSProperties = { fontSize: 12, color: C.muted, flexShrink: 0 };
 const defectPdfBtn: React.CSSProperties = {

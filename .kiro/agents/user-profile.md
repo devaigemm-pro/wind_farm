@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 531
+- **Sesiones analizadas**: 539
 - **Última actualización**: 2026-12-22
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -134,6 +134,11 @@
 - **"la app ya lo tiene" = la app es la referencia** — cuando el usuario dice que la app móvil ya implementa algo, revisar el código de la app (~/Documents/Kiro/wind_farm_drone) y los datos que ya escribió en prod ANTES de crear datos o códigos nuevos en la web. Replicar códigos, labels y numeración exactos.
 
 - **"pertenece al parque X" se define por la turbina, no por la campaña** — en la pantalla de parque (/assets-wind/:id) las campañas se listan por campaign.wind_farm_id, pero sus inspecciones se filtran por turbine.wind_farm_id (blade→turbine o turbine directa). Para mover datos entre parques hay que cuadrar AMBOS y verificar con la MISMA consulta que usa el front (getWindFarmInspections) antes de reportar. Tras "aún no aparece" = el fix fue insuficiente: ir a la raíz.
+
+- **logo/marca: usar el asset tal cual** — al pedir "usar el logo que usa el reporte X", replicar archivo, tamaño y forma de carga exactos (core-insight-logo.png, 60x20 mm, sobre verde #5A8F5A). No recolorear ni inventar fondos: fondo verde claro y recoloreo de "Insight" fueron rechazados (mensaje repetido 3 veces = insistencia).
+- **"stop" durante un deploy** — si una acción interrumpida ya alcanzó a aplicarse (merge/push/vercel), decirlo de inmediato y ofrecer revertir.
+- **mensajes en ráfaga** — el usuario manda una instrucción partida en varios mensajes cortos ("abajo del nombre", "en gris", "letra más pequeña"): juntar todos antes de implementar.
+- **reportes leen del mismo origen que la UI** — "Categoría de inicio" sale de defect.severity, técnico de assigned_technician_id + lista de técnicos; distance_from_root está en metros y se muestra en mm (x1000).
 
 ## 8. Historial de Observaciones por Sesión
 
@@ -3777,3 +3782,43 @@
 - **Tarea principal**: Al bloquear un defecto en /repairs/:id mostrar solo la cabecera, sin botón Generar informe.
 - **Observaciones nuevas**: Corrige la primera versión del candado con screenshot de la cabecera bloqueada. "Solo la parte superior" = ocultar cuerpo, bloque de categorías/técnico/% de avance, chevron y Generar Informe. Lección: NO correr prettier --write sobre archivos grandes del repo (reformateó 876 líneas); usar solo ediciones puntuales. Hay auto-commits de sesión que ya incluyen cambios previos.
 - **Patrones confirmados**: iteración incremental, screenshot como spec, comunicación ultra-mínima.
+
+### Sesión 532 - 2026-12-22
+- **Tarea principal**: Mostrar el radio del daño (distance_from_root, en m) abajo del nombre del defecto en /repairs/:id, en gris y letra más pequeña.
+- **Observaciones nuevas**: Envía la instrucción en varios mensajes cortos seguidos ("abajo del nombre", "en color gris", "con letra mas pequea"), cada uno refina el anterior: esperar y juntar todo antes de implementar. Dijo "stop / antes de pasar a prod" pero el deploy del candado ya se había ejecutado (interrumpido tarde): avisar siempre si una acción interrumpida alcanzó a aplicarse.
+- **Patrones confirmados**: iteración incremental, comunicación ultra-mínima con typos, modo compañero.
+
+### Sesión 533 - 2026-12-22
+- **Tarea principal**: Mostrar el radio del daño en mm (no en m) en /repairs/:id.
+- **Observaciones nuevas**: distance_from_root se guarda en metros (4-44, pala ~43 m); se muestra x1000 en mm (ej. 4.000 mm). Si el valor literal se mostrara con mm saldría 4 mm, sin sentido físico: convertir, no solo cambiar la etiqueta.
+- **Patrones confirmados**: corrección breve de una línea, iteración incremental.
+
+### Sesión 534 - 2026-12-22
+- **Tarea principal**: Reemplazar Exportar reporte Excel por un PDF histórico de evolución de categorías por daño, con imagen de ejemplo (matriz turbina-pala x fechas, Max of Cat, colores Cat2 verde/Cat3 amarillo/Cat4 naranja, columna actual resaltada, observaciones, leyenda).
+- **Observaciones nuevas**: No existe historial de categorías en DB (repair solo tiene start/final_category; no hay tablas de audit). Campaña de reparación = 1 turbina, pero el ejemplo es por parque. Se preguntó antes de implementar: alcance (campaña vs parque), filas (pala vs daño), origen de observaciones, crear tabla+trigger de historial en prod, mantener o quitar Excel. Pendiente respuesta.
+- **Patrones confirmados**: imagen como spec exacta, preguntar cuando la decisión es consecuente (cambio de esquema en prod).
+
+### Sesión 535 - 2026-12-22
+- **Tarea principal**: PDF histórico de categorías por turbina (todas sus campañas de reparación) en lugar del botón Excel en /repairs/:id; botón renombrado a "Reporte histórico de palas".
+- **Observaciones nuevas**: El historial = una snapshot por campaña (inicial = defect.severity, final = repair.final_category), sin tabla nueva. Mismo daño entre campañas se empareja por pala + identificador + radio (hay daños con mismo identificador en la misma pala). Fechas YYYY-MM-DD deben parsearse como fecha local (si no, salen un día antes). Para revisar un PDF sin login: test vitest temporal con mocks + qlmanage para PNG.
+- **Patrones confirmados**: imagen como spec, nombres exactos dados por el usuario, iteración incremental.
+
+### Sesión 536 - 2026-12-22
+- **Tarea principal**: Fondo verde claro en el PDF Reporte histórico de palas.
+- **Observaciones nuevas**: "fondo del documento" = fondo de la página completa (incluidas páginas nuevas), no las celdas de la tabla. Verificado renderizando el PDF con datos reales de WTG06.
+- **Patrones confirmados**: refinamiento visual en una línea, iteración incremental sobre el mismo entregable.
+
+### Sesión 537 - 2026-12-22
+- **Tarea principal**: En el PDF Reporte histórico de palas, la palabra "Insight" del logo debe ser verde para resaltar.
+- **Observaciones nuevas**: core-insight-logo.png tiene fondo transparente, CORE blanco e Insight gris; sobre el fondo verde claro Insight se pierde. Se recolorea solo Insight en canvas (no se modifica el PNG compartido con el sidebar y otros PDFs). Verificado en Chrome real vía @playwright/test con executablePath de Google Chrome (los browsers de Playwright no están instalados).
+- **Patrones confirmados**: refinamiento visual en una línea, cambio acotado al entregable del que se habla.
+
+### Sesión 538 - 2026-12-22
+- **Tarea principal**: Reporte histórico de palas: volver a fondo blanco y usar el logo CORE Insight tal como lo usa el reporte de reparación.
+- **Observaciones nuevas**: Repitió el mensaje 3 veces (insistencia: los cambios previos de fondo verde y recoloreo no le gustaron). "Usar el mismo X que Y" = replicar el asset y la forma de cargarlo/tamaño exactos (core-insight-logo.png sin modificar, 60x20 mm, sobre verde #5A8F5A). Como el logo es blanco, va sobre una banda verde superior del mismo color que la portada del reporte de reparación. Render verificado en Chrome real con bundle vite + mocks.
+- **Patrones confirmados**: "usar el mismo método que X", no inventar variantes del asset de marca.
+
+### Sesión 539 - 2026-12-22 (cierre de sesión larga)
+- **Tarea principal**: Cierre de la sesión de reparaciones: xlsx de categorías (luego reemplazado), candado por defecto, radio en mm, Reporte histórico de palas en PDF.
+- **Observaciones nuevas**: Flujo constante "pedido corto → preview → pasar a prod". Correcciones agregadas a sección 7 (logo tal cual, stop en deploy, mensajes en ráfaga, origen de datos de reportes).
+- **Patrones confirmados**: "usar el mismo X que Y" (alta), imagen como spec (alta), aprobación de deploy ultra-breve (alta), iteración incremental (alta).

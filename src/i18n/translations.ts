@@ -5,6 +5,8 @@ type TranslationMap = Record<string, Record<Locale, string>>;
 export const translations: TranslationMap = {
   // ─── Sidebar ────────────────────────────────────────────────────────────────
   'sidebar.overview': { en: 'Overview', es: 'Resumen' },
+  'repair.exportHistory': { en: 'Blade history report', es: 'Reporte histórico de palas' },
+  'repair.exportHistoryError': { en: 'Could not generate the history PDF', es: 'No se pudo generar el historial en PDF' },
   'repair.exportExcel': { en: 'Export Excel report', es: 'Exportar reporte Excel' },
   'repair.exportExcelError': { en: 'Could not generate the Excel report', es: 'No se pudo generar el reporte Excel' },
   'repair.exportCol.campaign': { en: 'Campaign', es: 'Campaña' },
@@ -364,6 +366,7 @@ export const translations: TranslationMap = {
   'repair.completeDefect': { en: 'Mark as finished and lock', es: 'Marcar como terminado y bloquear' },
   'repair.completeDefectSuccess': { en: 'Defect finished and locked', es: 'Defecto terminado y bloqueado' },
   'repair.completeDefectError': { en: 'Could not lock the defect', es: 'No se pudo bloquear el defecto' },
+  'repair.radius': { en: 'Radius', es: 'Radio' },
   'repair.reopenDefect': { en: 'Unlock and reopen defect', es: 'Desbloquear y reabrir defecto' },
   'repair.reopenDefectSuccess': { en: 'Defect reopened', es: 'Defecto reabierto' },
   'repair.reopenDefectError': { en: 'Could not reopen the defect', es: 'No se pudo reabrir el defecto' },
