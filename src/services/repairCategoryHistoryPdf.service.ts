@@ -28,8 +28,8 @@ const HEADER_BLUE: RGB = [31, 78, 121];
 const HEADER_BG: RGB = [221, 235, 247];
 const ROW_ALT: RGB = [217, 225, 242];
 const ACTUAL_BG: RGB = [242, 220, 219];
-/** Light green page background. */
-const PAGE_BG: RGB = [232, 245, 233];
+/** Header band green, same as the repair report (#5A8F5A). */
+const BAND_GREEN: RGB = [90, 143, 90];
 const BLADE_LABELS: Record<number, string> = { 1: 'A', 2: 'B', 3: 'C' };
 
 const MONTHS = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -68,52 +68,6 @@ interface HistoryRow {
  * repair screen) and final category (repair.final_category). The "Actual"
  * column is the latest known category. Observations are left blank to fill in.
  */
-/** Brand green used to highlight the word "Insight" of the logo. */
-const INSIGHT_GREEN: RGB = [76, 175, 80];
-
-/**
- * Loads /core-insight-logo.png and recolors the word "Insight" (right ~34% of
- * the image, gray/white pixels only; the green separator bar is untouched) to
- * brand green, keeping its shading. Returns a PNG data URL, or null if the
- * logo can't be loaded.
- */
-async function loadLogoWithGreenInsight(): Promise<string | null> {
-  const img = new Image();
-  img.src = '/core-insight-logo.png';
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve();
-    img.onerror = () => reject(new Error('logo'));
-  });
-  // Downscale (source is 2172px wide) to keep the PDF light.
-  const w = Math.min(img.naturalWidth, 900);
-  const h = Math.round((img.naturalHeight * w) / img.naturalWidth);
-  const canvas = document.createElement('canvas');
-  canvas.width = w;
-  canvas.height = h;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return null;
-  ctx.drawImage(img, 0, 0, w, h);
-  const image = ctx.getImageData(0, 0, w, h);
-  const px = image.data;
-  const x0 = Math.floor(w * 0.66);
-  for (let y = 0; y < h; y++) {
-    for (let x = x0; x < w; x++) {
-      const i = (y * w + x) * 4;
-      const r = px[i] ?? 0;
-      const g = px[i + 1] ?? 0;
-      const b = px[i + 2] ?? 0;
-      if ((px[i + 3] ?? 0) === 0) continue;
-      if (Math.abs(r - g) >= 25 || Math.abs(g - b) >= 25) continue; // not gray
-      const f = 0.55 + 0.45 * ((r + g + b) / 3 / 255);
-      px[i] = Math.round(INSIGHT_GREEN[0] * f);
-      px[i + 1] = Math.round(INSIGHT_GREEN[1] * f);
-      px[i + 2] = Math.round(INSIGHT_GREEN[2] * f);
-    }
-  }
-  ctx.putImageData(image, 0, 0);
-  return canvas.toDataURL('image/png');
-}
-
 export async function downloadRepairCategoryHistoryPdf(opts: {
   turbineId: string;
   turbineName: string | null;
@@ -215,47 +169,46 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   const doc = new jsPDF({ orientation: landscape ? 'landscape' : 'portrait', unit: 'mm', format: 'a4' });
   const pageW = doc.internal.pageSize.getWidth();
   const margin = 12;
-  const paintBackground = () => {
-    doc.setFillColor(...PAGE_BG);
-    doc.rect(0, 0, pageW, doc.internal.pageSize.getHeight(), 'F');
-  };
-  paintBackground();
-
+  // Header band + CORE Insight logo (core-insight-logo.png), loaded and drawn
+  // exactly like the repair report cover (60×20 mm). The logo is white/gray,
+  // so it sits on the same green (#5A8F5A) the repair report uses behind it.
+  doc.setFillColor(...BAND_GREEN);
+  doc.rect(0, 0, pageW, 30, 'F');
   try {
-    const logo = await loadLogoWithGreenInsight();
-    if (logo) doc.addImage(logo, 'PNG', margin, 10, 42, 14);
-  } catch {
-    /* logo is optional */
+    const resp = await fetch('/core-insight-logo.png');
+    if (resp.ok) {
+      const bytes = new Uint8Array(await resp.arrayBuffer());
+      let binary = '';
+      for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]!);
+      doc.addImage('data:image/png;base64,' + btoa(binary), 'PNG', margin, 5, 60, 20);
+    }
+  } catch (e) {
+    console.warn('[repairCategoryHistoryPdf] Could not load core-insight-logo.png:', e);
   }
-
   doc.setTextColor(...HEADER_BLUE);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
   const title = `${opts.windFarmName ? `${opts.windFarmName} — ` : ''}${turbineName} — Reporte histórico de palas`;
-  doc.text(title, margin, 33);
+  doc.text(title, margin, 42);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(90, 90, 90);
   doc.text(
     `Campañas: ${campaigns.map((c) => c.name).join(' · ')}`,
     margin,
-    39,
+    48,
     { maxWidth: pageW - margin * 2 },
   );
 
   const allCats = new Set<number>();
   autoTable(doc, {
-    startY: 45,
+    startY: 54,
     margin: { left: margin, right: margin },
     head: [head],
     body,
     theme: 'grid',
     styles: { fontSize: 8, cellPadding: 1.8, lineColor: [191, 191, 191], lineWidth: 0.2, valign: 'middle' },
     headStyles: { fillColor: HEADER_BG, textColor: HEADER_BLUE, fontStyle: 'bold', halign: 'center' },
-    // Pages added by the table get the same background before anything is drawn.
-    willDrawPage: (data) => {
-      if (data.pageNumber > 1) paintBackground();
-    },
     columnStyles: {
       0: { fontStyle: 'bold', textColor: HEADER_BLUE, cellWidth: 24 },
       1: { cellWidth: landscape ? 60 : 48 },
@@ -306,7 +259,6 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   let y = finalY + 8;
   if (y > doc.internal.pageSize.getHeight() - 15) {
     doc.addPage();
-    paintBackground();
     y = 20;
   }
   doc.setFont('helvetica', 'bold');
