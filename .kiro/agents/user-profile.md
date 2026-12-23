@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 539
-- **Última actualización**: 2026-12-22
+- **Sesiones analizadas**: 541
+- **Última actualización**: 2026-12-23
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3822,3 +3822,13 @@
 - **Tarea principal**: Cierre de la sesión de reparaciones: xlsx de categorías (luego reemplazado), candado por defecto, radio en mm, Reporte histórico de palas en PDF.
 - **Observaciones nuevas**: Flujo constante "pedido corto → preview → pasar a prod". Correcciones agregadas a sección 7 (logo tal cual, stop en deploy, mensajes en ráfaga, origen de datos de reportes).
 - **Patrones confirmados**: "usar el mismo X que Y" (alta), imagen como spec (alta), aprobación de deploy ultra-breve (alta), iteración incremental (alta).
+
+### Sesión 540 - 2026-12-22
+- **Tarea principal**: "pqsar a prod" (typo) del Reporte histórico de palas, radio en mm y logo del reporte de reparación.
+- **Observaciones nuevas**: Typos en la aprobación de deploy no cambian la intención: "pqsar a prod" = pasar a prod. Verificado en prod por grep del label y del nombre de archivo del PDF en el chunk RepairWorkflow.
+- **Patrones confirmados**: aprobación de deploy ultra-breve (alta), flujo preview y luego prod.
+
+### Sesión 541 - 2026-12-23
+- **Tarea principal**: Reporte histórico de palas: si el daño no fue reparado (sin categoría final), mantener la última categoría registrada.
+- **Observaciones nuevas**: "Mantener la última categoría" = la celda Final se rellena con la Inicial cuando final_category es null (en vez de quedar vacía). Las campañas en que el daño no aparece siguen en blanco, como en su ejemplo original. Verificado renderizando el PDF en Chrome con datos reales de WTG06.
+- **Patrones confirmados**: refinamiento de reglas de negocio en una frase, iteración incremental sobre el mismo entregable.
