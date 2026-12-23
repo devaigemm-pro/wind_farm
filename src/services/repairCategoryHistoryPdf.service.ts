@@ -122,9 +122,12 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
         };
         rows.set(key, row);
       }
+      const initial = d.severity || node.startCategory || null;
       row.values.set(ci, {
-        initial: d.severity || node.startCategory || null,
-        final: node.finalCategory,
+        initial,
+        // Not repaired (no final category yet) → keep the last registered
+        // category, i.e. the initial one of this campaign.
+        final: node.finalCategory ?? initial,
       });
     }
   });
