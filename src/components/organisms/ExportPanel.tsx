@@ -4,6 +4,7 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { savePdfBlob, getPdfBlob } from '@/utils/pdfStorage';
 import { fullName } from '@/utils/fullName';
+import { runPool } from '@/services/pdfImageSession';
 import type { ResultsDefect } from '@/types';
 import type { jsPDF as JsPDF } from 'jspdf';
 
@@ -552,6 +553,16 @@ async function generateXLSX(defects: ResultsDefect[], windFarmName: string, turb
     cell.border = {};
   });
 
+  // Download the per-defect photos in parallel (bounded) before building rows.
+  const xlsxImages = new Map<string, Awaited<ReturnType<typeof fetchImageAsBuffer>>>();
+  if (includePhotos) {
+    await runPool(
+      [...new Set(defects.map((d) => d.images?.[0]).filter((u): u is string => !!u))],
+      async (u) => {
+        xlsxImages.set(u, await fetchImageAsBuffer(u));
+      },
+    );
+  }
   // Add data rows and embed images
   const dataStartRow = sheet.rowCount + 1;
   for (let i = 0; i < defects.length; i++) {
@@ -578,7 +589,7 @@ async function generateXLSX(defects: ResultsDefect[], windFarmName: string, turb
     // Fetch and embed defect image
     if (includePhotos) {
       const imgPath = d.images?.[0] ?? null;
-      const imgData = imgPath ? await fetchImageAsBuffer(imgPath) : null;
+      const imgData = imgPath ? (xlsxImages.get(imgPath) ?? null) : null;
       if (imgData) {
         const imageId = workbook.addImage({ buffer: imgData.buffer, extension: imgData.extension });
         const rowIdx = dataStartRow + i - 1;
@@ -1800,14 +1811,17 @@ export function ExportPanel({
         }
 
         // Also try d.images as fallback (for when photoPathMap had valid URLs)
-        for (const d of filtered) {
-          if (!imageCache[d.id] && d.images && d.images.length > 0 && d.images[0]!.startsWith('http')) {
+        await runPool(
+          filtered.filter(
+            (d) => !imageCache[d.id] && d.images && d.images.length > 0 && d.images[0]!.startsWith('http'),
+          ),
+          async (d) => {
             try {
-              const imgData = await loadImageAsBase64(d.images[0]!);
+              const imgData = await loadImageAsBase64(d.images![0]!);
               if (imgData) imageCache[d.id] = imgData;
             } catch { /* skip */ }
-          }
-        }
+          },
+        );
 
         for (const d of filtered) {
           // Ensure enough space for defect info + image together (~150mm needed)

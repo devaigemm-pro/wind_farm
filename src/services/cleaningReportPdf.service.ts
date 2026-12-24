@@ -7,6 +7,7 @@ import { getCleaningZoneLabel } from '@/constants/cleaning-zones';
 import { byReportOrder } from '@/utils/reportOrder';
 import { documentManagerSignatureService } from '@/services/document-manager-signature.service';
 import { renderManagerSignaturePage } from '@/services/reportSignaturePage';
+import { createImageSession, type ImageSession } from './pdfImageSession';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -91,7 +92,12 @@ function formatDateShortCL(dateStr: string | null | undefined): string {
  * PDF stays small) and keeping PNG/SVG raw. Mirrors repairReportPdf's
  * loadImageAsBase64. Cleaning photos are public JPEGs in 'inspection-photos'.
  */
-async function loadImageAsBase64(url: string): Promise<string | null> {
+let imageSession: ImageSession<string> | null = null;
+/** Uses the per-report prefetch session when active; otherwise loads directly. */
+function loadImageAsBase64(url: string): Promise<string | null> {
+  return imageSession ? imageSession.load(url) : loadImageAsBase64Raw(url);
+}
+async function loadImageAsBase64Raw(url: string): Promise<string | null> {
   if (!url) return null;
   try {
     const response = await fetch(url);
@@ -471,7 +477,7 @@ function addFooters(doc: jsPDF, windFarmName: string) {
  * only the photos selected for the report. Mirrors
  * generateAndDownloadRepairReport (capture the blob once, download from it).
  */
-export async function generateAndDownloadCleaningReport(
+async function generateAndDownloadCleaningReportInner(
   data: CleaningReportData,
 ): Promise<{ blob: Blob; filename: string }> {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -480,6 +486,15 @@ export async function generateAndDownloadCleaningReport(
   }
 
   const ctx = await fetchCleaningData(data.campaignId);
+
+  // Warm every photo of the report in parallel (bounded) before drawing pages.
+  const photoUrls: string[] = [];
+  for (const zone of ctx.tree) {
+    for (const row of zone.isLeaf ? [zone] : zone.children) {
+      for (const ph of row.photos) photoUrls.push(ph.url);
+    }
+  }
+  await imageSession?.prefetch(photoUrls);
   const doc = new jsPDF('p', 'mm', 'a4');
 
   // 1. Cover page.
@@ -516,4 +531,15 @@ export async function generateAndDownloadCleaningReport(
   URL.revokeObjectURL(url);
 
   return { blob, filename };
+}
+
+export async function generateAndDownloadCleaningReport(
+  data: CleaningReportData,
+): Promise<{ blob: Blob; filename: string }> {
+  imageSession = createImageSession(loadImageAsBase64Raw);
+  try {
+    return await generateAndDownloadCleaningReportInner(data);
+  } finally {
+    imageSession = null;
+  }
 }

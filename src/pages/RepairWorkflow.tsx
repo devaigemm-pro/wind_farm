@@ -20,6 +20,7 @@ import {
   useUpdateBladeColor,
   useReopenDefect,
   useCompleteDefect,
+  useMarkDefectNotRepaired,
   useTechnicians,
 } from '@/hooks/useRepair';
 import { parseCoatingMethod } from '@/utils/coatingMethod';
@@ -137,6 +138,7 @@ export function RepairWorkflow() {
   const updateBladeColor = useUpdateBladeColor(campaignId);
   const reopenDefect = useReopenDefect(campaignId);
   const completeDefect = useCompleteDefect(campaignId);
+  const markNotRepaired = useMarkDefectNotRepaired(campaignId);
   const { data: technicians = [] } = useTechnicians();
 
   // defectId currently being generated (null = none). Scopes the spinner to
@@ -490,6 +492,20 @@ export function RepairWorkflow() {
         },
       });
     });
+  // Report a defect as NOT repaired (red lock): repair.status 'not_repaired'.
+  const handleNotRepairedDefect = (repairId: string) =>
+    new Promise<void>((resolve, reject) => {
+      markNotRepaired.mutate(repairId, {
+        onSuccess: () => {
+          toast.success(t('repair.markNotRepairedSuccess'));
+          resolve();
+        },
+        onError: (err) => {
+          toast.error((err as Error)?.message || t('repair.markNotRepairedError'));
+          reject(err);
+        },
+      });
+    });
   // Persist the three editable defect fields (type, defect_number,
   // defect_identifier) with a DIRECT update — the manual number is NOT
   // recomputed. Returns a promise so the card can await + exit edit mode.
@@ -643,6 +659,7 @@ export function RepairWorkflow() {
               onDelete={isClient ? undefined : handleDeleteDefect}
               onReopenDefect={isClient ? undefined : handleReopenDefect}
               onCompleteDefect={isClient ? undefined : handleCompleteDefect}
+              onNotRepairedDefect={isClient ? undefined : handleNotRepairedDefect}
               downloadingDefectId={downloadingDefectId}
               onSaveDefectFields={isClient ? undefined : handleSaveDefectFields}
               onSaveDefectSeverity={isClient ? undefined : handleSaveDefectSeverity}
@@ -757,6 +774,8 @@ interface BladeGroupSectionProps {
   onReopenDefect?: (repairId: string) => Promise<void>;
   /** Lock a defect = mark it finished (undefined = read-only client). */
   onCompleteDefect?: (repairId: string) => Promise<void>;
+  /** Report a defect as not repaired = red lock (undefined = read-only client). */
+  onNotRepairedDefect?: (repairId: string) => Promise<void>;
   downloadingDefectId: string | null;
   /** Persist the three editable defect fields (undefined = read-only client). */
   onSaveDefectFields?: (
@@ -803,6 +822,7 @@ function BladeGroupSection({
   onDelete,
   onReopenDefect,
   onCompleteDefect,
+  onNotRepairedDefect,
   downloadingDefectId,
   onSaveDefectFields,
   onSaveDefectSeverity,
@@ -846,6 +866,7 @@ function BladeGroupSection({
               onDelete={onDelete}
               onReopenDefect={onReopenDefect}
               onCompleteDefect={onCompleteDefect}
+              onNotRepairedDefect={onNotRepairedDefect}
               downloading={node.repairId != null && downloadingDefectId === node.repairId}
               onSaveDefectFields={onSaveDefectFields}
               onSaveDefectSeverity={onSaveDefectSeverity}
@@ -888,6 +909,8 @@ interface DefectSectionProps {
   onReopenDefect?: (repairId: string) => Promise<void>;
   /** Lock a defect = mark it finished (undefined = read-only client). */
   onCompleteDefect?: (repairId: string) => Promise<void>;
+  /** Report a defect as not repaired = red lock (undefined = read-only client). */
+  onNotRepairedDefect?: (repairId: string) => Promise<void>;
   downloading: boolean;
   /** Persist the three editable defect fields (undefined = read-only client). */
   onSaveDefectFields?: (
@@ -929,6 +952,7 @@ function DefectSection({
   onDelete,
   onReopenDefect,
   onCompleteDefect,
+  onNotRepairedDefect,
   downloading,
   onSaveDefectFields,
   onSaveDefectSeverity,
@@ -946,7 +970,10 @@ function DefectSection({
   // write per keystroke. Seeded from the node's saved values.
   // A FINISHED defect (repair.status 'completed') is LOCKED: collapsed/greyed,
   // read-only content. The lock button in the header toggles it.
-  const isCompleted = node.repairStatus === 'completed';
+  // "Locked" = finished (gray lock) OR reported as not repaired (red lock): both
+  // collapse the card and make it read-only; clicking the closed lock reopens.
+  const isNotRepaired = node.repairStatus === 'not_repaired';
+  const isCompleted = node.repairStatus === 'completed' || isNotRepaired;
   const contentReadOnly = readOnly || isCompleted;
   const canEditProgress = Boolean(onSaveProgress) && node.repairId != null && !isCompleted;
   // "Categoría de inicio" is bound to the DEFECT's severity (not the repair
@@ -1038,6 +1065,20 @@ function DefectSection({
     }
   };
   const toggling = reopening;
+  // Red lock (open state only): report the defect as NOT repaired and lock it.
+  // Once locked (red closed lock, shown by the main toggle) a click reopens.
+  const handleReportNotRepaired = async () => {
+    if (node.repairId == null || reopening || !onNotRepairedDefect) return;
+    setReopening(true);
+    try {
+      await onNotRepairedDefect(node.repairId);
+      setOpen(false);
+    } catch {
+      /* toast handled upstream */
+    } finally {
+      setReopening(false);
+    }
+  };
   // ── Inline edit state for the three editable fields ──────────────────────
   const [editing, setEditing] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -1091,14 +1132,16 @@ function DefectSection({
   const statusLabel =
     node.repairStatus === 'completed'
       ? t('repair.repairCompleted')
-      : node.repairStatus === 'in_progress'
-        ? t('repair.repairInProgress')
-        : null;
+      : node.repairStatus === 'not_repaired'
+        ? t('repair.notRepaired')
+        : node.repairStatus === 'in_progress'
+          ? t('repair.repairInProgress')
+          : null;
 
   return (
-    <div style={isCompleted ? { ...defectCard, ...defectCardLocked } : defectCard}>
+    <div style={isCompleted ? { ...defectCard, ...(isNotRepaired ? defectCardNotRepaired : defectCardLocked) } : defectCard}>
       <button
-        style={isCompleted ? { ...defectHeader, ...defectHeaderLocked } : defectHeader}
+        style={isCompleted ? { ...defectHeader, ...(isNotRepaired ? defectHeaderNotRepaired : defectHeaderLocked) } : defectHeader}
         onClick={() => {
           if (!isCompleted) setOpen((o) => !o);
         }}
@@ -1265,7 +1308,7 @@ function DefectSection({
             aria-disabled={!lockToggleEnabled}
             style={{
               ...defectLockBtn,
-              ...(isCompleted ? defectLockBtnLocked : null),
+              ...(isCompleted ? (isNotRepaired ? defectLockBtnNotRepaired : defectLockBtnLocked) : null),
               opacity: toggling ? 0.5 : 1,
               cursor: lockToggleEnabled && !toggling ? 'pointer' : 'default',
             }}
@@ -1289,6 +1332,33 @@ function DefectSection({
             ) : (
               <LockOpen size={16} />
             )}
+          </span>
+        )}
+        {node.repairId != null && !isCompleted && onNotRepairedDefect && (
+          <span
+            role="button"
+            tabIndex={toggling ? -1 : 0}
+            aria-disabled={toggling}
+            style={{
+              ...defectLockBtn,
+              ...defectLockBtnNotRepairedOpen,
+              opacity: toggling ? 0.5 : 1,
+              cursor: toggling ? 'default' : 'pointer',
+            }}
+            onClick={(e) => {
+              e.stopPropagation();
+              if (!toggling) void handleReportNotRepaired();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.stopPropagation();
+                if (!toggling) void handleReportNotRepaired();
+              }
+            }}
+            title={t('repair.markNotRepaired')}
+            aria-label={t('repair.markNotRepaired')}
+          >
+            <LockOpen size={16} />
           </span>
         )}
       </button>
@@ -2182,6 +2252,15 @@ const defectLockBtn: React.CSSProperties = {
 const defectLockBtnLocked: React.CSSProperties = {
   background: '#E5E7EB', color: '#374151', border: '1px solid #9CA3AF',
 };
+// Red lock = defect reported as NOT repaired.
+const defectLockBtnNotRepairedOpen: React.CSSProperties = {
+  color: '#DC2626', border: '1px solid #FCA5A5', background: '#fff',
+};
+const defectLockBtnNotRepaired: React.CSSProperties = {
+  background: '#DC2626', color: '#fff', border: '1px solid #B91C1C',
+};
+const defectCardNotRepaired: React.CSSProperties = { background: '#FEF2F2', borderColor: '#FCA5A5' };
+const defectHeaderNotRepaired: React.CSSProperties = { background: '#FEF2F2', borderBottom: 'none' };
 const defectCardLocked: React.CSSProperties = { background: '#F3F4F6', borderColor: '#D1D5DB' };
 const defectHeaderLocked: React.CSSProperties = { background: '#F3F4F6', borderBottom: 'none' };
 const editForm: React.CSSProperties = {

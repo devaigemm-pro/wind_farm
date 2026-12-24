@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { supabase } from '@/lib/supabase';
 import { fullName } from '@/utils/fullName';
+import { createImageSession, type ImageSession } from './pdfImageSession';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -104,7 +105,12 @@ function hexToRgb(hex: string): [number, number, number] {
   return [r, g, b];
 }
 
-async function loadImageAsBase64(url: string): Promise<string | null> {
+let imageSession: ImageSession<string> | null = null;
+/** Uses the per-report prefetch session when active; otherwise loads directly. */
+function loadImageAsBase64(url: string): Promise<string | null> {
+  return imageSession ? imageSession.load(url) : loadImageAsBase64Raw(url);
+}
+async function loadImageAsBase64Raw(url: string): Promise<string | null> {
   try {
     const response = await fetch(url);
     if (!response.ok) return null;
@@ -965,7 +971,7 @@ function renderEndPage(doc: jsPDF) {
  * Generates a professional PDF report replicating the Skyvisor inspection report
  * structure and triggers download.
  */
-export async function generateAndDownloadReport(data: ReportPdfData): Promise<void> {
+async function generateAndDownloadReportInner(data: ReportPdfData): Promise<void> {
   // Verify active session before making any queries
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
   if (sessionError || !session) {
@@ -998,6 +1004,11 @@ export async function generateAndDownloadReport(data: ReportPdfData): Promise<vo
   const turbineName = turbineInfo.name;
   const dateFormatted = formatDateES(inspectionDate);
   const bladeSerial = bladesData[0]?.serial_number || 'N/D';
+
+  // Warm the defect evidence photos (max 2 per defect, as drawn) in parallel.
+  await imageSession?.prefetch(
+    bladesData.flatMap((b) => b.defects.flatMap((d) => d.imageUrls.slice(0, 2))),
+  );
 
   // Create PDF document
   const doc = new jsPDF('p', 'mm', 'a4');
@@ -1049,5 +1060,16 @@ export async function generateAndDownloadReport(data: ReportPdfData): Promise<vo
       .neq('stage', 'report');
   } catch (stageError) {
     console.error('[reportPdf.service] Failed to update inspection stage:', stageError);
+  }
+}
+
+export async function generateAndDownloadReport(
+  data: ReportPdfData,
+): Promise<void> {
+  imageSession = createImageSession(loadImageAsBase64Raw);
+  try {
+    return await generateAndDownloadReportInner(data);
+  } finally {
+    imageSession = null;
   }
 }

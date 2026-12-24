@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 555
+- **Sesiones analizadas**: 559
 - **Última actualización**: 2026-12-25
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3902,3 +3902,23 @@
 - **Tarea principal**: revisar la generación del informe PDF de reparación (botón "Generar informe" en /repairs/:id) y reducir el tiempo sin perder calidad.
 - **Observaciones nuevas**: pide "validar si podemos" = análisis + cambio seguro, no deploy automático. Cuello real: descarga secuencial de fotos dentro de renderBladeSection (133 fotos, ~140 KB, 0,5-1 s c/u, latencia pura). Solución: prefetchImages con pool de 8 + warm de portada/blade_design + paralelizar queries de fetchRepairData; mismos parámetros de compresión (calidad intacta). Sin credenciales de prod no se puede medir el informe real: decirlo y dar estimación basada en tiempos medidos con curl. Las fotos de repairs son públicas (bucket inspection-photos), se pueden cronometrar con curl.
 - **Patrones confirmados**: URL exacta + petición breve; calidad no negociable; deploy solo tras aprobación explícita.
+
+### Sesión 556 - 2026-12-25
+- **Tarea principal**: "pasar a prod" del cambio de performance del informe PDF de reparación.
+- **Observaciones nuevas**: commit de .kiro antes del rebase evita abortos. Verificar un deploy en bundles minificados: comparar el patrón `Promise.all(Array.from({length:Math.min(` en el chunk RepairWorkflow servido (el hash del chunk difiere entre build local y Vercel, no sirve para comparar). El servicio PDF de reparación va inlined en el chunk RepairWorkflow.
+- **Patrones confirmados**: "pasar a prod" = aprobación completa (rebase, merge --no-ff, push, vercel --prod --yes); respuesta mínima sin preguntas.
+
+### Sesión 557 - 2026-12-25
+- **Tarea principal**: "aplicar este cambio para todas las funcionalidades que generen informes" (extender la precarga paralela de fotos del informe de reparación a los demás generadores).
+- **Observaciones nuevas**: pide generalizar un patrón ya validado a todo el sistema, sin listar cuáles: el agente debe inventariar los generadores (cleaning, hoist, reportPdf de inspección, ExportPanel PDF/XLSX; campaignProgress y repairCategoryHistory solo cargan logo). Solución reutilizable: src/services/pdfImageSession.ts (createImageSession + runPool), loader original renombrado a *Raw y wrapper con sesión por generación, calidad idéntica. En zsh `echo ====` falla ("=" se expande): citar argumentos.
+- **Patrones confirmados**: "aplicar a todo lo que X" = barrido sistémico; reportar sin desplegar y ofrecer prod; deploy solo con "pasar a prod".
+
+### Sesión 558 - 2026-12-25
+- **Tarea principal**: en /repairs/:id agregar un segundo candado (rojo) para reportar un defecto como no reparado; presionarlo de nuevo lo reabre, igual que el candado gris existente.
+- **Observaciones nuevas**: "candado" = botón de bloqueo en el encabezado de cada defecto (RepairWorkflow, defectLockBtn). El estado vive en repair.status (texto libre sin CHECK en prod): se añadió 'not_repaired'; reabrir reutiliza reopenDefect. isCompleted ahora = completed || not_repaired (bloqueado/solo lectura); isNotRepaired controla colores rojos. El trigger recompute_repair_campaign_status (compartido con la app móvil) solo cuenta 'completed': dejé migración 20261225000100 sin aplicar y pregunté, porque afecta a la app móvil. Para inspeccionar funciones de DB en prod: pg_get_functiondef vía `supabase db query --linked`.
+- **Patrones confirmados**: describe UI nueva por analogía con un elemento existente ("al igual que el otro candado"); cambios de DB compartidos con la app móvil se consultan antes de aplicar.
+
+### Sesión 559 - 2026-12-25
+- **Tarea principal**: chequear en /assets-wind/:id que el estado de las campañas de reparación se actualice cuando todos los defectos están reparados o reportados como no reparados.
+- **Observaciones nuevas**: "chequear" = verificar con evidencia, no cambiar. Se verificó sin tocar datos reales: transacción con rollback en prod (begin; update repair...; insert into temp table res...; select; rollback;) comparando el estado de campaign.status antes/después de la migración. campaign.status lo escribe el trigger recompute_repair_campaign_status y la UI lo lee directo (CampaignAccordion). Hallazgo: sin la migración 20261225000100, 'not_repaired' no cierra la campaña. El candado rojo + migración siguen sin desplegar; pregunta pendiente.
+- **Patrones confirmados**: verificación rigurosa antes de reportar; comparar con datos reales de la pantalla indicada; cambios DB compartidos con móvil se consultan.
