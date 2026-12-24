@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 550
+- **Sesiones analizadas**: 551
 - **Última actualización**: 2026-12-24
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3877,3 +3877,8 @@
 - **Tarea principal**: "al igual que al cargar las palas demora" — optimizar la carga inicial de /repairs/:id.
 - **Observaciones nuevas**: Medido con un test vitest temporal (service role, solo lecturas) que registra cada request: getRepairTree hacía 12 rondas secuenciales (~250 ms c/u) → 3,8-5,7 s. Se paralelizaron las cadenas independientes (reparaciones→etapas∥flags→meta∥uploaders; defectos→numeración; info de pala; turbinas): 1,3-1,6 s, mismos 20 requests, salida idéntica (comparada contra la versión anterior en dos campañas). Patrón útil: medir la cascada de requests antes de optimizar y comparar old vs new por igualdad.
 - **Patrones confirmados**: reporta lentitud desde la UX, pide la causa; encadena pedidos relacionados ("al igual que").
+
+### Sesión 551 - 2026-12-24
+- **Tarea principal**: "a la generación de informes también, si ya se generó anteriormente no debe volver a consultar la misma data" (informe de reparación por defecto en /repairs/:id).
+- **Observaciones nuevas**: Interrumpió "pasar a prod" de las mejoras de velocidad, pero el deploy ya había terminado (verificado en el bundle de prod: refetchType none + repairStatus optimista); se lo informé. Informe: generateAndDownloadRepairReport consultaba toda la campaña (fetchRepairData, 15 requests, ~7-9 s) en cada click y volvía a bajar/comprimir imágenes. Fix: caché en memoria por campaña (promesa) + caché de imágenes por URL sin token + portada cacheada; RepairWorkflow limpia el caché al entrar y tras cualquier mutación exitosa (subscribe al MutationCache) para no mostrar datos viejos. Medido: 2º informe 0 requests.
+- **Patrones confirmados**: encadena pedidos de performance ("también"), interrumpe y redirige rápido.
