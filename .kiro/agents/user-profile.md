@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 541
-- **Última actualización**: 2026-12-23
+- **Sesiones analizadas**: 547
+- **Última actualización**: 2026-12-24
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3832,3 +3832,33 @@
 - **Tarea principal**: Reporte histórico de palas: si el daño no fue reparado (sin categoría final), mantener la última categoría registrada.
 - **Observaciones nuevas**: "Mantener la última categoría" = la celda Final se rellena con la Inicial cuando final_category es null (en vez de quedar vacía). Las campañas en que el daño no aparece siguen en blanco, como en su ejemplo original. Verificado renderizando el PDF en Chrome con datos reales de WTG06.
 - **Patrones confirmados**: refinamiento de reglas de negocio en una frase, iteración incremental sobre el mismo entregable.
+
+### Sesión 542 - 2026-12-23
+- **Tarea principal**: "pasar a prod" del Reporte histórico de palas con la última categoría en Final cuando no hubo reparación.
+- **Observaciones nuevas**: Verificado en prod por grep del fallback (finalCategory ?? inicial) en el chunk RepairWorkflow servido.
+- **Patrones confirmados**: aprobación de deploy ultra-breve (alta), flujo preview y luego prod.
+
+### Sesión 543 - 2026-12-23
+- **Tarea principal**: Preguntó qué hacer para conectar un dominio propio a producción.
+- **Observaciones nuevas**: Proyecto Vercel wind-farm (team dev-ai2) sin dominios propios; solo wind-farm-eight.vercel.app. Pasos: vercel domains add, registro DNS (CNAME cname.vercel-dns.com o A 76.76.21.21), y actualizar Site URL + Redirect URLs en Supabase Auth. Pendiente: dominio exacto y quién administra el DNS. Relacionado con el pendiente de correos diarios (mismo dominio sirve para Resend).
+- **Patrones confirmados**: pregunta de infraestructura antes de actuar, comunicación ultra-mínima.
+
+### Sesión 544 - 2026-12-23
+- **Tarea principal**: Respondió que el dominio para producción es core-tec.cl.
+- **Observaciones nuevas**: core-tec.cl es el dominio corporativo: DNS en Cloudflare (nikon/rose.ns.cloudflare.com), sitio web activo en la raíz (A 104.21.x, HTTP 200) y correo en Outlook (MX coretec-cl01b.mail.protection.outlook.com). No apuntar la raíz a Vercel: usar subdominio (app/insight/coreinsight/plataforma libres). CNAME a cname.vercel-dns.com con proxy Cloudflare apagado. Pendiente: elección del subdominio.
+- **Patrones confirmados**: responde preguntas de alcance con un dato corto, verificar infraestructura real (dig) antes de proponer.
+
+### Sesión 545 - 2026-12-23
+- **Tarea principal**: Eligió insight.core-tec.cl como dominio de producción y preguntó por qué Cloudflare.
+- **Observaciones nuevas**: Pregunta "por qué" cuando aparece un proveedor que no eligió: explicar que viene de los nameservers actuales del dominio, no de una decisión del agente. Dominio agregado al proyecto Vercel wind-farm (dev-ai2). Vercel pide A insight 76.76.21.21 (DNS only) en Cloudflare; NO cambiar nameservers (rompe web y correo de core-tec.cl). Pendiente: que creen el registro en Cloudflare; luego verificar con `vercel domains inspect insight.core-tec.cl` y actualizar Site URL + Redirect URLs en Supabase Auth (no antes, para no romper links de invitación).
+- **Patrones confirmados**: respuestas cortas con el dato pedido, quiere entender el porqué de decisiones de infraestructura.
+
+### Sesión 546 - 2026-12-24
+- **Tarea principal**: (1) Reporte histórico de palas debe incluir las 3 palas de la turbina. (2) En celular en modo escritorio no se ven los candados de los defectos (screenshot).
+- **Observaciones nuevas**: (1) Se leen las palas de la tabla blade (position, serial_number); una pala sin daños sale como fila propia "WTG06-B · Pala Nº … · Sin daños registrados", igual que el ejemplo por pala. (2) La cabecera del defecto era flex sin wrap: en pantallas angostas los botones y el candado quedaban fuera de la vista. Fix: flexWrap wrap + bloque de título flex 1 1 220px/minWidth 0. Sin stack local ni login: verificado con HTML estático con los mismos estilos a 390px en Chrome.
+- **Patrones confirmados**: screenshot del celular como evidencia, dos pedidos en un mensaje, modo compañero.
+
+### Sesión 547 - 2026-12-24
+- **Tarea principal**: El Reporte histórico de palas debe contemplar todas las turbinas del parque (no solo la de la campaña).
+- **Observaciones nuevas**: Confirma que el alcance real era el del ejemplo original (parque completo). Implementado: turbinas por turbine.wind_farm_id, campañas de reparación por turbine_id, columnas agrupadas por fecha de campaña (Inicial/Final por fecha), una fila por daño y por pala sin daños. Anchos de columna ajustados al ancho de la hoja (antes Observaciones se salía). Verificado con datos reales de Fila de Mogote (8 turbinas, 8 campañas, 32 daños) volcados de prod y renderizados en Chrome. La turbina de prueba FDM-T02 (datos TEST-GM) aparece porque pertenece al parque.
+- **Patrones confirmados**: el ejemplo original define el alcance; iteración incremental hasta llegar a él.
