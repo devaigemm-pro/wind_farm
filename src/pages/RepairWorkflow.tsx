@@ -552,12 +552,11 @@ export function RepairWorkflow() {
 
   const [exporting, setExporting] = useState(false);
   const handleExportHistory = async () => {
-    if (!campaign?.turbineId) return;
+    if (!campaign?.windFarmId) return;
     setExporting(true);
     try {
       await downloadRepairCategoryHistoryPdf({
-        turbineId: campaign.turbineId,
-        turbineName: campaign.turbineName ?? null,
+        windFarmId: campaign.windFarmId,
         windFarmName: campaign.windFarmName ?? null,
         formatType: (type) => formatDefectType(type, locale),
       });
@@ -588,7 +587,7 @@ export function RepairWorkflow() {
           <button
             style={backBtn}
             onClick={handleExportHistory}
-            disabled={exporting || treeLoading || !campaign?.turbineId}
+            disabled={exporting || treeLoading || !campaign?.windFarmId}
           >
             {exporting ? (
               <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />
@@ -1091,7 +1090,7 @@ function DefectSection({
         <span style={isCompleted ? { ...defectIndex, background: '#9CA3AF' } : defectIndex}>
           {defectNumber}
         </span>
-        <div style={{ flex: 1, textAlign: 'left' }}>
+        <div style={{ flex: '1 1 220px', minWidth: 0, textAlign: 'left' }}>
           <div style={isCompleted ? { ...defectTitle, color: '#6B7280' } : defectTitle}>
             {/* Title = defect TYPE + " - " + defect_identifier (when present).
                 The per-blade code (e.g. "A1") is NOT repeated here because it's
@@ -2125,8 +2124,10 @@ const bladeGroupBody: React.CSSProperties = {
 const defectCard: React.CSSProperties = {
   border: `1px solid ${C.border}`, borderRadius: 12, background: '#fff', overflow: 'hidden',
 };
+// flexWrap: on narrow screens (phone in desktop mode) the action buttons and
+// the lock wrap to a second line instead of being pushed off-screen.
 const defectHeader: React.CSSProperties = {
-  display: 'flex', alignItems: 'center', gap: 10, width: '100%', padding: '14px 16px',
+  display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: 10, width: '100%', padding: '14px 16px',
   background: '#F7FAF7', border: 'none', borderBottom: `1px solid ${C.border}`, cursor: 'pointer',
   color: C.text,
 };
