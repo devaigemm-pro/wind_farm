@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 553
+- **Sesiones analizadas**: 555
 - **Última actualización**: 2026-12-25
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3892,3 +3892,13 @@
 - **Tarea principal**: "compañero" pide revisar todo el proyecto (funcionalidades y queries) para optimizar tiempos de consulta y carga por página.
 - **Observaciones nuevas**: el sub-agente desarrollador puede no tener shell (no ejecuta build/tests/preview): en ese caso el compañero hace el trabajo directo. Causa real de carga lenta: el barrel `@/components/organisms` importado desde App.tsx arrastraba ol/jspdf al chunk inicial (948 KB a 77 KB al importar directo + manualChunks). `pnpm run build` falla en esta máquina por ERR_PNPM_IGNORED_BUILDS (tesseract.js): usar `npx tsc -b && npx vite build`. Docker puede estar apagado: probar migraciones en prod con begin; ...; rollback; vía `supabase db query --linked -f`. Datos de prod chicos (26 inspecciones, 1091 fotos): el cuello es bundle y cascadas, no el volumen.
 - **Patrones confirmados**: instrucción de una frase y alta autonomía; migraciones a prod solo con aprobación; preview con LaunchAgent (bootout, esperar 2s, bootstrap).
+
+### Sesión 554 - 2026-12-25
+- **Tarea principal**: "pasar a prod" tras la optimización de performance (bundle, queries, índices).
+- **Observaciones nuevas**: "pasar a prod" = aprobación de deploy completo, incluida la migración SQL pendiente que se había ofrecido. Flujo que funcionó: commitear .kiro antes del rebase (si no, rebase aborta por cambios sin commitear), rebase origin/main, merge --no-ff a main, push, aplicar migración con `supabase db query --linked -f`, `vercel --prod --yes`. Verificación: index-*.js servido en wind-farm-eight.vercel.app (77 KB). El dominio insight.core-tec.cl no resuelve desde esta máquina (alias de Vercel válido).
+- **Patrones confirmados**: respuesta ultra-breve a una pregunta de aprobación; "aplicar en prod" = deploy manual con Vercel CLI.
+
+### Sesión 555 - 2026-12-25
+- **Tarea principal**: revisar la generación del informe PDF de reparación (botón "Generar informe" en /repairs/:id) y reducir el tiempo sin perder calidad.
+- **Observaciones nuevas**: pide "validar si podemos" = análisis + cambio seguro, no deploy automático. Cuello real: descarga secuencial de fotos dentro de renderBladeSection (133 fotos, ~140 KB, 0,5-1 s c/u, latencia pura). Solución: prefetchImages con pool de 8 + warm de portada/blade_design + paralelizar queries de fetchRepairData; mismos parámetros de compresión (calidad intacta). Sin credenciales de prod no se puede medir el informe real: decirlo y dar estimación basada en tiempos medidos con curl. Las fotos de repairs son públicas (bucket inspection-photos), se pueden cronometrar con curl.
+- **Patrones confirmados**: URL exacta + petición breve; calidad no negociable; deploy solo tras aprobación explícita.
