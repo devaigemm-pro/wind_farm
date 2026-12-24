@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 547
+- **Sesiones analizadas**: 550
 - **Última actualización**: 2026-12-24
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3862,3 +3862,18 @@
 - **Tarea principal**: El Reporte histórico de palas debe contemplar todas las turbinas del parque (no solo la de la campaña).
 - **Observaciones nuevas**: Confirma que el alcance real era el del ejemplo original (parque completo). Implementado: turbinas por turbine.wind_farm_id, campañas de reparación por turbine_id, columnas agrupadas por fecha de campaña (Inicial/Final por fecha), una fila por daño y por pala sin daños. Anchos de columna ajustados al ancho de la hoja (antes Observaciones se salía). Verificado con datos reales de Fila de Mogote (8 turbinas, 8 campañas, 32 daños) volcados de prod y renderizados en Chrome. La turbina de prueba FDM-T02 (datos TEST-GM) aparece porque pertenece al parque.
 - **Patrones confirmados**: el ejemplo original define el alcance; iteración incremental hasta llegar a él.
+
+### Sesión 548 - 2026-12-24
+- **Tarea principal**: "pasar a prod" del reporte histórico de palas por parque y la cabecera de defectos que se ajusta en celular.
+- **Observaciones nuevas**: vercel --prod ahora alias a insight.core-tec.cl (dominio agregado al proyecto), pero ese dominio aún no resuelve: falta el registro A insight → 76.76.21.21 en Cloudflare. Prod sigue sirviendo en wind-farm-eight.vercel.app. Minificado usa backticks: buscar flexWrap:`wrap` (no comillas dobles) al verificar el bundle.
+- **Patrones confirmados**: aprobación de deploy ultra-breve (alta), flujo preview y luego prod.
+
+### Sesión 549 - 2026-12-24
+- **Tarea principal**: Optimizar lentitud al editar datos del defecto y al presionar el candado en /repairs/:id; luego preguntó "cuál era la razón".
+- **Observaciones nuevas**: Causa: cada mutación invalidaba ['repair-tree'] y la UI esperaba el refetch completo de getRepairTree (pipeline pesado) para reflejar el cambio. Fix: actualización optimista del árbol en caché (mismo patrón que useSetPhotoSelected) con rollback y refetchType 'none'. Quiere entender la causa raíz además del fix: explicar siempre el porqué en el reporte.
+- **Patrones confirmados**: "usar el mismo método que X" aplicado proactivamente, reporta lentitud desde la UX.
+
+### Sesión 550 - 2026-12-24
+- **Tarea principal**: "al igual que al cargar las palas demora" — optimizar la carga inicial de /repairs/:id.
+- **Observaciones nuevas**: Medido con un test vitest temporal (service role, solo lecturas) que registra cada request: getRepairTree hacía 12 rondas secuenciales (~250 ms c/u) → 3,8-5,7 s. Se paralelizaron las cadenas independientes (reparaciones→etapas∥flags→meta∥uploaders; defectos→numeración; info de pala; turbinas): 1,3-1,6 s, mismos 20 requests, salida idéntica (comparada contra la versión anterior en dos campañas). Patrón útil: medir la cascada de requests antes de optimizar y comparar old vs new por igualdad.
+- **Patrones confirmados**: reporta lentitud desde la UX, pide la causa; encadena pedidos relacionados ("al igual que").

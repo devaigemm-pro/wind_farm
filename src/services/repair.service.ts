@@ -793,9 +793,18 @@ export const repairService = {
       ...new Set(workOrders.map((w) => w.defectId).filter((id): id is string => Boolean(id))),
     ];
 
+    // 3-8 are independent request chains, so they run IN PARALLEL instead of
+    // one after another (the sequential waterfall took ~12 round trips):
+    //   repairs → (stages RPC per repair ∥ stage flags) → (photo meta ∥ uploaders)
+    //   defects → campaign annotation numbering
+    //   blade info per defect
+    //   turbine names
+    // Results are identical; only the request order changed.
+
     // 3. Repairs of those work_orders → Map<work_order_id, repairRow>.
     const repairByWorkOrder = new Map<string, Record<string, unknown>>();
-    if (workOrderIds.length > 0) {
+    const loadRepairs = async () => {
+      if (workOrderIds.length === 0) return;
       const repairRows = await fetchInChunks(
         workOrderIds,
         DEFAULT_CHUNK_SIZE,
@@ -815,11 +824,12 @@ export const repairService = {
         const woId = r.work_order_id as string;
         if (woId && !repairByWorkOrder.has(woId)) repairByWorkOrder.set(woId, r);
       }
-    }
+    };
 
     // 4. Real defect rows → Map<defect_id, defectRow>.
     const defectById = new Map<string, Record<string, unknown>>();
-    if (defectIds.length > 0) {
+    const loadDefects = async () => {
+      if (defectIds.length === 0) return;
       const defectRows = await fetchInChunks(defectIds, DEFAULT_CHUNK_SIZE, async (chunk) => {
         const { data, error: defErr } = await db
           .from('defect')
@@ -834,7 +844,7 @@ export const repairService = {
         const r = dr as Record<string, unknown>;
         defectById.set(r.id as string, r);
       }
-    }
+    };
 
     // 5. Blade position + correlative (A27/A28/B4...) resolved via the SHARED
     //    numbering module, so the repair workflow shows EXACTLY the same code as
@@ -844,21 +854,19 @@ export const repairService = {
     //
     //    We seed buildCampaignAnnotationCodeMap with the inspection ids of the
     //    repair's defects; the function expands to the full campaign internally.
-    const repairInspectionIds = [
-      ...new Set(
-        [...defectById.values()]
-          .map((d) => (d.inspection_id as string) ?? '')
-          .filter(Boolean),
-      ),
-    ];
-    const { codeMap: annotationCodeMap, bladeMap: annotationBladeMap } =
-      repairInspectionIds.length > 0
+    const loadDefectsAndNumbering = async () => {
+      await loadDefects();
+      const repairInspectionIds = [
+        ...new Set(
+          [...defectById.values()]
+            .map((d) => (d.inspection_id as string) ?? '')
+            .filter(Boolean),
+        ),
+      ];
+      return repairInspectionIds.length > 0
         ? await buildCampaignAnnotationCodeMap(repairInspectionIds)
         : { codeMap: new Map<string, string>(), bladeMap: new Map<string, string>() };
-
-    // Fallback (per-defect counting from 1) ONLY for defects whose description
-    // is not a valid annotation UUID, so we never lose a number.
-    const bladeInfoByDefect = await resolveBladeInfoByDefect(defectIds);
+    };
 
     // Reverse map blade letter (A/B/C) → position (1/2/3) to keep bladePosition
     // consistent with the annotation-derived code.
@@ -916,7 +924,8 @@ export const repairService = {
     const turbineIds = [
       ...new Set(workOrders.map((w) => w.turbineId).filter((id): id is string => Boolean(id))),
     ];
-    if (turbineIds.length > 0) {
+    const loadTurbines = async () => {
+      if (turbineIds.length === 0) return;
       const turbineRows = await fetchInChunks(turbineIds, DEFAULT_CHUNK_SIZE, async (chunk) => {
         const { data } = await db.from('turbine').select('id, name').in('id', chunk);
         return ((data as unknown[]) ?? []) as Record<string, unknown>[];
@@ -925,32 +934,53 @@ export const repairService = {
         const r = tr as Record<string, unknown>;
         turbineNameById.set(r.id as string, (r.name as string) ?? '');
       }
-    }
+    };
 
-    // 7. Fetch stages+photos only for work_orders that HAVE a repair (parallel).
+    // 7. Stages+photos only for work_orders that HAVE a repair (one RPC per
+    //    repair, in parallel) ∥ 7b. optional-group flags (optional/enabled/z1/z2)
+    //    read DIRECTLY from repair_stage — the RPC doesn't return these columns.
+    //    Both only need the repair ids. Then 8 (selection/report order) ∥ 8b
+    //    (uploader names), which only need the photo ids.
     const stagesByRepair = new Map<string, RepairStageRow[]>();
-    await Promise.all(
-      [...repairByWorkOrder.values()].map(async (repair) => {
-        const repairId = repair.id as string;
-        stagesByRepair.set(repairId, await fetchStagesForRepair(repairId));
-      }),
-    );
+    let stageFlagsByRepair: Awaited<ReturnType<typeof fetchStageFlagsByRepair>> = new Map();
+    let selectedIds: Awaited<ReturnType<typeof fetchPhotoReportMeta>>['selectedIds'] = new Set();
+    let reportOrderById: Awaited<ReturnType<typeof fetchPhotoReportMeta>>['reportOrderById'] =
+      new Map();
+    let uploaderByPhotoId: Awaited<ReturnType<typeof fetchUploaderByPhotoId>> = new Map();
+    const loadRepairChain = async () => {
+      await loadRepairs();
+      const repairIds = [...repairByWorkOrder.values()].map((r) => r.id as string);
+      const [, flags] = await Promise.all([
+        Promise.all(
+          repairIds.map(async (repairId) => {
+            stagesByRepair.set(repairId, await fetchStagesForRepair(repairId));
+          }),
+        ),
+        fetchStageFlagsByRepair(repairIds),
+      ]);
+      stageFlagsByRepair = flags;
+      const allPhotoIds: string[] = [];
+      for (const rows of stagesByRepair.values()) {
+        allPhotoIds.push(...collectPhotoIds(rows));
+      }
+      const [meta, uploaders] = await Promise.all([
+        fetchPhotoReportMeta(allPhotoIds),
+        fetchUploaderByPhotoId(allPhotoIds),
+      ]);
+      selectedIds = meta.selectedIds;
+      reportOrderById = meta.reportOrderById;
+      uploaderByPhotoId = uploaders;
+    };
 
-    // 7b. Optional-group flags (optional/enabled/z1/z2) read DIRECTLY from
-    //     repair_stage for all repairs — the RPC doesn't return these columns,
-    //     so the visibility rule (hide disabled optional groups) needs them here.
-    const stageFlagsByRepair = await fetchStageFlagsByRepair([...stagesByRepair.keys()]);
-
-    // 8. Resolve selection state for every photo id across all repairs in one query.
-    const allPhotoIds: string[] = [];
-    for (const rows of stagesByRepair.values()) {
-      allPhotoIds.push(...collectPhotoIds(rows));
-    }
-    const { selectedIds, reportOrderById } = await fetchPhotoReportMeta(allPhotoIds);
-
-    // 8b. Resolve the uploader's readable name for every photo id in one query
-    //     (from repair_photos_detailed.technician_name, keyed by photo_id).
-    const uploaderByPhotoId = await fetchUploaderByPhotoId(allPhotoIds);
+    const [annotationMaps, bladeInfoByDefect] = await Promise.all([
+      loadDefectsAndNumbering(),
+      // Fallback (per-defect counting from 1) ONLY for defects whose description
+      // is not a valid annotation UUID, so we never lose a number.
+      resolveBladeInfoByDefect(defectIds),
+      loadTurbines(),
+      loadRepairChain(),
+    ]);
+    const { codeMap: annotationCodeMap, bladeMap: annotationBladeMap } = annotationMaps;
 
     // 9. Build one node per work_order (i.e. per defect of the campaign),
     //    keeping the defect's created_at alongside for the final ordering.

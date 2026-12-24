@@ -41,6 +41,40 @@ export function useRepairSummary(campaignId: string | undefined) {
   });
 }
 
+// ─── Optimistic helpers for per-defect edits ─────────────────────────────────
+// getRepairTree is a heavy pipeline (work orders → repairs → defects → stages →
+// photos). Waiting for it after every small edit made the screen feel slow, so
+// small edits patch the cached tree immediately (same pattern as
+// useSetPhotoSelected), roll back on error, and only mark the tree stale.
+type TreeNode = RepairTree[number];
+async function patchTree(
+  queryClient: ReturnType<typeof useQueryClient>,
+  campaignId: string | undefined,
+  match: (node: TreeNode) => boolean,
+  patch: (node: TreeNode) => TreeNode,
+): Promise<{ prev: RepairTree | undefined }> {
+  const treeKey = ['repair-tree', campaignId];
+  await queryClient.cancelQueries({ queryKey: treeKey });
+  const prev = queryClient.getQueryData<RepairTree>(treeKey);
+  if (prev) {
+    queryClient.setQueryData<RepairTree>(
+      treeKey,
+      prev.map((node) => (match(node) ? patch(node) : node)),
+    );
+  }
+  return { prev };
+}
+function rollbackTree(
+  queryClient: ReturnType<typeof useQueryClient>,
+  campaignId: string | undefined,
+  context: { prev: RepairTree | undefined } | undefined,
+) {
+  if (context?.prev) queryClient.setQueryData(['repair-tree', campaignId], context.prev);
+}
+function markTreeStale(queryClient: ReturnType<typeof useQueryClient>, campaignId: string | undefined) {
+  queryClient.invalidateQueries({ queryKey: ['repair-tree', campaignId], refetchType: 'none' });
+}
+
 // ─── Mutations ────────────────────────────────────────────────────────────────
 
 /**
@@ -302,9 +336,26 @@ export function useUpdateDefectFields(campaignId: string | undefined) {
         defectIdentifier,
         severity,
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['repair-tree', campaignId] });
-    },
+    onMutate: (vars) =>
+      patchTree(
+        queryClient,
+        campaignId,
+        (node) => node.defect.id === vars.defectId,
+        (node) => ({
+          ...node,
+          defect: {
+            ...node.defect,
+            ...(vars.type !== undefined ? { type: vars.type } : null),
+            ...(vars.defectNumber !== undefined ? { defectNumber: vars.defectNumber } : null),
+            ...(vars.defectIdentifier !== undefined
+              ? { defectIdentifier: vars.defectIdentifier }
+              : null),
+            ...(vars.severity !== undefined ? { severity: vars.severity ?? 0 } : null),
+          },
+        }),
+      ),
+    onError: (_err, _vars, context) => rollbackTree(queryClient, campaignId, context),
+    onSettled: () => markTreeStale(queryClient, campaignId),
   });
 }
 
@@ -335,9 +386,23 @@ export function useUpdateRepairProgress(campaignId: string | undefined) {
         assignedTechnicianId,
         progressPercent,
       }),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['repair-tree', campaignId] });
-    },
+    onMutate: (vars) =>
+      patchTree(
+        queryClient,
+        campaignId,
+        (node) => node.repairId === vars.repairId,
+        (node) => ({
+          ...node,
+          ...(vars.startCategory !== undefined ? { startCategory: vars.startCategory } : null),
+          ...(vars.finalCategory !== undefined ? { finalCategory: vars.finalCategory } : null),
+          ...(vars.assignedTechnicianId !== undefined
+            ? { assignedTechnicianId: vars.assignedTechnicianId }
+            : null),
+          ...(vars.progressPercent !== undefined ? { progressPercent: vars.progressPercent } : null),
+        }),
+      ),
+    onError: (_err, _vars, context) => rollbackTree(queryClient, campaignId, context),
+    onSettled: () => markTreeStale(queryClient, campaignId),
   });
 }
 
@@ -378,8 +443,17 @@ export function useCompleteDefect(campaignId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (repairId: string) => repairService.completeDefect(repairId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['repair-tree', campaignId] });
+    // The lock flips instantly; the campaign status/summary refresh in background.
+    onMutate: (repairId: string) =>
+      patchTree(
+        queryClient,
+        campaignId,
+        (node) => node.repairId === repairId,
+        (node) => ({ ...node, repairStatus: 'completed' }),
+      ),
+    onError: (_err, _vars, context) => rollbackTree(queryClient, campaignId, context),
+    onSettled: () => {
+      markTreeStale(queryClient, campaignId);
       queryClient.invalidateQueries({ queryKey: ['repair-summary', campaignId] });
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
     },
@@ -389,8 +463,17 @@ export function useReopenDefect(campaignId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (repairId: string) => repairService.reopenDefect(repairId, campaignId!),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['repair-tree', campaignId] });
+    // The lock flips instantly; the campaign status/summary refresh in background.
+    onMutate: (repairId: string) =>
+      patchTree(
+        queryClient,
+        campaignId,
+        (node) => node.repairId === repairId,
+        (node) => ({ ...node, repairStatus: 'in_progress' }),
+      ),
+    onError: (_err, _vars, context) => rollbackTree(queryClient, campaignId, context),
+    onSettled: () => {
+      markTreeStale(queryClient, campaignId);
       queryClient.invalidateQueries({ queryKey: ['repair-summary', campaignId] });
       queryClient.invalidateQueries({ queryKey: ['campaigns'] });
     },
