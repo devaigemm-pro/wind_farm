@@ -1,15 +1,12 @@
 import { useState, useCallback, useMemo } from 'react';
 import { ArrowLeft, Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/atoms';
-import {
-  AssetTree,
-  AssetDetailPanel,
-  WindFarmForm,
-  TurbineForm,
-  ConfirmDialog,
-  DeleteWindFarmDialog,
-  windFarmDeleteErrorMessage,
-} from '@/components/organisms';
+import { AssetTree } from '@/components/organisms/AssetTree';
+import { AssetDetailPanel } from '@/components/organisms/AssetDetailPanel';
+import { WindFarmForm } from '@/components/organisms/WindFarmForm';
+import { TurbineForm } from '@/components/organisms/TurbineForm';
+import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { DeleteWindFarmDialog, windFarmDeleteErrorMessage } from '@/components/organisms/DeleteWindFarmDialog';
 import { useAssetTree } from '@/hooks/useAssetTree';
 import { useCreateWindFarm, useUpdateWindFarm, useDeleteWindFarm } from '@/hooks/useWindFarms';
 import { useCreateTurbine, useUpdateTurbine, useDeleteTurbine } from '@/hooks/useTurbines';

@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 551
-- **Última actualización**: 2026-12-24
+- **Sesiones analizadas**: 553
+- **Última actualización**: 2026-12-25
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3882,3 +3882,13 @@
 - **Tarea principal**: "a la generación de informes también, si ya se generó anteriormente no debe volver a consultar la misma data" (informe de reparación por defecto en /repairs/:id).
 - **Observaciones nuevas**: Interrumpió "pasar a prod" de las mejoras de velocidad, pero el deploy ya había terminado (verificado en el bundle de prod: refetchType none + repairStatus optimista); se lo informé. Informe: generateAndDownloadRepairReport consultaba toda la campaña (fetchRepairData, 15 requests, ~7-9 s) en cada click y volvía a bajar/comprimir imágenes. Fix: caché en memoria por campaña (promesa) + caché de imágenes por URL sin token + portada cacheada; RepairWorkflow limpia el caché al entrar y tras cualquier mutación exitosa (subscribe al MutationCache) para no mostrar datos viejos. Medido: 2º informe 0 requests.
 - **Patrones confirmados**: encadena pedidos de performance ("también"), interrumpe y redirige rápido.
+
+### Sesión 552 - 2026-12-24
+- **Tarea principal**: "pasar a prod" del caché de datos e imágenes del informe de reparación.
+- **Observaciones nuevas**: El auto-commit de sesión ya incluía los cambios de src antes de mi commit (git status sin cambios): verificar con git diff --stat entre los merges que el código va incluido. Verificado en prod por grep de getMutationCache().subscribe en el bundle.
+- **Patrones confirmados**: aprobación de deploy ultra-breve (alta), flujo preview y luego prod.
+
+### Sesión 553 - 2026-12-25
+- **Tarea principal**: "compañero" pide revisar todo el proyecto (funcionalidades y queries) para optimizar tiempos de consulta y carga por página.
+- **Observaciones nuevas**: el sub-agente desarrollador puede no tener shell (no ejecuta build/tests/preview): en ese caso el compañero hace el trabajo directo. Causa real de carga lenta: el barrel `@/components/organisms` importado desde App.tsx arrastraba ol/jspdf al chunk inicial (948 KB a 77 KB al importar directo + manualChunks). `pnpm run build` falla en esta máquina por ERR_PNPM_IGNORED_BUILDS (tesseract.js): usar `npx tsc -b && npx vite build`. Docker puede estar apagado: probar migraciones en prod con begin; ...; rollback; vía `supabase db query --linked -f`. Datos de prod chicos (26 inspecciones, 1091 fotos): el cuello es bundle y cascadas, no el volumen.
+- **Patrones confirmados**: instrucción de una frase y alta autonomía; migraciones a prod solo con aprobación; preview con LaunchAgent (bootout, esperar 2s, bootstrap).
