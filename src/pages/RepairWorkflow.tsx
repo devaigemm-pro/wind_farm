@@ -552,12 +552,11 @@ export function RepairWorkflow() {
 
   const [exporting, setExporting] = useState(false);
   const handleExportHistory = async () => {
-    if (!campaign?.turbineId) return;
+    if (!campaign?.windFarmId) return;
     setExporting(true);
     try {
       await downloadRepairCategoryHistoryPdf({
-        turbineId: campaign.turbineId,
-        turbineName: campaign.turbineName ?? null,
+        windFarmId: campaign.windFarmId,
         windFarmName: campaign.windFarmName ?? null,
         formatType: (type) => formatDefectType(type, locale),
       });
@@ -588,7 +587,7 @@ export function RepairWorkflow() {
           <button
             style={backBtn}
             onClick={handleExportHistory}
-            disabled={exporting || treeLoading || !campaign?.turbineId}
+            disabled={exporting || treeLoading || !campaign?.windFarmId}
           >
             {exporting ? (
               <Loader2 size={16} style={{ animation: 'spin 1s linear infinite' }} />

@@ -48,6 +48,9 @@ interface CampaignSnapshot {
   id: string;
   name: string;
   createdAt: string;
+  turbineId: string;
+  /** Index of the date column this campaign belongs to. */
+  dateIdx: number;
   tree: RepairTree;
 }
 
@@ -55,60 +58,107 @@ interface HistoryRow {
   key: string;
   label: string;
   description: string;
+  sortTurbine: string;
   sortBlade: number;
   sortNumber: string;
-  /** Per campaign index: [initial, final]. */
+  /** Per date column index: [initial, final]. */
   values: Map<number, { initial: number | null; final: number | null }>;
 }
 
+/** Local calendar date (YYYY-MM-DD) of a timestamp. */
+const dayKey = (iso: string): string => {
+  if (/^\d{4}-\d{2}-\d{2}$/.test(iso)) return iso;
+  const d = new Date(iso);
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+};
+
 /**
  * Builds and downloads the historical PDF of the category evolution of EVERY
- * defect of a turbine across all its repair campaigns. Each repair campaign
- * contributes two columns: initial category (defect severity, as shown on the
- * repair screen) and final category (repair.final_category). The "Actual"
- * column is the latest known category. Observations are left blank to fill in.
+ * defect of EVERY turbine of the wind farm across all their repair campaigns.
+ * Turbines belong to the park by turbine.wind_farm_id; campaigns are taken per
+ * turbine. Columns are grouped by campaign date: each date contributes an
+ * initial (defect severity, as on the repair screen) and a final
+ * (repair.final_category; the initial one when not repaired yet) column. The
+ * "Actual" column is the latest known category. Every blade of every turbine
+ * gets a row, even with no defects. Observations are left blank to fill in.
  */
 export async function downloadRepairCategoryHistoryPdf(opts: {
-  turbineId: string;
-  turbineName: string | null;
+  windFarmId: string;
   windFarmName: string | null;
   formatType: (type: string) => string;
 }): Promise<void> {
-  const { turbineId, formatType } = opts;
-  const turbineName = opts.turbineName ?? 'Turbina';
+  const { windFarmId, formatType } = opts;
+  const windFarmName = opts.windFarmName ?? 'Parque';
 
-  // 1. All repair campaigns of the turbine, oldest first.
+  // 1. Turbines of the park, their blades and their repair campaigns.
+  const { data: turbineRows, error: tErr } = await db
+    .from('turbine')
+    .select('id, name')
+    .eq('wind_farm_id', windFarmId)
+    .order('name', { ascending: true });
+  if (tErr) throw new Error(tErr.message);
+  const turbines = (turbineRows ?? []) as { id: string; name: string }[];
+  if (turbines.length === 0) throw new Error('El parque no tiene turbinas');
+  const turbineIds = turbines.map((t) => t.id);
+  const turbineName = new Map(turbines.map((t) => [t.id, t.name]));
+
+  const { data: bladeRows, error: bErr } = await db
+    .from('blade')
+    .select('turbine_id, position, serial_number')
+    .in('turbine_id', turbineIds)
+    .order('position', { ascending: true });
+  if (bErr) throw new Error(bErr.message);
+  const blades = (bladeRows ?? []) as {
+    turbine_id: string;
+    position: number;
+    serial_number: string | null;
+  }[];
+
   const { data: campRows, error } = await db
     .from('campaign')
-    .select('id, name, created_at')
-    .eq('turbine_id', turbineId)
+    .select('id, name, created_at, turbine_id')
+    .in('turbine_id', turbineIds)
     .eq('type', 'repair')
     .not('quote_id', 'is', null)
     .order('created_at', { ascending: true });
   if (error) throw new Error(error.message);
-  const campaigns: CampaignSnapshot[] = [];
-  for (const c of (campRows ?? []) as { id: string; name: string; created_at: string }[]) {
-    const tree = await repairService.getRepairTree(c.id);
-    campaigns.push({ id: c.id, name: c.name, createdAt: c.created_at, tree });
-  }
-  if (campaigns.length === 0) throw new Error('La turbina no tiene campañas de reparación');
+  const camps = (campRows ?? []) as {
+    id: string;
+    name: string;
+    created_at: string;
+    turbine_id: string;
+  }[];
+
+  // Date columns: one per distinct campaign date, oldest first.
+  const dates = [...new Set(camps.map((c) => dayKey(c.created_at)))].sort();
+  const trees = await Promise.all(camps.map((c) => repairService.getRepairTree(c.id)));
+  const campaigns: CampaignSnapshot[] = camps.map((c, i) => ({
+    id: c.id,
+    name: c.name,
+    createdAt: c.created_at,
+    turbineId: c.turbine_id,
+    dateIdx: dates.indexOf(dayKey(c.created_at)),
+    tree: trees[i] ?? [],
+  }));
 
   // 2. One row per defect. The same damage across campaigns is matched by
-  //    blade + defect identifier (or type) + radius: two damages can share the
-  //    identifier on the same blade and differ only by their radius.
+  //    turbine + blade + defect identifier (or type) + radius: two damages can
+  //    share the identifier on the same blade and differ only by their radius.
   const rows = new Map<string, HistoryRow>();
-  campaigns.forEach((camp, ci) => {
+  for (const camp of campaigns) {
+    const tName = turbineName.get(camp.turbineId) ?? 'Turbina';
     for (const node of camp.tree) {
       const d = node.defect;
       const blade = d.bladeSerial || BLADE_LABELS[d.bladePosition] || String(d.bladePosition || '');
       const ident = d.defectIdentifier?.trim() || formatType(d.type);
-      const key = `${norm(blade)}|${norm(ident)}|${d.distanceFromRoot || ''}`;
+      const key = `${camp.turbineId}|${norm(blade)}|${norm(ident)}|${d.distanceFromRoot || ''}`;
       let row = rows.get(key);
       if (!row) {
         const code = d.defectNumber ?? BLADE_LABELS[d.bladePosition] ?? '';
         row = {
           key,
-          label: `${turbineName}-${code}`,
+          label: `${tName}-${code}`,
           description:
             (d.defectIdentifier?.trim()
               ? `${formatType(d.type)} - ${d.defectIdentifier.trim()}`
@@ -116,6 +166,7 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
             (d.distanceFromRoot
               ? ` · Radio ${Math.round(d.distanceFromRoot * 1000).toLocaleString('es-CL')} mm`
               : ''),
+          sortTurbine: tName,
           sortBlade: d.bladePosition || 99,
           sortNumber: code,
           values: new Map(),
@@ -123,30 +174,29 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
         rows.set(key, row);
       }
       const initial = d.severity || node.startCategory || null;
-      row.values.set(ci, {
+      row.values.set(camp.dateIdx, {
         initial,
         // Not repaired (no final category yet) → keep the last registered
         // category, i.e. the initial one of this campaign.
         final: node.finalCategory ?? initial,
       });
     }
-  });
-  // 2b. Every blade of the turbine is listed: a blade with no defect in any
+  }
+
+  // 2b. Every blade of every turbine is listed: a blade with no defect in any
   //     campaign still gets its own row (e.g. "WTG06-B · Sin daños registrados").
-  const { data: bladeRows, error: bladeErr } = await db
-    .from('blade')
-    .select('position, serial_number')
-    .eq('turbine_id', turbineId)
-    .order('position', { ascending: true });
-  if (bladeErr) throw new Error(bladeErr.message);
-  for (const b of (bladeRows ?? []) as { position: number; serial_number: string | null }[]) {
-    const hasDefects = [...rows.values()].some((r) => r.sortBlade === b.position);
+  for (const b of blades) {
+    const tName = turbineName.get(b.turbine_id) ?? 'Turbina';
+    const hasDefects = [...rows.values()].some(
+      (r) => r.sortTurbine === tName && r.sortBlade === b.position,
+    );
     if (hasDefects) continue;
     const letter = BLADE_LABELS[b.position] ?? String(b.position);
-    rows.set(`blade|${b.position}`, {
-      key: `blade|${b.position}`,
-      label: `${turbineName}-${letter}`,
+    rows.set(`blade|${b.turbine_id}|${b.position}`, {
+      key: `blade|${b.turbine_id}|${b.position}`,
+      label: `${tName}-${letter}`,
       description: `${b.serial_number ? `Pala Nº ${b.serial_number} · ` : ''}Sin daños registrados`,
+      sortTurbine: tName,
       sortBlade: b.position,
       sortNumber: letter,
       values: new Map(),
@@ -154,18 +204,19 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   }
   const sorted = [...rows.values()].sort(
     (a, b) =>
+      a.sortTurbine.localeCompare(b.sortTurbine, undefined, { numeric: true }) ||
       a.sortBlade - b.sortBlade ||
       a.sortNumber.localeCompare(b.sortNumber, undefined, { numeric: true }),
   );
 
-  // 3. Table body: [Daño, Descripción, (Inicial, Final) × campaigns, Actual, Observaciones]
+  // 3. Table body: [Daño, Descripción, (Inicial, Final) × dates, Actual, Observaciones]
   const catCols: number[] = []; // column indexes holding categories
   const head: string[] = ['Daño', 'Descripción'];
-  campaigns.forEach((c) => {
+  dates.forEach((d) => {
     catCols.push(head.length);
-    head.push(`${fmtDate(c.createdAt)}\nInicial`);
+    head.push(`${fmtDate(d)}\nInicial`);
     catCols.push(head.length);
-    head.push(`${fmtDate(c.createdAt)}\nFinal`);
+    head.push(`${fmtDate(d)}\nFinal`);
   });
   const actualCol = head.length;
   catCols.push(actualCol);
@@ -176,8 +227,8 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   const body = sorted.map((r) => {
     const cells: string[] = [r.label, r.description];
     let actual: number | null = null;
-    campaigns.forEach((_, ci) => {
-      const v = r.values.get(ci);
+    dates.forEach((_, di) => {
+      const v = r.values.get(di);
       cells.push(v?.initial != null ? String(v.initial) : '');
       cells.push(v?.final != null ? String(v.final) : '');
       if (v?.initial != null) actual = v.initial;
@@ -212,18 +263,25 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
   doc.setTextColor(...HEADER_BLUE);
   doc.setFont('helvetica', 'bold');
   doc.setFontSize(16);
-  const title = `${opts.windFarmName ? `${opts.windFarmName} — ` : ''}${turbineName} — Reporte histórico de palas`;
+  const title = `${windFarmName} — Reporte histórico de palas`;
   doc.text(title, margin, 42);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(9);
   doc.setTextColor(90, 90, 90);
   doc.text(
-    `Campañas: ${campaigns.map((c) => c.name).join(' · ')}`,
+    `Turbinas: ${turbines.length} · Campañas de reparación: ${campaigns.length}`,
     margin,
     48,
     { maxWidth: pageW - margin * 2 },
   );
 
+  // Column widths fitted to the page: category columns are fixed, the
+  // description takes ~60% of what is left and observations the rest.
+  const catW = 16;
+  const usable = pageW - margin * 2;
+  const free = Math.max(60, usable - 22 - catCols.length * catW);
+  const descW = Math.min(60, Math.round(free * 0.6));
+  const obsW = Math.max(20, free - descW);
   const allCats = new Set<number>();
   autoTable(doc, {
     startY: 54,
@@ -234,15 +292,15 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
     styles: { fontSize: 8, cellPadding: 1.8, lineColor: [191, 191, 191], lineWidth: 0.2, valign: 'middle' },
     headStyles: { fillColor: HEADER_BG, textColor: HEADER_BLUE, fontStyle: 'bold', halign: 'center' },
     columnStyles: {
-      0: { fontStyle: 'bold', textColor: HEADER_BLUE, cellWidth: 24 },
-      1: { cellWidth: landscape ? 60 : 48 },
-      [obsCol]: { cellWidth: landscape ? 55 : 'auto' },
+      0: { fontStyle: 'bold', textColor: HEADER_BLUE, cellWidth: 22 },
+      1: { cellWidth: descW },
+      [obsCol]: { cellWidth: obsW },
     },
     didParseCell: (data: CellHookData) => {
       const col = data.column.index;
       if (data.section === 'head') {
         if (catCols.includes(col)) {
-          data.cell.styles.cellWidth = 18;
+          data.cell.styles.cellWidth = catW;
           data.cell.styles.fontSize = 7.5;
         }
         if (col === actualCol) data.cell.styles.fillColor = ACTUAL_BG;
@@ -252,7 +310,7 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
       if (catCols.includes(col)) {
         data.cell.styles.halign = 'center';
         data.cell.styles.fontStyle = 'bold';
-        data.cell.styles.cellWidth = 18;
+        data.cell.styles.cellWidth = catW;
         const n = Number(data.cell.raw);
         const st = CAT_STYLE[n];
         if (st) {
@@ -302,5 +360,5 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
     x += w;
   }
 
-  doc.save(`reporte-historico-palas_${safe(turbineName)}_${new Date().toISOString().slice(0, 10)}.pdf`);
+  doc.save(`reporte-historico-palas_${safe(windFarmName)}_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
