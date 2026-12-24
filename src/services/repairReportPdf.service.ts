@@ -328,6 +328,22 @@ function loadImageAsBase64(url: string): Promise<string | null> {
   return p;
 }
 
+/**
+ * Warm the image cache in parallel (bounded) BEFORE rendering, so the PDF
+ * builder never waits on network/decode image by image. Same pipeline and same
+ * resize/JPEG params as before (loadImageAsBase64), so quality is unchanged.
+ */
+async function prefetchImages(urls: string[], concurrency = 8): Promise<void> {
+  const queue = [...new Set(urls.filter(Boolean))];
+  const worker = async () => {
+    while (queue.length > 0) {
+      const u = queue.shift();
+      if (u) await loadImageAsBase64(u);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, queue.length) }, worker));
+}
+
 async function loadImageAsBase64Uncached(url: string): Promise<string | null> {
   if (!url) return null;
   try {
@@ -513,6 +529,7 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
   const turbineId = (turbine.id as string) ?? campaign.turbine_id ?? null;
 
   // 2. Blades of the turbine
+  const bladesP = (async () => {
   let blades: RepairPdfContext['blades'] = [];
   if (turbineId) {
     const { data: bladeRows } = await db
@@ -529,8 +546,11 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
       };
     });
   }
+  return blades;
+  })();
 
   // 3. Technician info — prefer the quote's quoted_by, fallback to campaign creator.
+  const technicianP = (async () => {
   let technicianName = NA;
   let technicianEmail = '';
   let quotedById: string | null = null;
@@ -553,6 +573,8 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
       technicianEmail = (prof.email as string) || '';
     }
   }
+  return { technicianName, technicianEmail };
+  })();
 
   // 4. Repair photos — from the OFFICIAL view `repair_photos_detailed` (one row per
   //    photo, with all context). We filter by the campaign's quote_id and order by
@@ -737,6 +759,7 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
 
   // 6. Total man-hours (HH) — Σ(quote_item.labor_hours × coalesce(technicians,1))
   //    over the quote's items. null when there's no quote or no items.
+  const totalHHP = (async () => {
   let totalHH: number | null = null;
   if (campaign.quote_id) {
     const { data: quoteItems } = await db
@@ -753,9 +776,12 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
       }, 0);
     }
   }
+  return totalHH;
+  })();
 
   // 7. "Informe realizado por" — the CURRENT authenticated user who generates the
   //    PDF (auth.uid → profiles), NOT the quote's quoted_by.
+  const reportedByP = (async () => {
   let reportedBy = NA;
   try {
     const { data: authData } = await supabase.auth.getUser();
@@ -774,6 +800,8 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
   } catch {
     reportedBy = NA;
   }
+  return reportedBy;
+  })();
 
   // 8. "Técnico(s) a cargo" — distinct technicians who performed the repairs,
   //    from the `repair` table filtered by the defect_id set we already have.
@@ -860,6 +888,14 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
     }
   }
 
+  const signatureP = documentManagerSignatureService.getDataUrl((wf.manager_name as string) ?? '');
+  const [blades, { technicianName, technicianEmail }, totalHH, reportedBy] = await Promise.all([
+    bladesP,
+    technicianP,
+    totalHHP,
+    reportedByP,
+  ]);
+
   return {
     campaignName: (campaign.name as string) ?? NA,
     status: (campaign.status as string) ?? NA,
@@ -874,9 +910,7 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
     techniciansInCharge,
     managerName: (wf.manager_name as string) ?? '',
     managerRole: (wf.manager_role as string) ?? '',
-    managerSignature: await documentManagerSignatureService.getDataUrl(
-      (wf.manager_name as string) ?? '',
-    ),
+    managerSignature: await signatureP,
     turbineName: (turbine.name as string) ?? NA,
     turbineModel: (turbine.model as string) ?? NA,
     companyName: 'HG Windtec',
@@ -1645,6 +1679,13 @@ export async function generateAndDownloadRepairReport(
     throw new Error('Sesión expirada. Por favor inicie sesión nuevamente.');
   }
 
+  // Warm static assets (cover, blade design) in parallel with the data load.
+  coverCache ??= buildCoverBase64();
+  const staticWarm = Promise.all([
+    coverCache.catch(() => null),
+    loadImageAsBase64(`${window.location.origin}/blade_design.png`),
+  ]);
+
   const fullCtx = await getRepairDataCached(data.campaignId);
 
   // When a defectId is provided, scope the report to that SINGLE repair/defect
@@ -1709,6 +1750,19 @@ export async function generateAndDownloadRepairReport(
   // "Color" (Datos del Aspa) is already resolved above from repair.blade_color
   // (cached in the DB by the background OCR on the repair screen). The report
   // NEVER runs OCR — it only reads the cached value.
+
+  // Download + compress every photo that will be drawn, in parallel (bounded),
+  // instead of one-by-one while building each page.
+  const renderedDefectIds = new Set(ctx.defects.map((d) => d.id));
+  await Promise.all([
+    staticWarm,
+    prefetchImages(
+      [...ctx.photos]
+        .filter((p) => p.defectId != null && renderedDefectIds.has(p.defectId))
+        .sort((a, b) => a.stageOrder - b.stageOrder || byReportOrder(a, b))
+        .map((p) => p.url),
+    ),
+  ]);
 
   const doc = new jsPDF('p', 'mm', 'a4');
 
