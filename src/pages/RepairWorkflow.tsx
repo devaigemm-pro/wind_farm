@@ -1,5 +1,6 @@
 import { isSanPedroV2, repairStageDisplayNumber } from '@/constants/repair-stages';
 import { useEffect, useMemo, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronDown, ChevronLeft, ChevronRight, Download, Loader2, Lock, LockOpen, Pencil, Plus, Star, Trash2, Upload, X } from 'lucide-react';
 import { useLanguage } from '@/components/design-system';
@@ -27,6 +28,7 @@ import {
   getRepairsWithReport,
   downloadPersistedRepairReport,
   persistRepairReport,
+  clearRepairReportCache,
 } from '@/services/repairReportPdf.service';
 import { downloadRepairCategoryHistoryPdf } from '@/services/repairCategoryHistoryPdf.service';
 import type { RepairDefectNode, RepairPhoto, RepairStageNode, Technician } from '@/services/repair.service';
@@ -98,6 +100,21 @@ export function RepairWorkflow() {
   const { campaignId } = useParams();
   const navigate = useNavigate();
   const { t, locale } = useLanguage();
+  // Report data is cached while the user stays on this screen (generating a
+  // second report doesn't re-query the campaign). Start fresh on every visit,
+  // and drop the cache after ANY successful edit on the page (categories,
+  // technician, %, lock, photo selection/order/move/upload, defect fields...)
+  // so a report never shows stale data.
+  const queryClient = useQueryClient();
+  useEffect(() => {
+    if (!campaignId) return;
+    clearRepairReportCache(campaignId);
+    return queryClient.getMutationCache().subscribe((event) => {
+      if (event.type === 'updated' && event.mutation.state.status === 'success') {
+        clearRepairReportCache(campaignId);
+      }
+    });
+  }, [campaignId, queryClient]);
   const toast = useToast();
   const { role } = useAuth();
   // client can view photos and generate/download reports, but cannot select

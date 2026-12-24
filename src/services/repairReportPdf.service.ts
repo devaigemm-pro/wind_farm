@@ -286,7 +286,49 @@ function sideMarks(side: string | null | undefined): {
   return out;
 }
 
-async function loadImageAsBase64(url: string): Promise<string | null> {
+// ─── In-memory caches (per browser tab) ──────────────────────────────────────
+// Generating a report used to re-query the whole campaign and re-download and
+// re-compress every image each time. While the user stays on the repair
+// screen the data is reused; RepairWorkflow clears the cache on mount and after
+// every successful edit (clearRepairReportCache) so a report never shows stale
+// data. Images are cached by URL (same URL = same bytes).
+const repairDataCache = new Map<string, Promise<RepairPdfContext>>();
+const imageCache = new Map<string, Promise<string | null>>();
+let coverCache: Promise<string | null> | null = null;
+
+/** Drop cached report data (all campaigns, or one). Images stay cached. */
+export function clearRepairReportCache(campaignId?: string): void {
+  if (campaignId) repairDataCache.delete(campaignId);
+  else repairDataCache.clear();
+}
+
+function getRepairDataCached(campaignId: string): Promise<RepairPdfContext> {
+  let p = repairDataCache.get(campaignId);
+  if (!p) {
+    p = fetchRepairData(campaignId);
+    repairDataCache.set(campaignId, p);
+    // Never keep a failed load.
+    p.catch(() => repairDataCache.delete(campaignId));
+  }
+  return p;
+}
+
+function loadImageAsBase64(url: string): Promise<string | null> {
+  if (!url) return Promise.resolve(null);
+  // Cache key without the signed-URL token (it changes per request).
+  const key = url.split('?')[0] ?? url;
+  let p = imageCache.get(key);
+  if (!p) {
+    p = loadImageAsBase64Uncached(url);
+    imageCache.set(key, p);
+    p.then((v) => {
+      if (v == null) imageCache.delete(key); // retry failed images next time
+    });
+  }
+  return p;
+}
+
+async function loadImageAsBase64Uncached(url: string): Promise<string | null> {
   if (!url) return null;
   try {
     const response = await fetch(url);
@@ -938,6 +980,26 @@ function addSectionTitle(doc: jsPDF, title: string, y: number): number {
  *
  * All subtitle data comes from BD (windFarmName / turbineName / repair date).
  */
+/** /repairs.png with the green overlay baked in (JPEG data URL), or null. */
+async function buildCoverBase64(): Promise<string | null> {
+  const heroImg = new Image();
+  heroImg.crossOrigin = 'anonymous';
+  const heroLoaded = await new Promise<boolean>((resolve) => {
+    heroImg.onload = () => resolve(true);
+    heroImg.onerror = () => resolve(false);
+    heroImg.src = '/repairs.png';
+  });
+  if (!heroLoaded || heroImg.naturalWidth === 0) return null;
+  const canvas = document.createElement('canvas');
+  canvas.width = heroImg.naturalWidth;
+  canvas.height = heroImg.naturalHeight;
+  const cctx = canvas.getContext('2d')!;
+  // Draw the original image, then bake the green overlay on top.
+  cctx.drawImage(heroImg, 0, 0);
+  cctx.fillStyle = 'rgba(90, 143, 90, 0.55)';
+  cctx.fillRect(0, 0, canvas.width, canvas.height);
+  return canvas.toDataURL('image/jpeg', 0.92);
+}
 async function renderCoverPage(doc: jsPDF, ctx: RepairPdfContext) {
   // Local constants matching ExportPanel for pixel-faithful fidelity.
   const pageW = PAGE_WIDTH; // 210
@@ -948,30 +1010,18 @@ async function renderCoverPage(doc: jsPDF, ctx: RepairPdfContext) {
   //    (same approach as inspection: no GState, no opaque top band).
   let coverImageLoaded = false;
   try {
-    const heroImg = new Image();
-    heroImg.crossOrigin = 'anonymous';
-    const heroLoaded = await new Promise<boolean>((resolve) => {
-      heroImg.onload = () => resolve(true);
-      heroImg.onerror = () => resolve(false);
-      heroImg.src = '/repairs.png';
-    });
-    if (heroLoaded && heroImg.naturalWidth > 0) {
-      const canvas = document.createElement('canvas');
-      canvas.width = heroImg.naturalWidth;
-      canvas.height = heroImg.naturalHeight;
-      const cctx = canvas.getContext('2d')!;
-      // Draw the original image, then bake the green overlay on top.
-      cctx.drawImage(heroImg, 0, 0);
-      cctx.fillStyle = 'rgba(90, 143, 90, 0.55)';
-      cctx.fillRect(0, 0, canvas.width, canvas.height);
-      const coverBase64 = canvas.toDataURL('image/jpeg', 0.92);
+    coverCache ??= buildCoverBase64();
+    const coverBase64 = await coverCache;
+    if (coverBase64) {
       doc.addImage(coverBase64, 'JPEG', 0, 0, pageW, pageH);
       coverImageLoaded = true;
+    } else {
+      coverCache = null; // retry next time
     }
   } catch (e) {
+    coverCache = null;
     console.warn('[repairReportPdf] Could not load repairs.png:', e);
   }
-
   if (!coverImageLoaded) {
     // Fallback: solid green rectangle (top 70% of the page).
     const [r, g, b] = hexToRgb(COLOR_COVER_BG);
@@ -1595,7 +1645,7 @@ export async function generateAndDownloadRepairReport(
     throw new Error('Sesión expirada. Por favor inicie sesión nuevamente.');
   }
 
-  const fullCtx = await fetchRepairData(data.campaignId);
+  const fullCtx = await getRepairDataCached(data.campaignId);
 
   // When a defectId is provided, scope the report to that SINGLE repair/defect
   // node. NOTE: the RepairWorkflow UI identifies each defect node by repair_id,
