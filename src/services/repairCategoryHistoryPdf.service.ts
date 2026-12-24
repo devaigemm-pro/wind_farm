@@ -131,6 +131,27 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
       });
     }
   });
+  // 2b. Every blade of the turbine is listed: a blade with no defect in any
+  //     campaign still gets its own row (e.g. "WTG06-B · Sin daños registrados").
+  const { data: bladeRows, error: bladeErr } = await db
+    .from('blade')
+    .select('position, serial_number')
+    .eq('turbine_id', turbineId)
+    .order('position', { ascending: true });
+  if (bladeErr) throw new Error(bladeErr.message);
+  for (const b of (bladeRows ?? []) as { position: number; serial_number: string | null }[]) {
+    const hasDefects = [...rows.values()].some((r) => r.sortBlade === b.position);
+    if (hasDefects) continue;
+    const letter = BLADE_LABELS[b.position] ?? String(b.position);
+    rows.set(`blade|${b.position}`, {
+      key: `blade|${b.position}`,
+      label: `${turbineName}-${letter}`,
+      description: `${b.serial_number ? `Pala Nº ${b.serial_number} · ` : ''}Sin daños registrados`,
+      sortBlade: b.position,
+      sortNumber: letter,
+      values: new Map(),
+    });
+  }
   const sorted = [...rows.values()].sort(
     (a, b) =>
       a.sortBlade - b.sortBlade ||
