@@ -3,14 +3,11 @@ import { Plus, Pencil, Trash2, ChevronRight, ChevronDown, Wind } from 'lucide-re
 import { Button } from '@/components/atoms';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules';
-import {
-  ConfirmDialog,
-  DeleteWindFarmDialog,
-  windFarmDeleteErrorMessage,
-  WindFarmForm,
-  TurbineForm,
-  BladeForm,
-} from '@/components/organisms';
+import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
+import { DeleteWindFarmDialog, windFarmDeleteErrorMessage } from '@/components/organisms/DeleteWindFarmDialog';
+import { WindFarmForm } from '@/components/organisms/WindFarmForm';
+import { TurbineForm } from '@/components/organisms/TurbineForm';
+import { BladeForm } from '@/components/organisms/BladeForm';
 import { useLanguage } from '@/components/design-system';
 import { useToast } from '@/store/toastStore';
 import {

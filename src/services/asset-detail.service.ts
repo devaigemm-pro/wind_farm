@@ -419,27 +419,21 @@ export const assetDetailService = {
       });
     }
 
-    // Fetch reports for these inspections
+    // Fetch reports and real photo counts (inspection_photo by campaign_id) in parallel
     const inspIds = inspections.map((row: unknown) => (row as Record<string, unknown>).id as string);
     const reportMap: Record<string, string> = {};
-    if (inspIds.length > 0) {
-      const { data: reports } = await db
-        .from('report')
-        .select('reference_id, storage_path')
-        .in('reference_id', inspIds);
-      if (reports) {
-        for (const r of reports as Array<{ reference_id: string; storage_path: string }>) {
-          if (!reportMap[r.reference_id]) reportMap[r.reference_id] = r.storage_path;
-        }
+    const photosCountMap: Record<string, number> = {};
+    const [{ data: reports }, { data: photoCounts }] = await Promise.all([
+      inspIds.length > 0
+        ? db.from('report').select('reference_id, storage_path').in('reference_id', inspIds)
+        : Promise.resolve({ data: null }),
+      db.from('inspection_photo').select('blade_id').eq('campaign_id', campaignId),
+    ]);
+    if (reports) {
+      for (const r of reports as Array<{ reference_id: string; storage_path: string }>) {
+        if (!reportMap[r.reference_id]) reportMap[r.reference_id] = r.storage_path;
       }
     }
-
-    // Fetch real photo counts from inspection_photo by campaign_id
-    const photosCountMap: Record<string, number> = {};
-    const { data: photoCounts } = await db
-      .from('inspection_photo')
-      .select('blade_id')
-      .eq('campaign_id', campaignId);
     if (photoCounts && photoCounts.length > 0) {
       // Count photos per blade_id
       const bladePhotoCounts: Record<string, number> = {};

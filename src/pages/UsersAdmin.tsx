@@ -3,7 +3,7 @@ import { Plus, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '@/components/atoms';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules';
-import { ConfirmDialog } from '@/components/organisms';
+import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
 import { useLanguage } from '@/components/design-system';
 import { useToast } from '@/store/toastStore';
 import {

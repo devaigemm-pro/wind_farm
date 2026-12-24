@@ -20,6 +20,10 @@ export default defineConfig({
           if (id.includes('motion') || id.includes('framer-motion')) return 'vendor-motion'
           if (id.includes('@radix-ui')) return 'vendor-radix'
           if (id.includes('@tanstack')) return 'vendor-tanstack'
+          if (id.includes('node_modules/ol/') || id.includes('node_modules/rbush') || id.includes('node_modules/quickselect')) return 'vendor-ol'
+          if (id.includes('node_modules/zod')) return 'vendor-zod'
+          if (id.includes('node_modules/recharts') || id.includes('node_modules/victory-vendor')) return 'vendor-recharts'
+          if (id.includes('node_modules/react-dom') || id.includes('node_modules/react-router') || id.includes('node_modules/scheduler')) return 'vendor-react'
         },
       },
     },
