@@ -1449,6 +1449,19 @@ export const repairService = {
       .eq('id', repairId);
     if (error) throw new RepairServiceError(error.message, error.code);
   },
+  /**
+   * Report a SINGLE defect as NOT repaired (red lock on the web). Stored as
+   * repair.status = 'not_repaired' (repair.status is free text, no CHECK).
+   * Reopening reuses reopenDefect (status back to 'in_progress'). A not-repaired
+   * defect is never 'completed', so the DB trigger keeps defect.resolved = false.
+   */
+  async markDefectNotRepaired(repairId: string): Promise<void> {
+    const { error } = await db
+      .from('repair')
+      .update({ status: 'not_repaired' })
+      .eq('id', repairId);
+    if (error) throw new RepairServiceError(error.message, error.code);
+  },
   async reopenDefect(repairId: string, campaignId: string): Promise<void> {
     // 1. Reopen the defect's repair row.
     const { error: repairErr } = await db

@@ -459,6 +459,26 @@ export function useCompleteDefect(campaignId: string | undefined) {
     },
   });
 }
+/** Report a single defect as NOT repaired (red lock). Same optimistic flow as useCompleteDefect. */
+export function useMarkDefectNotRepaired(campaignId: string | undefined) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (repairId: string) => repairService.markDefectNotRepaired(repairId),
+    onMutate: (repairId: string) =>
+      patchTree(
+        queryClient,
+        campaignId,
+        (node) => node.repairId === repairId,
+        (node) => ({ ...node, repairStatus: 'not_repaired' }),
+      ),
+    onError: (_err, _vars, context) => rollbackTree(queryClient, campaignId, context),
+    onSettled: () => {
+      markTreeStale(queryClient, campaignId);
+      queryClient.invalidateQueries({ queryKey: ['repair-summary', campaignId] });
+      queryClient.invalidateQueries({ queryKey: ['campaigns'] });
+    },
+  });
+}
 export function useReopenDefect(campaignId: string | undefined) {
   const queryClient = useQueryClient();
   return useMutation({

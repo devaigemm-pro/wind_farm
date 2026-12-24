@@ -404,6 +404,10 @@ export const translations: TranslationMap = {
   'repair.stageNote': { en: 'Note', es: 'Nota' },
   'repair.notStarted': { en: 'Not started', es: 'Sin iniciar' },
   'repair.repairInProgress': { en: 'In progress', es: 'En progreso' },
+  'repair.notRepaired': { en: 'Not repaired', es: 'No reparado' },
+  'repair.markNotRepaired': { en: 'Report defect as not repaired and lock', es: 'Reportar defecto como no reparado y bloquear' },
+  'repair.markNotRepairedSuccess': { en: 'Defect reported as not repaired', es: 'Defecto reportado como no reparado' },
+  'repair.markNotRepairedError': { en: 'Could not report the defect as not repaired', es: 'No se pudo reportar el defecto como no reparado' },
   'repair.repairCompleted': { en: 'Completed', es: 'Completada' },
 
   // ─── Cleaning (Limpieza de Turbina) ─────────────────────────────────────────
