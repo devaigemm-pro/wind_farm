@@ -16,6 +16,7 @@ import type {
 import { byReportOrder } from '@/utils/reportOrder';
 import { documentManagerSignatureService } from '@/services/document-manager-signature.service';
 import { renderManagerSignaturePage } from '@/services/reportSignaturePage';
+import { createImageSession, type ImageSession } from './pdfImageSession';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -127,7 +128,12 @@ function formatDateShortCL(dateStr: string | null | undefined): string {
  * Load an image URL as a base64 dataURL, compressing JPEGs via canvas (so the
  * PDF stays small) and keeping PNG/SVG raw. Mirrors cleaningReportPdf's loader.
  */
-async function loadImageAsBase64(url: string): Promise<string | null> {
+let imageSession: ImageSession<string> | null = null;
+/** Uses the per-report prefetch session when active; otherwise loads directly. */
+function loadImageAsBase64(url: string): Promise<string | null> {
+  return imageSession ? imageSession.load(url) : loadImageAsBase64Raw(url);
+}
+async function loadImageAsBase64Raw(url: string): Promise<string | null> {
   if (!url) return null;
   try {
     const response = await fetch(url);
@@ -802,7 +808,7 @@ function addFooters(doc: jsPDF, windFarmName: string) {
  * and using only the photos selected for the report. Mirrors
  * generateAndDownloadCleaningReport.
  */
-export async function generateAndDownloadHoistCertificationReport(
+async function generateAndDownloadHoistCertificationReportInner(
   data: HoistReportData,
 ): Promise<{ blob: Blob; filename: string }> {
   const { data: { session }, error: sessionError } = await supabase.auth.getSession();
@@ -850,6 +856,19 @@ export async function generateAndDownloadHoistCertificationReport(
     variant,
   };
 
+  // Warm every report photo (up to 3 per photo item, as the sheet draws them)
+  // in parallel (bounded) before drawing pages.
+  const hoistUrls: string[] = [];
+  for (const c of ctxs) {
+    const items = c.tree
+      .flatMap((st) => [...st.items, ...st.groups.flatMap((g) => g.items)])
+      .filter((it) => it.itemType === 'photo' && (variant !== 'not_certified' || it.itemCode === LABEL_ITEM_CODE));
+    for (const it of items) {
+      for (const ph of [...it.photos].sort(byReportOrder).slice(0, 3)) hoistUrls.push(ph.url);
+    }
+  }
+  await imageSession?.prefetch(hoistUrls);
+
   const doc = new jsPDF('p', 'mm', 'a4');
 
   // 1. Cover page.
@@ -891,4 +910,15 @@ export async function generateAndDownloadHoistCertificationReport(
   URL.revokeObjectURL(url);
 
   return { blob, filename };
+}
+
+export async function generateAndDownloadHoistCertificationReport(
+  data: HoistReportData,
+): Promise<{ blob: Blob; filename: string }> {
+  imageSession = createImageSession(loadImageAsBase64Raw);
+  try {
+    return await generateAndDownloadHoistCertificationReportInner(data);
+  } finally {
+    imageSession = null;
+  }
 }
