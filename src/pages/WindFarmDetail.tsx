@@ -5,7 +5,7 @@ import { TabBar } from '@/components/molecules/TabBar';
 import { DetailsBlock } from '@/components/organisms/DetailsBlock';
 import { SubassetsTable } from '@/components/organisms/SubassetsTable';
 import { DocumentDropbox } from '@/components/organisms/DocumentDropbox';
-import { CampaignsPanel } from '@/components/organisms/CampaignsPanel';
+import { WindFarmCampaignsTab } from '@/components/organisms/WindFarmCampaignsTab';
 import { DefectsWindFarmTab } from '@/components/organisms/DefectsWindFarmTab';
 import { TurbineSerialNumbersModal } from '@/components/organisms/TurbineSerialNumbersModal';
 import { EditCampaignModal } from '@/components/organisms/EditCampaignModal';
@@ -79,13 +79,13 @@ export function WindFarmDetail() {
   const handleTurbineClick = (turbineId: string) => {
     navigate(`/assets-wind/${windFarmId}/subasset/${turbineId}`);
   };
+
   const handleSubassetNameClick = (name: string) => {
     const turbine = subassets?.find((t) => t.name === name);
     if (turbine) {
       navigate(`/assets-wind/${windFarmId}/subasset/${turbine.id}`);
     }
   };
-
   const handleDeleteCampaign = async (campaignId: string) => {
     if (!confirm(t('windFarmDetail.deleteCampaign'))) return;
     try { await deleteCampaign.mutateAsync(campaignId); toast.success(t('toast.campaignDeleted')); }
@@ -119,6 +119,7 @@ export function WindFarmDetail() {
       </div>
       <TabBar tabs={[
         { id: 'general', label: t('windFarmDetail.tabGeneral') },
+        { id: 'campaigns', label: `${t('windFarmDetail.tabCampaigns')} (${campaigns?.length ?? 0})` },
         { id: 'defects', label: t('windFarmDetail.tabDefects') },
       ]} activeTab={activeTab} onChange={setActiveTab} />
 
@@ -144,33 +145,33 @@ export function WindFarmDetail() {
             />
             {role !== 'supervisor' && <DocumentDropbox windFarmId={windFarmId!} />}
           </div>
-          {/* Right Column */}
-          <div style={rightColStyle} className="wind-farm-detail-right">
-            <CampaignsPanel
-              campaigns={campaigns ?? []}
-              isLoading={campaignsLoading}
-              windFarmId={windFarmId}
-              canCreate={role !== 'supervisor' && role !== 'client'}
-              onViewResults={handleViewResults}
-              onSubassetClick={handleSubassetNameClick}
-              onInspectionClick={(inspectionId, status, campaignId, turbineId, stage) => {
-                if (status === 'completed' || status === 'approved' || stage === 'report') {
-                  navigate(`/inspections/${inspectionId}/workflow?step=4`);
-                } else {
-                  // Navigate to workflow at the step matching the stage
-                  let step = 1;
-                  if (stage === 'annotate') step = 2;
-                  else if (stage === 'analyze') step = 3;
-                  navigate(`/inspections/${inspectionId}/workflow?step=${step}`);
-                }
-              }}
-              onEditCampaign={role !== 'supervisor' ? setEditingCampaign : undefined}
-              onDeleteCampaign={role !== 'supervisor' ? handleDeleteCampaign : undefined}
-              filterBySubasset={filterSubasset}
-              onClearFilter={() => setFilterSubasset(null)}
-            />
-          </div>
         </div>
+      )}
+
+      {activeTab === 'campaigns' && windFarmId && (
+        <WindFarmCampaignsTab
+          campaigns={campaigns ?? []}
+          isLoading={campaignsLoading}
+          windFarmId={windFarmId}
+          canCreate={role !== 'supervisor' && role !== 'client'}
+          onViewResults={handleViewResults}
+          onSubassetClick={handleSubassetNameClick}
+          onInspectionClick={(inspectionId, status, _campaignId, _turbineId, stage) => {
+            if (status === 'completed' || status === 'approved' || stage === 'report') {
+              navigate(`/inspections/${inspectionId}/workflow?step=4`);
+            } else {
+              // Navigate to workflow at the step matching the stage
+              let step = 1;
+              if (stage === 'annotate') step = 2;
+              else if (stage === 'analyze') step = 3;
+              navigate(`/inspections/${inspectionId}/workflow?step=${step}`);
+            }
+          }}
+          onEditCampaign={role !== 'supervisor' ? setEditingCampaign : undefined}
+          onDeleteCampaign={role !== 'supervisor' ? handleDeleteCampaign : undefined}
+          filterBySubasset={filterSubasset}
+          onClearFilter={() => setFilterSubasset(null)}
+        />
       )}
 
       {activeTab === 'defects' && (
@@ -212,8 +213,7 @@ const pageStyle: React.CSSProperties = { height: '100%', display: 'flex', flexDi
 const headerStyle: React.CSSProperties = { padding: 'var(--space-4) var(--space-4) 0' };
 const pageTitleStyle: React.CSSProperties = { fontSize: 'var(--text-xl)', fontWeight: 700, color: 'var(--color-neutral-900)', margin: 0, borderLeft: '4px solid #5A8F5A', paddingLeft: '12px' };
 const contentStyle: React.CSSProperties = { display: 'flex', flex: 1, overflow: 'hidden' };
-const leftColStyle: React.CSSProperties = { width: '35%', minWidth: '300px', overflowY: 'auto', borderRight: '1px solid var(--color-neutral-200)' };
-const rightColStyle: React.CSSProperties = { flex: 1, overflowY: 'auto' };
+const leftColStyle: React.CSSProperties = { flex: 1, minWidth: '300px', overflowY: 'auto' };
 
 const exportBarStyle: React.CSSProperties = {
   display: 'flex',
