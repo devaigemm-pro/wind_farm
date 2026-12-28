@@ -41,7 +41,7 @@ export function WindFarmDetail() {
     });
   }, [windFarmDefects, defectImageMap]);
 
-  const [activeTab, setActiveTab] = useState('general');
+  const [activeTab, setActiveTab] = useState('campaigns');
   const [sortField, setSortField] = useState('name');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('asc');
   const [page, setPage] = useState(1);
@@ -118,9 +118,9 @@ export function WindFarmDetail() {
         <h1 style={pageTitleStyle}>{detail?.name ?? t('general.loading')}</h1>
       </div>
       <TabBar tabs={[
-        { id: 'general', label: t('windFarmDetail.tabGeneral') },
         { id: 'campaigns', label: `${t('windFarmDetail.tabCampaigns')} (${campaigns?.length ?? 0})` },
         { id: 'defects', label: t('windFarmDetail.tabDefects') },
+        { id: 'general', label: t('windFarmDetail.tabTurbines') },
       ]} activeTab={activeTab} onChange={setActiveTab} />
 
       {activeTab === 'general' && (

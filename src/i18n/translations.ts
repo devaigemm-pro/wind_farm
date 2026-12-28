@@ -255,6 +255,7 @@ export const translations: TranslationMap = {
 
   // ─── Wind Farm Detail ───────────────────────────────────────────────────────
   'windFarmDetail.tabGeneral': { en: 'General', es: 'General' },
+  'windFarmDetail.tabTurbines': { en: 'Turbines', es: 'Turbinas' },
   'windFarmDetail.tabDefects': { en: 'Defects', es: 'Defectos' },
   'windFarmDetail.deleteCampaign': { en: 'Delete this campaign?', es: '¿Eliminar esta campaña?' },
   'windFarmDetail.noDefectsExport': { en: 'No defects to export', es: 'No hay defectos para exportar' },
