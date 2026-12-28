@@ -5,6 +5,19 @@ type TranslationMap = Record<string, Record<Locale, string>>;
 export const translations: TranslationMap = {
   // ─── Sidebar ────────────────────────────────────────────────────────────────
   'sidebar.overview': { en: 'Overview', es: 'Resumen' },
+  // ─── Wind farm campaigns tab ────────────────────────────────────────────────
+  'windFarmDetail.tabCampaigns': { en: 'Campaigns', es: 'Campañas' },
+  'campaignCards.title': { en: 'Campaign types', es: 'Tipos de campaña' },
+  'campaignCards.newCampaign': { en: 'New campaign', es: 'Nueva campaña' },
+  'campaignCards.campaigns': { en: 'campaigns', es: 'campañas' },
+  'campaignCards.inProgress': { en: 'in progress', es: 'en curso' },
+  'campaignCards.closed': { en: 'closed', es: 'cerradas' },
+  'campaignCards.none': { en: 'No campaigns', es: 'Sin campañas' },
+  'campaignCards.createFirst': { en: '+ Create the first', es: '+ Crear la primera' },
+  'campaignCards.progress': { en: 'Progress', es: 'Avance' },
+  'campaignCards.last': { en: 'Last', es: 'Última' },
+  'campaignCards.emptyType': { en: 'This wind farm has no campaigns of this type yet.', es: 'Este parque aún no tiene campañas de este tipo.' },
+  'campaignCards.createType': { en: 'Create campaign', es: 'Crear campaña' },
   'repair.exportHistory': { en: 'Blade history report', es: 'Reporte histórico de palas' },
   'repair.exportHistoryError': { en: 'Could not generate the history PDF', es: 'No se pudo generar el historial en PDF' },
   'repair.exportExcel': { en: 'Export Excel report', es: 'Exportar reporte Excel' },
@@ -242,6 +255,7 @@ export const translations: TranslationMap = {
 
   // ─── Wind Farm Detail ───────────────────────────────────────────────────────
   'windFarmDetail.tabGeneral': { en: 'General', es: 'General' },
+  'windFarmDetail.tabTurbines': { en: 'Turbines', es: 'Turbinas' },
   'windFarmDetail.tabDefects': { en: 'Defects', es: 'Defectos' },
   'windFarmDetail.deleteCampaign': { en: 'Delete this campaign?', es: '¿Eliminar esta campaña?' },
   'windFarmDetail.noDefectsExport': { en: 'No defects to export', es: 'No hay defectos para exportar' },
