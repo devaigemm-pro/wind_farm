@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 618
+- **Sesiones analizadas**: 619
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4223,3 +4223,8 @@
 - **Tarea principal**: "haz todo lo que puedas hacer tu" (pendientes que dependen del agente).
 - **Observaciones nuevas**: construir pruebas e2e reales (Playwright + Chrome contra Docker) destapó bugs reales que la revisión de código no veía: pantalla en blanco tras login (doble navegación) y URLs con cientos de IDs. Repetir las corridas (3-6 veces) para detectar intermitencias antes de dar algo por estable. Distinguir síntomas locales de producción (prod aceptaba la URL larga): decirlo con precisión.
 - **Patrones confirmados**: alta autonomía, verificación rigurosa, deploy solo con aprobación.
+
+### Sesión 619 - 2026-12-29
+- **Tarea principal**: "pasar a prod" (fix de login en blanco, caché de fotos, consultas por lotes).
+- **Observaciones nuevas**: verificación por contenido del bundle servido: buscar el código minificado concreto del fix (p. ej. el startsWith(`/login`) y la normalización de pathname en el chunk de LoginV2) en vez de cadenas literales del fuente.
+- **Patrones confirmados**: "pasar a prod" = aprobación explícita; flujo de liberación estable.

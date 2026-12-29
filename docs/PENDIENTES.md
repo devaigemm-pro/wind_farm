@@ -1,5 +1,7 @@
 # Pendientes de la auditoría de ingeniería (actualizado 2026-12-29, consolidado)
 
+**Resumen rápido (2026-12-29, producción en `d19e61b`):** todo lo que el agente podía hacer está hecho y en producción. Quedan solo acciones del usuario (sección "requiere acción tuya"): pasada corta en prod con un usuario real, app móvil con un técnico, entregar la `sb_secret_` a otros sistemas, decidir el enlace compartido, y opcionales (revocar JWT legacy, contraseñas filtradas, proveedor de errores).
+
 Documento de traspaso. Reglas permanentes: `.kiro/steering/engineering-best-practices.md`. Detalle de lo resuelto: `docs/MATRIZ-PERMISOS.md`, `docs/ROTACION-CLAVES.md`. Fuentes de la auditoría: React docs (Error Boundaries), TanStack Query (Important Defaults), OWASP Top 10 2021 A01, Supabase Production/Security Checklist y guía de rotación de claves.
 
 ## Resuelto y verificado (no requiere acción)
@@ -27,7 +29,7 @@ Documento de traspaso. Reglas permanentes: `.kiro/steering/engineering-best-prac
    - PDF de inspección (Exportar > Generate PDF): 53 páginas, 8 MB, portada correcta, registrado en `report`.
    - Usuarios: crear un usuario (edge function `admin-users`) con rol technician y un parque funciona.
    - Como técnico (usuario nuevo con 1 parque): ve solo su parque; abre reparaciones y Cargas; seleccionar una foto de reparación para el informe se guarda.
-   - Falta solo repetir una pasada corta en producción (`insight.core-tec.cl`) con un usuario real, porque producción usa las claves nuevas y la local no.
+   - Falta solo una pasada corta en producción (`insight.core-tec.cl`) con un usuario real, porque producción usa las claves nuevas y la local no: (a) cerrar sesión, entrar por la raíz `/` e iniciar sesión (debe llegar al dashboard, fix `d19e61b`); (b) crear un usuario; (c) generar un informe; (d) anotar en el paso 2.
 2. **App móvil con un técnico** (usuario solo `technician`): subir fotos, mover etapas, borrar una foto, ver el progreso de una campaña de su parque. Desde las migraciones 000020/000031 el progreso y las lecturas respetan el acceso por parque.
 3. **Otros sistemas con la service role legacy** (CI, n8n, otros equipos): ya no funcionan; hay que darles la `sb_secret_`.
 4. **Enlace compartido `/shared/...` para visitantes sin sesión**: no funciona (la RLS de `report` solo deja leer a autenticados; el login automático con credenciales embebidas era un parche y se eliminó). Decidir: construir una edge function/RPC que valide el token y entregue solo lo compartido, o quitar el botón de compartir.
@@ -63,6 +65,9 @@ Documento de traspaso. Reglas permanentes: `.kiro/steering/engineering-best-prac
 | `node scripts/dump-schema.mjs` | Snapshot DDL de producción en `supabase/schema_snapshot.sql` (sin Docker) |
 | `node scripts/rls-write-check.mjs [--with-migration X.sql]` | Prueba UPDATE/DELETE por rol dentro de ROLLBACK contra la matriz; con la opción, verifica una migración antes de aplicarla |
 | `node scripts/rls-snapshot.mjs [out.json]` | Filas visibles por rol y tabla (solo lectura). Línea base: `docs/rls-baseline.json` |
+| `pnpm test:e2e:local` | Playwright (Chrome instalado) contra el Supabase local en Docker: flujos críticos. Requiere build local y preview en :4173 |
+| `pnpm test:rls:local` | Matriz de permisos por rol contra la base local (sin credenciales de prod) |
+| `tests/e2e/annotate/` | Comparación del DOM de Anotar en 11 estados (antes/después de un cambio) |
 | `pnpm types:gen` | Regenera `src/types/supabase.ts` desde producción |
 | `python3 scripts/explicit-select.py` | Convierte `select('*')` a columnas explícitas |
 | `python3 scripts/split-components.py` / `prune-unused-imports.py` | Partir componentes grandes y limpiar imports |
