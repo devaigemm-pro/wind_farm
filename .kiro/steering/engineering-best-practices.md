@@ -22,6 +22,7 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - Edge functions: CORS por allowlist (`ALLOWED_ORIGINS`, secret de Supabase), nunca `*` en prod; validar el JWT dentro de la función.
 - Secretos solo en `.env*.local` / secrets; nada de backups, PDFs o `.bak` versionados (ver `.gitignore`).
 - Tras cambiar DB en prod: ejecutar `supabase db advisors --linked --type security` y `--type performance` (con `set -a; . ./.env.production.local; set +a`) y dejar 0 ERROR. Probar la migración antes (PGlite en /tmp) y simular roles reales con `set_config('request.jwt.claims', ...)`.
+- Versión de migración ÚNICA: antes de crear una, `ls supabase/migrations | tail` (hay sesiones paralelas que reutilizan timestamps). Si se aplica con `supabase db query`, registrarla con `supabase migration repair --status applied <versión> --linked`.
 - Cambios de esquema = archivo en `supabase/migrations/` con timestamp, idempotente. Tras cambios regenerar `node scripts/dump-schema.mjs` (snapshot de referencia).
 
 ## Frontend (React)
@@ -29,6 +30,7 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - Errores de red no se tragan: nada de `catch {}` vacío ni `return []` silencioso sin log; usar el hook de reporte (`ErrorBoundary.componentDidCatch` es el punto de enganche).
 - Datos del servidor con TanStack Query (`useQuery`/`useMutation`), no `useEffect + fetch`. Invalidar la query tras cada mutación. Defaults actuales: `staleTime` 2 min, `refetchOnReconnect` true.
 - Componentes/archivos: objetivo ≤ 600 líneas. Constantes de estilo en `*.styles.ts`, helpers puros en módulos aparte, subcomponentes en su archivo. Un archivo `.tsx` solo exporta componentes (regla `react-refresh/only-export-components`).
+- Para partir un componente grande: `scripts/split-components.py <archivo> <config.json>` (agrupa declaraciones en archivos) y `scripts/prune-unused-imports.py <archivos>`; validar con tsc + eslint + tests. Estado compartido mutable de módulo (`let`) se pasa a un objeto `dragState` exportado.
 - Hooks de React Router (`useLocation`, `useParams`), nunca `window.location` dentro de componentes.
 - Cargar librerías pesadas (`exceljs`, `jspdf`, `tesseract.js`, `ol`) con `import()` dinámico.
 - Evitar `any`; si es inevitable, `unknown` + estrechamiento. Validar entradas con zod 4 en `src/utils/validation.ts` (el UUID de zod 4 es estricto).

@@ -71,7 +71,7 @@ export function CampaignResults() {
 
   const categoryChart = data?.categoryChart ?? [];
   const typeChart = data?.typeChart ?? [];
-  const allDefects = data?.defects ?? [];
+  const allDefects = useMemo(() => data?.defects ?? [], [data?.defects]);
   const turbineInspectionMap = data?.turbineInspectionMap ?? {};
 
   const filteredCategoryChart = hasSelection

@@ -27,11 +27,11 @@ export function Inspections() {
   const navigate = useNavigate();
   const { t } = useLanguage();
 
-  const STATUS_LABELS: Record<InspectionStatus, string> = {
+  const STATUS_LABELS = useMemo<Record<InspectionStatus, string>>(() => ({
     in_progress: t('status.inProgress'),
     completed: t('status.completed'),
     approved: t('status.approved'),
-  };
+  }), [t]);
 
   // Filter state
   const [filters, setFilters] = useState<InspectionFilters>({});
@@ -49,7 +49,7 @@ export function Inspections() {
 
   const { data, isLoading } = useInspections(filters, page, pageSize);
 
-  const inspections = data?.data ?? [];
+  const inspections = useMemo(() => data?.data ?? [], [data?.data]);
   const totalCount = data?.count ?? 0;
   const totalPages = Math.ceil(totalCount / pageSize);
 

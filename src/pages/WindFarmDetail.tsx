@@ -109,7 +109,7 @@ export function WindFarmDetail() {
     a.download = `defects-${detail?.name ?? 'export'}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-  }, [windFarmDefects, detail, toast]);
+  }, [windFarmDefects, detail, toast, t]);
 
   return (
     <div style={pageStyle}>

@@ -16,13 +16,14 @@ import { generateDefectsXLSX, downloadBlob } from '@/utils/csv-export';
 import { Wind, Fan, Zap, ClipboardCheck } from 'lucide-react';
 import type { WindFarmSortField } from '@/components/organisms/WindFarmsTable';
 
+const SUPERVISOR_ALLOWED_FARMS = ['f0000000-0001-4000-8000-000000000001'];
+
 export function WindFarmsDashboard() {
   const navigate = useNavigate();
   const { role } = useAuth();
   const { t } = useLanguage();
 
   // Supervisor can only see specific wind farm(s)
-  const SUPERVISOR_ALLOWED_FARMS = ['f0000000-0001-4000-8000-000000000001'];
 
   // Tab state
   const [activeTab, setActiveTab] = useState('assets');

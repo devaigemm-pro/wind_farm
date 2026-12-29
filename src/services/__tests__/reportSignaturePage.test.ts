@@ -23,7 +23,6 @@ describe('renderManagerSignaturePage', () => {
   });
 
   it('embeds the signature image when provided', () => {
-    const doc = new jsPDF('p', 'mm', 'a4');
     const png =
       'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=';
     const doc0 = new jsPDF('p', 'mm', 'a4');

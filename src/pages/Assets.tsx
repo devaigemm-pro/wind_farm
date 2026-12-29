@@ -140,7 +140,7 @@ export function Assets() {
     } finally {
       setShowConfirmDelete(false);
     }
-  }, [selectedId, selectedType, deleteWindFarm, deleteTurbine, toast]);
+  }, [selectedId, selectedType, deleteWindFarm, deleteTurbine, toast, t]);
 
   const handleCancelDelete = useCallback(() => {
     setShowConfirmDelete(false);
@@ -165,7 +165,7 @@ export function Assets() {
         }
       }
     },
-    [formMode, selectedId, createWindFarm, updateWindFarm, toast],
+    [formMode, selectedId, createWindFarm, updateWindFarm, toast, t],
   );
 
   const handleTurbineSubmit = useCallback(
@@ -187,7 +187,7 @@ export function Assets() {
         }
       }
     },
-    [formMode, selectedId, createTurbine, updateTurbine, toast],
+    [formMode, selectedId, createTurbine, updateTurbine, toast, t],
   );
 
   const handleFormCancel = useCallback(() => {
