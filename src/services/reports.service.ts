@@ -17,6 +17,10 @@ const NON_INSPECTION_TYPES = new Set<string>([
   'repair_category_xlsx',
 ]);
 /** reference_id = campaign.id */
+// 'consolidated' rows are share-link tokens (SharedResults), not files: never
+// list them (deleting one would break a shared link).
+const LISTED_TYPES = new Set<string>([...NON_INSPECTION_TYPES].filter((t) => t !== 'consolidated'));
+
 const CAMPAIGN_TYPES = new Set<string>([
   'cleaning',
   'hoist_certification',
@@ -93,7 +97,10 @@ async function resolveWindFarmRefs(
 async function resolveRepairRefs(ids: string[]): Promise<Map<string, RefInfo>> {
   const out = new Map<string, RefInfo>();
   const repairs = await chunked(ids, async (chunk) => {
-    const { data } = await db.from('repair').select('id, work_order_id').in('id', chunk);
+    const { data } = await db
+      .from('repair')
+      .select('id, work_order_id, defect:defect_id ( defect_number, defect_identifier )')
+      .in('id', chunk);
     return (data as Rec[]) ?? [];
   });
   const woIds = repairs.map((r) => r.work_order_id as string).filter(Boolean);
@@ -132,12 +139,18 @@ async function resolveRepairRefs(ids: string[]): Promise<Map<string, RefInfo>> {
     const tb = wo ? turbineById.get(wo.turbine_id as string) : undefined;
     const wf = (tb?.wind_farm as Rec | null) ?? null;
     const camp = wo ? campaignByQuote.get(wo.quote_id as string) : undefined;
+    // Several repairs share a campaign/turbine: the defect tells them apart.
+    const defect = (r.defect as Rec | null) ?? null;
+    const defectLabel = [defect?.defect_number, defect?.defect_identifier]
+      .filter(Boolean)
+      .join(' ');
+    const campName = (camp?.name as string) ?? null;
     out.set(r.id as string, {
       asset: (wf?.name as string) || '—',
       assetId: (wf?.id as string) || '',
       subAsset: (tb?.name as string) || '—',
       subAssetId: (tb?.id as string) || '',
-      note: (camp?.name as string) ?? null,
+      note: [campName, defectLabel].filter(Boolean).join(' · ') || null,
       link: camp ? `/repairs/${camp.id as string}` : null,
     });
   }
@@ -173,7 +186,7 @@ export const reportsService = {
     }));
 
     const others = ((otherRes.data as Rec[]) ?? []).filter((r) =>
-      NON_INSPECTION_TYPES.has(r.type as string),
+      LISTED_TYPES.has(r.type as string),
     );
     if (others.length === 0) return inspectionRows;
 

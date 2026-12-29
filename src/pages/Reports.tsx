@@ -366,14 +366,24 @@ export function Reports() {
                           <button
                             style={styles.downloadIcon}
                             onClick={(e) => handleDownload(e, row)}
-                            disabled={downloadingId === row.key}
+                            disabled={
+                              downloadingId === row.key ||
+                              (row.kind !== 'inspection' && !row.pdfStoragePath)
+                            }
                             aria-label={t('reports.downloadReport')}
-                            title={row.filename ?? undefined}
+                            title={
+                              row.kind !== 'inspection' && !row.pdfStoragePath
+                                ? t('reports.registry.fileNotFound')
+                                : (row.filename ?? undefined)
+                            }
                           >
                             {downloadingId === row.key ? (
                               <Loader2 size={18} style={{ animation: 'spin 1s linear infinite', color: '#5A8F5A' }} />
                             ) : (
-                              <Download size={18} color="#5A8F5A" />
+                              <Download
+                                size={18}
+                                color={row.kind !== 'inspection' && !row.pdfStoragePath ? '#ccc' : '#5A8F5A'}
+                              />
                             )}
                           </button>
                           {role !== 'supervisor' && (
