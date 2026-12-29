@@ -4,6 +4,7 @@ import { useLanguage } from '@/components/design-system';
 
 export interface ChartCardProps {
   title: string;
+  subtitle?: string;
   children: ReactNode;
   isLoading: boolean;
   isError: boolean;
@@ -14,6 +15,7 @@ export interface ChartCardProps {
 
 export function ChartCard({
   title,
+  subtitle,
   children,
   isLoading,
   isError,
@@ -25,7 +27,10 @@ export function ChartCard({
   return (
     <div className={`chart-card ${className}`}>
       <div className="chart-card__header">
-        <h3 className="chart-card__title">{title}</h3>
+        <div>
+          <h3 className="chart-card__title">{title}</h3>
+          {subtitle && <p className="chart-card__subtitle">{subtitle}</p>}
+        </div>
         {filterSlot && <div className="chart-card__filters">{filterSlot}</div>}
       </div>
 
