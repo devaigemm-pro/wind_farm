@@ -17,6 +17,7 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - Deny by default: toda tabla nueva en `public` nace con `enable row level security` y policies explícitas. Nunca depender solo del front para autorizar.
 - En policies usar `(select auth.uid())`, no `auth.uid()` directo (initplan, rendimiento).
 - Funciones `SECURITY DEFINER` y de trigger: `set search_path = public, pg_temp` y `revoke execute ... from public, anon`; dar `grant` solo a `authenticated`/`service_role`. Vistas: `security_invoker = true`.
+- RPC/funciones `SECURITY DEFINER` NO respetan la RLS: si devuelven o escriben datos, validar el rol dentro (`auth.uid() is not null and not user_has_any_role(...)` → 42501) o usar `SECURITY INVOKER`. Probar comparando filas RPC vs RLS por rol (así se encontró una fuga de parques).
 - Nunca hardcodear ids de usuario, tokens ni fallbacks "de prueba". Si no hay sesión, fallar con error.
 - No leer tokens de `localStorage` a mano: usar el cliente `supabase` de `@/lib/supabase`.
 - Edge functions: CORS por allowlist (`ALLOWED_ORIGINS`, secret de Supabase), nunca `*` en prod; validar el JWT dentro de la función.

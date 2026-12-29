@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 598
+- **Sesiones analizadas**: 599
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4119,3 +4119,8 @@
 - **Tarea principal**: "seguir con tareas de pendientes.md" (P3a tests de render, P3b lint).
 - **Observaciones nuevas**: al revisar un warning de lint apareció un hallazgo crítico: clave service_role de prod hardcodeada en scripts/generate-thumbnails.mjs (en git/GitHub) y credenciales admin@windfarm.dev/Password123! embebidas en SharedResults.tsx. Se removieron del código, se añadió escaneo de secretos en CI y se documentó S1 (rotación pendiente del usuario). Regla: antes de arreglar un warning, leer el código alrededor; puede esconder algo más grave.
 - **Patrones confirmados**: instrucción mínima delegando el roadmap, alta autonomía, prod/acciones irreversibles con aprobación.
+
+### Sesión 599 - 2026-12-29
+- **Tarea principal**: "continuar con lo pendiente" (S2 scripts sin credenciales, P2c migraciones paralelas, auditoría P6).
+- **Observaciones nuevas**: la auditoría de funciones SECURITY DEFINER midió una fuga real (RPC de dashboard devuelven todos los parques a usuarios con acceso a uno). Fix preparado y probado con ROLLBACK, pendiente de aprobación porque cambia lo que ve cada usuario.
+- **Patrones confirmados**: delegación con frase mínima, prod con aprobación explícita, medir con datos reales antes de proponer.

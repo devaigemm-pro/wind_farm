@@ -87,11 +87,19 @@ Todos los scripts de Supabase requieren `set -a; . ./.env.production.local; set 
 - P2c resuelto: las migraciones `20261229000001_report_types_all` y `20261229000002_reports_storage_update_delete` ya estaban aplicadas en producción (constraint y policies de storage verificadas); se registraron con `migration repair`.
 - Sigue pendiente S1 (rotar la clave `service_role`, acción del usuario).
 
-## S3. Las RPC de dashboard saltan el control de acceso por parque (NUEVO)
+## S3. APLICADO 2026-12-29 — Las RPC de dashboard saltan el control de acceso por parque
 - Hallazgo: `get_wind_farms_dashboard`, `get_wind_farm_detail`, `get_wind_farm_subassets` y `get_defects_dashboard` son `SECURITY DEFINER` sin ninguna comprobación. Un usuario asignado a un solo parque recibe los datos de todos. Medido en producción con usuarios reales (filas por RLS vs por RPC): analyst_sr 1 parque vs 7 y 1 defecto vs 149; inspector 3 vs 7; supervisor 1 vs 7 y 101 vs 149. Admin ve 7 en ambos.
-- Fix listo y probado con ROLLBACK, NO aplicado: `supabase/migrations/20261229000030_dashboard_rpcs_security_invoker.sql` (las 4 funciones pasan a `SECURITY INVOKER`). Tras el cambio, RPC == RLS en los 4 roles probados; admin no cambia.
+- APLICADO en producción (migración 20261229000030, registrada; verificado RPC == RLS en admin, analyst_sr, inspector y supervisor; lecturas por rol sin cambios respecto a la línea base). Fix: `supabase/migrations/20261229000030_dashboard_rpcs_security_invoker.sql` (las 4 funciones pasan a `SECURITY INVOKER`). Tras el cambio, RPC == RLS en los 4 roles probados; admin no cambia.
 - Efecto visible a decidir: los dashboards de inspector, supervisor y analista pasarán a mostrar solo los parques que tienen asignados (hoy ven los 7). Es el comportamiento que la RLS ya impone en el resto de pantallas; hay que confirmar que es lo deseado antes de aplicar.
 - Para aplicar: `supabase db query --linked -f <migración>`, `supabase migration repair --status applied 20261229000030 --linked`, repetir la comparación, y revisar el dashboard con un usuario no admin.
 
-## S4. RPC `SECURITY DEFINER` sin chequeo de rol (NUEVO)
+## S4. APLICADO 2026-12-29 — RPC `SECURITY DEFINER` sin chequeo de rol
 Ejecutables por cualquier usuario autenticado (incluido `client`) sin validar rol: `toggle_defect_resolved`, `recompute_campaign_defect_numbers`, `recompute_repair_campaign_status` (escriben), y de lectura `get_campaign_photo_stats`, `get_campaign_upload_progress`, `get_repair_photos_by_stage`, `get_repairs_for_quote`, `get_cleaning/hoist/repair_photo_uploaders`. Las de escritura deberían validar `user_has_any_role` (STAFF) dentro de la función; las de lectura deberían pasar a `INVOKER` si no necesitan leer `storage.objects` (los `*_uploaders` sí lo necesitan: dejarlos definer pero validando rol). Cada cambio se prueba con `scripts/rls-write-check.mjs` y comparando filas por rol.
+
+### Estado de S4 (migración 20261229000031, aplicada y registrada)
+- `toggle_defect_resolved` y `recompute_campaign_defect_numbers` validan rol STAFF dentro de la función (42501 si no; `client` denegado, technician y analyst_ss permitidos). El cuerpo original de `recompute_campaign_defect_numbers` quedó como `_recompute_campaign_defect_numbers_impl`, sin acceso para clientes.
+- `recompute_repair_campaign_status` y `get_campaign_photo_stats` ya no son ejecutables por usuarios (solo el trigger / service_role).
+- `get_campaign_upload_progress`, `get_repair_photos_by_stage` y `get_repairs_for_quote` pasaron a `SECURITY INVOKER`: ahora respetan el acceso por parque (p. ej. un técnico con 1 parque ve el progreso solo de sus campañas; antes veía el de todas).
+- Probado con ROLLBACK y comparando contra la línea base; `rls-write-check` sigue en ALL MATCH. Advisor de seguridad: 17 avisos de funciones definer ejecutables por authenticated (antes 26).
+- Residual: `get_*_photo_uploaders` siguen definer (leen `storage.objects`) y las puede ejecutar cualquier usuario autenticado; devuelven solo nombres de quien subió una foto. Prioridad baja.
+- Pendiente de comprobar a mano: pantallas de progreso de campaña y el flujo de reparaciones con un usuario técnico (la app móvil también usa `get_campaign_upload_progress`).
