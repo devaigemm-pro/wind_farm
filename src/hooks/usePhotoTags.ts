@@ -1,8 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '@/lib/supabase';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * Toggle the tagged state on an inspection_photo row using the dedicated is_tagged column.
@@ -140,10 +139,11 @@ export function useMarkPhotoViewed() {
           .eq('campaign_id', cid);
 
         const viewedCount = (viewedRows ?? []).filter(
-          (r: { metadata: Record<string, unknown> | null }) => r.metadata?.viewed === true
+          (r) => (r.metadata as Record<string, unknown> | null)?.viewed === true
         ).length;
 
-        const percent = totalCount > 0 ? Math.round((viewedCount / totalCount) * 100) : 0;
+        const total = totalCount ?? 0;
+        const percent = total > 0 ? Math.round((viewedCount / total) * 100) : 0;
 
         // Update all inspections in this campaign with the new percentage
         await db

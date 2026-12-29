@@ -11,6 +11,7 @@ import { useAnnotationTypes } from '@/hooks/useAnnotationTypes';
 import { supabase } from '@/lib/supabase';
 import type { Inspection } from '@/types';
 import { C, containerStyle, sidebarStyle, sidebarInner, fastForwardRow, switchLabel, switchInput, switchTrack, switchTrackActive, switchThumb, switchThumbActive, dividerStyle, progressBarBg, progressBarFill, buttonGroupStyle, btnGroupItem, btnGroupItemActive, categoryBtnStyle, categoryAvatar, thumbnailsContainer, thumbnailGroupTitle, thumbnailGrid, thumbnailItem, mainViewerStyle, imageBarStyle, navBtnStyle, flagBtnStyle, metaTextStyle, metaSep, editBtnStyle, actionBtnStyle, rightPanelStyle, rightPanelInner, selectStyle, hubDiagramContainer, accordionStyle, accordionHeaderStyle, turbineInfoRow, changeBladeAccordionStyle, changeBladeBtn, saveVerticalBtnStyle, modalOverlay, popoverStyle, popoverTitle, popoverQuestion, popoverBtnGroup, cancelBtnStyle, confirmBtnStyle, editPopoverStyle, editFieldLabel, editGroupBtn, editGroupBtnActive, editNumberInput, annotationPopoverStyle, annotBadgeStyle, tagBadgeStyle } from './AnnotateStep.styles';
+import type { TablesUpdate } from '@/types/supabase';
 
 export interface AnnotateStepProps {
   inspectionId: string;
@@ -847,15 +848,14 @@ export function AnnotateStep({ inspectionId, inspection, campaignId: propCampaig
                         if (photo) {
                           try {
                             // First read current metadata to preserve existing fields
-                            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                            const db = supabase as any;
+                            const db = supabase;
                             const { data: currentRow } = await db
                               .from('inspection_photo')
                               .select('metadata')
                               .eq('id', selectedThumbnail)
                               .single();
                             const currentMeta = (currentRow?.metadata as Record<string, unknown>) || {};
-                            const updates: Record<string, unknown> = {
+                            const updates: TablesUpdate<'inspection_photo'> = {
                               metadata: {
                                 ...currentMeta,
                                 blade_root_distance: editRootDistance,
@@ -937,8 +937,7 @@ export function AnnotateStep({ inspectionId, inspection, campaignId: propCampaig
             <button style={{ ...actionBtnStyle, borderColor: '#F15959', color: '#F15959' }} title={t('annotate.deletePhoto')} onClick={async () => {
               if (!selectedThumbnail) return;
               try {
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const db = supabase as any;
+                const db = supabase;
                 // Get storage path before deleting row
                 const photo = photos.find(p => p.id === selectedThumbnail);
                 // Delete annotations associated with this photo

@@ -1,8 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 // Some tables (repair, report) are not fully covered by the generated types.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 export interface DashboardKpis {
   windFarms: number;
@@ -20,7 +19,7 @@ export interface DashboardKpis {
 /** Severity at/above which a defect is considered critical. */
 export const CRITICAL_SEVERITY = 4;
 
-async function count(query: Promise<{ count: number | null; error: unknown }>): Promise<number> {
+async function count(query: PromiseLike<{ count: number | null; error: unknown }>): Promise<number> {
   const { count: n, error } = await query;
   if (error) throw error;
   return n ?? 0;

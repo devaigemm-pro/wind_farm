@@ -1,8 +1,8 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 import type { Defect, DefectType, Severity, DefectDashboardRow, DefectComment } from '@/types';
 import { BLADE_POSITION_LABELS, DEFECT_TYPE_DISPLAY_LABELS } from '@/types';
+import type { TablesUpdate } from '@/types/supabase';
 
 // ─── Fetch real photos for defects via annotation → inspection_photo ─────────
 
@@ -623,7 +623,7 @@ export const defectsService = {
 
     const { error } = await db
       .from('defect')
-      .update(updatePayload)
+      .update(updatePayload as TablesUpdate<'defect'>)
       .eq('id', id);
 
     if (error) throw new DefectServiceError(error.message, error.code);

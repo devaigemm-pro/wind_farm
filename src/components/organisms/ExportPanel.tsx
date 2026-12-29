@@ -209,8 +209,7 @@ export function ExportPanel({
       try {
         // `inspected_by` is not part of the generated `inspection` type, so this
         // query must bypass the typed client.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const db = supabase as any;
+        const db = supabase;
         const { data: inspRow } = await db.from('inspection').select('inspected_by').eq('id', inspectionId).single();
         if (inspRow?.inspected_by) inspectedByName = inspRow.inspected_by;
       } catch { /* fallback to defaults */ }
@@ -1100,8 +1099,7 @@ export function ExportPanel({
                 // Step 2: Get storage paths for all photos.
                 // `inspection_photo` is not in the generated Supabase types,
                 // so this table access must bypass the typed client.
-                // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                const { data: photos } = await (supabase as any)
+                const { data: photos } = await supabase
                   .from('inspection_photo')
                   .select('id, storage_path, metadata')
                   .in('id', thumbIds);

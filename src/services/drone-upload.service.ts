@@ -1,7 +1,7 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 import type { InspectionPhoto, DroneUploadPayload, BladeUploadProgress, CampaignStatus, BladeFace, UploadRecord } from '@/types';
+import type { Json } from '@/types/supabase';
 
 export class DroneUploadServiceError extends Error {
   constructor(message: string, public code?: string) {
@@ -47,7 +47,7 @@ export const droneUploadService = {
         storage_path: storagePath,
         filename: payload.filename,
         captured_at: payload.capturedAt || null,
-        metadata: payload.metadata || {},
+        metadata: (payload.metadata || {}) as Json,
       })
       .select()
       .single();
@@ -78,7 +78,7 @@ export const droneUploadService = {
       storage_path: p.storagePath,
       filename: p.filename,
       captured_at: p.capturedAt || null,
-      metadata: p.metadata || {},
+      metadata: (p.metadata || {}) as Json,
     }));
 
     const { data, error } = await db
@@ -104,7 +104,7 @@ export const droneUploadService = {
    */
   async getUploadProgress(campaignId: string): Promise<BladeUploadProgress[]> {
     const { data, error } = await db.rpc('get_campaign_upload_progress', {
-      p_campaign_id: campaignId,
+      campaign_id_param: campaignId,
     });
 
     if (error) {
@@ -162,7 +162,7 @@ export const droneUploadService = {
   ): Promise<InspectionPhoto[]> {
     let query = db
       .from('inspection_photo')
-      .select('*')
+      .select('id,campaign_id,inspection_id,blade_id,face,radial_position,flight_plan_order,storage_path,filename,thumbnail_path,width_px,height_px,captured_at,uploaded_at,analyzed,metadata,is_tagged,repair_stage,repair_selected,defect_id')
       .eq('campaign_id', campaignId)
       .eq('blade_id', bladeId)
       .order('radial_position', { ascending: true });
@@ -186,7 +186,7 @@ export const droneUploadService = {
   async getCampaignPhotos(campaignId: string): Promise<Record<string, Record<BladeFace, InspectionPhoto[]>>> {
     const { data, error } = await db
       .from('inspection_photo')
-      .select('*')
+      .select('id,campaign_id,inspection_id,blade_id,face,radial_position,flight_plan_order,storage_path,filename,thumbnail_path,width_px,height_px,captured_at,uploaded_at,analyzed,metadata,is_tagged,repair_stage,repair_selected,defect_id')
       .eq('campaign_id', campaignId)
       .order('flight_plan_order', { ascending: true });
 

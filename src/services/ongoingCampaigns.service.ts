@@ -1,8 +1,7 @@
 import { supabase } from '@/lib/supabase';
 
 // Generated types don't cover every campaign column (hoist_*, parent_campaign_id).
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /** Campaign kinds shown in /inspections/ongoing besides the inspection board. */
 export type OngoingCampaignKind = 'repair' | 'cleaning' | 'hoist';

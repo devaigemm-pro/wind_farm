@@ -198,8 +198,7 @@ export async function generateXLSX(defects: ResultsDefect[], windFarmName: strin
     }
   }
   // Enable sheet protection directly (no password needed)
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  (sheet as any).sheetProtection = { sheet: true, objects: true, scenarios: true };
+  (sheet as unknown as { sheetProtection: Record<string, boolean> }).sheetProtection = { sheet: true, objects: true, scenarios: true };
 
   // Generate and download
   const xlsxBuffer = await workbook.xlsx.writeBuffer();

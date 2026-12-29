@@ -7,8 +7,7 @@ import {
 } from '@/constants/cleaning-zones';
 import type { CleaningCampaignStatus } from '@/types';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * Cleaning ("Limpieza de Turbina") web-side service.

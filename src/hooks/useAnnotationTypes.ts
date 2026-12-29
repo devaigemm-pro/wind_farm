@@ -11,8 +11,7 @@ export function useAnnotationTypes() {
   return useQuery({
     queryKey: ['annotation-types'],
     queryFn: async (): Promise<AnnotationType[]> => {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const { data, error } = await (supabase as any)
+      const { data, error } = await supabase
         .from('annotation_type')
         .select('id, name, display_order')
         .eq('is_active', true)

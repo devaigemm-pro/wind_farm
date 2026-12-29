@@ -3,8 +3,7 @@ import { useParams, Link } from 'react-router-dom';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { ChevronRight, Radio, Eye, Play, Camera } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 import { droneUploadService } from '@/services/drone-upload.service';
 import { BLADE_FACE_LABELS, BLADE_FACE_SHORT, BLADE_POSITION_LABELS } from '@/types';
 import type { BladeFace, BladeUploadProgress, CampaignStatus } from '@/types';

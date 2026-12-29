@@ -66,10 +66,7 @@ export function DefectCompareViewer({
   useEffect(() => {
     if (!bladeId) return;
     (async () => {
-      // `inspection_photo` is not in the generated Supabase types, so this
-      // table access must bypass the typed client.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const db = supabase as any;
+      const db = supabase;
 
       // Find all photos for this blade (regardless of campaign)
       const { data: photos } = await db
@@ -96,10 +93,7 @@ export function DefectCompareViewer({
   useEffect(() => {
     if (!inspectionId) return;
     (async () => {
-      // `inspection_photo` (queried below) is not in the generated Supabase
-      // types, so this table access must bypass the typed client.
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const db = supabase as any;
+      const db = supabase;
       // Find defects for this inspection
       const { data: defectRows } = await db
         .from('defect')
@@ -110,9 +104,9 @@ export function DefectCompareViewer({
 
       if (!defectRows || defectRows.length === 0) return;
 
-      const annotIds = (defectRows as Record<string, unknown>[])
+      const annotIds = defectRows
         .map((d) => d.description)
-        .filter(Boolean);
+        .filter((id): id is string => !!id);
       if (annotIds.length === 0) return;
 
       const { data: annotations } = await db
@@ -123,7 +117,7 @@ export function DefectCompareViewer({
       if (!annotations || annotations.length === 0) return;
 
       // Use the first annotation (or match by type if possible)
-      const ann = annotations[0];
+      const ann = annotations[0]!;
       setLoadedAnnot({ x: Number(ann.x), y: Number(ann.y), w: Number(ann.w), h: Number(ann.h), angle: Number(ann.angle || 0) });
 
       // If we don't have an image yet, load it from the annotation's photo
@@ -137,7 +131,7 @@ export function DefectCompareViewer({
         if (photos && photos.length > 0) {
           const { data: signedData } = await supabase.storage
             .from('inspection-imports')
-            .createSignedUrl(photos[0].storage_path, 3600);
+            .createSignedUrl(photos[0]!.storage_path, 3600);
 
           if (signedData?.signedUrl) {
             setActiveImage(signedData.signedUrl);

@@ -5,8 +5,7 @@ import { getStageCatalogLabel } from '@/constants/repair-stages';
 import { fullName } from '@/utils/fullName';
 import { documentManagerSignatureService } from '@/services/document-manager-signature.service';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -588,7 +587,7 @@ async function fetchRepairData(campaignId: string): Promise<RepairPdfContext> {
   if (campaign.quote_id) {
     const { data: viewRows, error: viewErr } = await db
       .from('repair_photos_detailed')
-      .select('*')
+      .select('photo_id,storage_path,thumbnail_path,filename,capture_order,captured_at,uploaded_at,metadata,repair_stage_id,stage_code,stage_label,stage_order,stage_note,stage_status,repair_id,repair_status,repair_started_at,repair_completed_at,technician_id,technician_name,technician_email,work_order_id,quote_id,blade_side,defect_id,defect_type,defect_description,defect_severity,turbine_id,turbine_name,wind_farm_id,wind_farm_name')
       .eq('quote_id', campaign.quote_id)
       .order('stage_order')
       .order('capture_order');
@@ -1309,13 +1308,11 @@ async function renderBladeDesignPage(doc: jsPDF, startY: number) {
   const base64 = await loadImageAsBase64(`${window.location.origin}/blade_design.png`);
   if (!base64) return;
   try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const anyDoc = doc as any;
     const availW = PAGE_WIDTH - 2 * MARGIN;
     const availH = PAGE_HEIGHT - titleY - MARGIN;
     let drawW = availW;
     let drawH = availH;
-    const props = anyDoc.getImageProperties ? anyDoc.getImageProperties(base64) : null;
+    const props = doc.getImageProperties(base64);
     if (props && props.width && props.height) {
       const ratio = props.width / props.height;
       drawH = drawW / ratio;
@@ -1409,8 +1406,7 @@ function renderBlockTable(
     ],
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  return (doc as any).lastAutoTable?.finalY ?? startY + 60;
+  return (doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY ?? startY + 60;
 }
 
 /**

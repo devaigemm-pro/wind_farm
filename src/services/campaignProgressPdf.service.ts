@@ -13,8 +13,7 @@ import {
 } from '@/services/campaignProgress.service';
 import { registerReportInBackground } from '@/services/reportRegistry.service';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * "Informe de Avance" PDF of the campaign-progress dashboard. One section per
@@ -388,8 +387,7 @@ async function renderSection(
 
   // Detail per campaign: every turbine / repair.
   for (const c of campaigns) {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const lastY = ((doc as any).lastAutoTable?.finalY as number) ?? y;
+    const lastY = ((doc as unknown as { lastAutoTable?: { finalY: number } }).lastAutoTable?.finalY as number) ?? y;
     autoTable(doc, {
       startY: lastY + 8,
       head: [[{ content: c.name, colSpan: 4, styles: { halign: 'left', fillColor: [239, 245, 239], textColor: [26, 26, 26] } }], ['Unidad', `Avance (${info.items})`, '%', 'Última actividad']],

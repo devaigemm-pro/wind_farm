@@ -305,8 +305,7 @@ export function AnalyzeStep({ inspectionId, inspection, campaignId: propCampaign
         // Also mark annotation as confirmed defect (always succeeds, no RLS issue).
         // `is_defect` is not present in the generated `annotation` type, so this
         // update must bypass the typed client.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        const db = supabase as any;
+        const db = supabase;
         await db.from('annotation').update({ is_defect: true }).eq('id', selectedDefectId);
       }
       await queryClient.invalidateQueries({ queryKey: ['annotations-multi'] });

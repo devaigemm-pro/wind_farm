@@ -323,11 +323,9 @@ export function CampaignResults() {
                       }
                     }}
                     onDownloadPdf={async (turbineId) => {
+                      if (!turbineId || !campaignId) return;
                       try {
-                        // `turbine_id` is not part of the generated `inspection`
-                        // type, so this query must bypass the typed client.
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        const { data: inspections } = await (supabase as any)
+                        const { data: inspections } = await supabase
                           .from('inspection')
                           .select('id, scheduled_date')
                           .eq('campaign_id', campaignId)

@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 import type {
   WindFarmDetail,
   TurbineSubassetRow,
@@ -128,7 +127,7 @@ export const assetDetailService = {
   async getCampaigns(windFarmId: string): Promise<Campaign[]> {
     const { data, error } = await db
       .from('campaign')
-      .select('*')
+      .select('id,name,wind_farm_id,created_by,created_at,updated_at,status,type,turbine_id,quote_id,report_comment,report_recommendation,hoist_details,parent_campaign_id')
       .eq('wind_farm_id', windFarmId)
       .order('created_at', { ascending: false });
     if (error) throw new AssetDetailServiceError(error.message, error.code);
@@ -723,7 +722,7 @@ export const assetDetailService = {
   async getDocuments(windFarmId: string): Promise<AssetDocument[]> {
     const { data, error } = await db
       .from('asset_document')
-      .select('*')
+      .select('id,wind_farm_id,file_name,file_path,file_size,mime_type,uploaded_by,created_at')
       .eq('wind_farm_id', windFarmId)
       .order('created_at', { ascending: false });
     if (error) throw new AssetDetailServiceError(error.message, error.code);

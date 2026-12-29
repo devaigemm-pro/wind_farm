@@ -33,11 +33,12 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - Para partir un componente grande: `scripts/split-components.py <archivo> <config.json>` (agrupa declaraciones en archivos) y `scripts/prune-unused-imports.py <archivos>`; validar con tsc + eslint + tests. Estado compartido mutable de módulo (`let`) se pasa a un objeto `dragState` exportado.
 - Hooks de React Router (`useLocation`, `useParams`), nunca `window.location` dentro de componentes.
 - Cargar librerías pesadas (`exceljs`, `jspdf`, `tesseract.js`, `ol`) con `import()` dinámico.
+- PROHIBIDO `supabase as any` (era un parche de tipos viejos). Usar el cliente tipado. Tras cada migración que cambie el esquema: `set -a; . ./.env.production.local; set +a; pnpm types:gen` y corregir lo que rompa (así se detectó un RPC con parámetro mal nombrado). Para payloads dinámicos usar `TablesInsert<'x'>` / `TablesUpdate<'x'>`; para tablas dinámicas `keyof Database['public']['Tables']`.
 - Evitar `any`; si es inevitable, `unknown` + estrechamiento. Validar entradas con zod 4 en `src/utils/validation.ts` (el UUID de zod 4 es estricto).
 - Nada de `console.log` en código de producción (solo `console.error` en errores reales).
 
 ## Datos y consultas
-- Seleccionar columnas explícitas en queries nuevas (evitar `select('*')`).
+- Seleccionar columnas explícitas en queries nuevas (nunca `select('*')`); `scripts/explicit-select.py` convierte los existentes con las columnas reales de la BD.
 - Verificar el origen de un dato mostrado (DB vs constante del front) antes de editar.
 - Lo que se muestra al usuario se calcula desde el mismo origen que la UI (reportes = misma fuente que la pantalla).
 

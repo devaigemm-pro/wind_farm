@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 import type { WindFarm, Turbine, Blade, WindFarmDashboardRow } from '@/types';
 import { DOCUMENT_MANAGER_ROLE } from '@/constants/document-managers';
 
@@ -69,7 +68,7 @@ export const assetsService = {
   async getWindFarms(): Promise<WindFarm[]> {
     const { data, error } = await supabase
       .from('wind_farm')
-      .select('*')
+      .select('id,name,location,latitude,longitude,created_at,updated_at,powering_date,manager_name,manager_role,country,client')
       .order('name');
     if (error) throw error;
     return data as WindFarm[];
@@ -78,7 +77,7 @@ export const assetsService = {
   async getWindFarm(id: string): Promise<WindFarm> {
     const { data, error } = await supabase
       .from('wind_farm')
-      .select('*')
+      .select('id,name,location,latitude,longitude,created_at,updated_at,powering_date,manager_name,manager_role,country,client')
       .eq('id', id)
       .single();
     if (error) throw error;
@@ -102,10 +101,10 @@ export const assetsService = {
     const { data, error } = await db.rpc('create_wind_farm', {
       p_name: input.name,
       p_location: input.location,
-      p_country: input.country ?? null,
-      p_client: input.client ?? null,
-      p_latitude: input.latitude ?? null,
-      p_longitude: input.longitude ?? null,
+      p_country: input.country ?? undefined,
+      p_client: input.client ?? undefined,
+      p_latitude: input.latitude ?? undefined,
+      p_longitude: input.longitude ?? undefined,
     });
     if (error) handleMutationError(error);
 
@@ -170,7 +169,7 @@ export const assetsService = {
   async getTurbines(windFarmId: string): Promise<Turbine[]> {
     const { data, error } = await supabase
       .from('turbine')
-      .select('*')
+      .select('id,wind_farm_id,name,model,created_at,updated_at,power_kw,serial_number,tower_serial_number,anticlockwise,powering_date,latitude,longitude,manufacturer')
       .eq('wind_farm_id', windFarmId)
       .order('name');
     if (error) throw error;
@@ -232,7 +231,7 @@ export const assetsService = {
   async getBlades(turbineId: string): Promise<Blade[]> {
     const { data, error } = await supabase
       .from('blade')
-      .select('*')
+      .select('id,turbine_id,position,serial_number,length_meters,created_at,updated_at')
       .eq('turbine_id', turbineId)
       .order('position');
     if (error) throw error;

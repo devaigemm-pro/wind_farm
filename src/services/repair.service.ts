@@ -10,9 +10,9 @@ import { fullName } from '@/utils/fullName';
 import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 import type { RepairCampaignStatus } from '@/types';
 import { buildCampaignAnnotationCodeMap, isUuid, BLADE_LETTERS as ANNOTATION_BLADE_LETTERS } from './defectNumbering';
+import type { TablesUpdate } from '@/types/supabase';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 // Repair photos live in the repair_photo table ONLY (never inspection_photo).
 // The technician app writes them under the PUBLIC 'inspection-photos' bucket at
@@ -1402,7 +1402,7 @@ export const repairService = {
     if (fields.severity !== undefined) patch.severity = fields.severity;
     if (Object.keys(patch).length === 0) return;
 
-    const { error } = await db.from('defect').update(patch).eq('id', defectId);
+    const { error } = await db.from('defect').update(patch as TablesUpdate<'defect'>).eq('id', defectId);
     if (error) throw new RepairServiceError(error.message, error.code);
   },
 
@@ -1429,7 +1429,7 @@ export const repairService = {
     if (fields.progressPercent !== undefined) patch.progress_percent = fields.progressPercent;
     if (Object.keys(patch).length === 0) return;
 
-    const { error } = await db.from('repair').update(patch).eq('id', repairId);
+    const { error } = await db.from('repair').update(patch as TablesUpdate<'repair'>).eq('id', repairId);
     if (error) throw new RepairServiceError(error.message, error.code);
   },
 

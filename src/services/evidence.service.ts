@@ -83,7 +83,7 @@ export const evidenceService = {
   async listEvidence(inspectionId: string): Promise<Evidence[]> {
     const { data, error } = await supabase
       .from('evidence')
-      .select('*')
+      .select('id,inspection_id,filename,mime_type,size_bytes,storage_path,geo_lat,geo_lng,uploaded_at')
       .eq('inspection_id', inspectionId)
       .order('uploaded_at', { ascending: false });
     if (error) throw new EvidenceServiceError(error.message);
