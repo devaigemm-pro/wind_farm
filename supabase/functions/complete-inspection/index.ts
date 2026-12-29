@@ -1,7 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { withCors } from '../_shared/cors.ts'
-import { getAdminKey } from '../_shared/adminKey.ts'
+import { getAdminKey, getPublicKey } from '../_shared/adminKey.ts'
 
 serve(withCors(async (req) => {
   try {
@@ -23,7 +23,7 @@ serve(withCors(async (req) => {
     // Create user client to verify the token
     const supabaseUser = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      getPublicKey(),
       { global: { headers: { Authorization: authHeader } } }
     )
 

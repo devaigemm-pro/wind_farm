@@ -18,9 +18,11 @@ Ya existen en el proyecto una clave publishable y una secret, ambas llamadas `de
 
 ## Plan (orden obligatorio)
 
-### Paso 1. Edge functions con la clave nueva (código listo, falta desplegar)
+### Paso 1. Edge functions con la clave nueva (DESPLEGADO el 2026-12-29; falta la prueba con un usuario real)
+- Hallazgo importante: las funciones también construían un cliente con `SUPABASE_ANON_KEY` (legacy) para verificar el JWT del usuario (`auth.getUser()`). Al desactivar las legacy, todas habrían respondido 401. Ahora usan `getPublicKey()` (publishable `default`, con respaldo a la legacy).
 - `supabase/functions/_shared/adminKey.ts` lee la secret key de `SUPABASE_SECRET_KEYS` (clave `default`) y cae a la legacy si no existe. Las 6 funciones usan `getAdminKey()`.
-- Desplegar: `set -a; . ./.env.production.local; set +a; for f in admin-users approve-inspection complete-inspection dashboard-aggregate generate-consolidated-report generate-report; do supabase functions deploy $f --use-api; done`
+- Desplegado (las 7 funciones, incluida `ocr-coating-method`). Para repetirlo: `set -a; . ./.env.production.local; set +a; for f in admin-users approve-inspection complete-inspection dashboard-aggregate generate-consolidated-report generate-report; do supabase functions deploy $f --use-api; done`
+- Comprobado sin sesión: las 7 responden (CORS correcto; 401 con token inválido). NO comprobado: el camino feliz con un usuario autenticado (no usé ninguna cuenta real).
 - Verificar con un usuario real en producción: crear/editar un usuario (admin-users), generar un reporte (generate-report) y abrir el dashboard (dashboard-aggregate). Mientras la legacy siga activa, ambas claves funcionan, así que el cambio es reversible.
 
 ### Paso 2. Tu equipo y scripts
@@ -46,3 +48,6 @@ Las claves legacy son JWT firmados con ese secreto; mientras exista, algo que a�
 - [ ] Legacy desactivadas (`enabled: false`)
 - [ ] Secreto JWT legacy revocado
 - [ ] `supabase secrets list` ya no es necesario conservar `SUPABASE_SERVICE_ROLE_KEY` (la plataforma lo gestiona)
+
+## Endurecimiento de `ocr-coating-method` (2026-12-29)
+Antes solo exigía que existiera una cabecera `Authorization` (cualquier texto) y descargaba cualquier `imageUrl`: cualquiera con la clave pública podía usar el servidor para OCR gratis y pedirle que accediera a URLs internas (SSRF). Ahora valida la sesión del usuario con `auth.getUser()` y solo acepta URLs `https` del Storage de este proyecto. Ninguna pantalla del front la llama hoy (el OCR se hace en el navegador), así que no hay impacto visible.
