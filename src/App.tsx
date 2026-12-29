@@ -96,13 +96,13 @@ const AssetsAdminPage = lazy(() =>
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 10 * 60 * 1000, // 10 min — data changes infrequently
-      gcTime: 30 * 60 * 1000, // 30 min — keep in cache long after unmount
+      staleTime: 2 * 60 * 1000, // 2 min — long enough to avoid refetch storms, short enough to not show stale data
+      gcTime: 10 * 60 * 1000, // 10 min after unmount
       retry: 1,
       // Keep previous data visible during refetches to prevent layout flicker.
       placeholderData: (previousData: unknown) => previousData,
       refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
+      refetchOnReconnect: true, // recover after connectivity loss (field use)
     },
   },
 });
@@ -113,6 +113,7 @@ const queryClient = new QueryClient({
  */
 function AuthenticatedShell() {
   const { user, logout } = useAuth();
+  const location = useLocation();
 
   return (
     <Layout user={user} onLogout={logout}>
