@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 613
+- **Sesiones analizadas**: 614
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4196,3 +4196,10 @@
 - **Tarea principal**: "algo queda pendiente en el documento pendientes.md?" (consulta de estado tras liberar).
 - **Observaciones nuevas**: respuesta leída del documento real (no de memoria), separando lo que depende del usuario, lo que puede hacer el agente y lo decidido. Se ofreció hacer la prueba funcional en el navegador si se da un usuario de prueba o el entorno local, siguiendo la regla de no dejar como pendiente lo que el agente puede resolver.
 - **Patrones confirmados**: consulta corta de estado, ciclo consultar → aplicar.
+
+- **build local apunta a prod por variables heredadas** — la shell del agente exporta VITE_SUPABASE_URL/ANON_KEY de producción y Vite las prefiere sobre .env.local, así que `vite build --mode development` NO usa la base local. Usar `env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY -u VITE_FF_NEW_LAYOUT npx vite build --mode development` y verificar con grep de `127.0.0.1:54331` en dist antes de probar. Las pruebas "locales" anteriores pudieron haber escrito en prod.
+
+### Sesión 614 - 2026-12-29
+- **Tarea principal**: "haz el punto 1, deje docker abierto puedes aplicarlo a nivel local" (prueba funcional end-to-end en local).
+- **Observaciones nuevas**: el usuario habilita el entorno (Docker) para que el agente pruebe por sí mismo. Se aplicaron las 10 migraciones a la base local con respaldo, se igualaron buckets/policies de storage y se sirvieron las edge functions. Prueba completa con agent-browser como admin y como técnico nuevo: dashboard, reparaciones + PDF, polipastos, Cargas con nombre macOS, PDF de inspección (53 pág), crear usuario. Hallazgo: variables VITE de prod en la shell.
+- **Patrones confirmados**: alta autonomía, verificar en el navegador en lugar de pedir al usuario, documentar trampas del entorno.

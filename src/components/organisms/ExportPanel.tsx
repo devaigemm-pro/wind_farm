@@ -4,13 +4,10 @@ import { Loader2 } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { savePdfBlob, getPdfBlob } from '@/utils/pdfStorage';
 import type { ResultsDefect } from '@/types';
-import type { jsPDF as JsPDF } from 'jspdf';
 import { generateXLSX } from './export-panel/exportAssets';
 import { panelStyle, panelTitleStyle, fieldRowStyle, fieldLabelStyle, selectStyle, switchRowStyle, switchTrackStyle, switchThumbStyle, switchLabelStyle, accordionStyle, accordionHeaderStyle, accordionTitleStyle, accordionContentStyle, buttonGroupStyle, groupBtnStyle, groupBtnActiveStyle, categoryRowStyle, categoryLabelStyle, categoryCountStyle, checkboxStyle, typeGridStyle, typeLabelStyle, typeTextStyle, sectionDividerStyle, sectionDividerTextStyle, actionRowStyle, generatePdfBtnStyle, downloadPdfBtnStyle, downloadCsvBtnStyle, reportInfoStyle, csvNoteStyle, errorStyle } from './export-panel/exportPanelStyles';
 import { generateInspectionPdf } from './export-panel/generateInspectionPdf';
 
-/** jsPDF instance augmented by jspdf-autotable with the last-table position. */
-type JsPDFWithAutoTable = JsPDF & { lastAutoTable?: { finalY: number } };
 
 export interface ExportPanelProps {
   inspectionId: string;

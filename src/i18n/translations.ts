@@ -1,4 +1,4 @@
-import type { Locale, TranslationMap } from './translations/types';
+import type { TranslationMap } from './translations/types';
 import { inspectionTranslations } from './translations/inspection';
 import { fieldWorkTranslations } from './translations/fieldWork';
 import { uploadsTranslations } from './translations/uploads';

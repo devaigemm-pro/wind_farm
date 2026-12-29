@@ -24,3 +24,14 @@ describe('workflow modules load', () => {
     expect(typeof (await import('./HoistCertificationWorkflow')).HoistCertificationWorkflow).toBe('function');
   });
 });
+
+describe('annotate step modules load', () => {
+  it('exposes the step, its state hook and every region', async () => {
+    expect(typeof (await import('../components/organisms/AnnotateStep')).AnnotateStep).toBe('function');
+    expect(typeof (await import('../components/organisms/annotate-step/useAnnotateStep')).useAnnotateStep).toBe('function');
+    const views = (await import('../components/organisms/annotate-step/views')) as Record<string, unknown>;
+    for (const n of ['AnnotateSidebar', 'AnnotateMainViewer', 'AnnotateRightPanel', 'BladeConfirmModal']) {
+      expect(typeof views[n]).toBe('function');
+    }
+  });
+});

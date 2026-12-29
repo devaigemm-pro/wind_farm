@@ -3,7 +3,7 @@ import { PDF_COLORS, drawMapPlaceholder } from '../pdfDrawing';
 import type { InspectionPdfContext, JsPDFWithAutoTable } from './context';
 
 export async function renderTurbineInformation(pdf: InspectionPdfContext): Promise<void> {
-  const { turbineName, windFarmName, blades, bladeLength, windFarmCoords, turbineId, language, filtered, t, autoTable, doc, margin, contentW, dateStr, bladeSerials, primarySerial, sectionTitle, subTitle, newPage } = pdf;
+  const { turbineName, windFarmName, bladeLength, windFarmCoords, turbineId, language, filtered, t, autoTable, doc, margin, contentW, dateStr, bladeSerials, primarySerial, sectionTitle, subTitle, newPage } = pdf;
   // ═══════════════════════════════════════════════════════════════════════
   // PAGE 7: 4. Turbine Information
   // ═══════════════════════════════════════════════════════════════════════
