@@ -122,6 +122,23 @@ export const translations: TranslationMap = {
   'page.reports': { en: 'Reports', es: 'Reportes' },
   'page.ongoingInspections': { en: 'Ongoing Inspections', es: 'Inspecciones en Curso' },
   'page.newInspection': { en: 'Create new inspection', es: 'Crear nueva inspección' },
+  'newInspection.subtitle': {
+    en: 'Configure the campaign, pick the turbines and check the weather.',
+    es: 'Configura la campaña, elige las turbinas y revisa el clima.',
+  },
+  'newInspection.configTitle': { en: 'Configuration', es: 'Configuración' },
+  'newInspection.turbinesTitle': { en: 'Turbines', es: 'Turbinas' },
+  'newInspection.weatherTitle': { en: 'Weather', es: 'Clima' },
+  'newInspection.selectedTurbines': { en: '{n} turbines selected', es: '{n} turbinas seleccionadas' },
+  'newInspection.cancel': { en: 'Cancel', es: 'Cancelar' },
+  'newInspection.noTurbines': {
+    en: 'No turbines available for this wind farm.',
+    es: 'No hay turbinas disponibles para este parque.',
+  },
+  'newInspection.colName': { en: 'Name', es: 'Nombre' },
+  'newInspection.colModel': { en: 'Model', es: 'Modelo' },
+  'newInspection.colLastInspection': { en: 'Last inspection', es: 'Última inspección' },
+  'newInspection.colLastDefects': { en: 'Last defects', es: 'Últimos defectos' },
   'page.uploadStatus': { en: 'Upload Status', es: 'Estado de Subida' },
   'page.sharedResults': { en: 'Shared Inspection Results', es: 'Resultados de Inspección Compartidos' },
 
