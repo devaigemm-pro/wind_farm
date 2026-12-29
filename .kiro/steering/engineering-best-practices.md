@@ -44,7 +44,8 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 
 ## CI / repo
 - CI (`.github/workflows/ci.yml`) es bloqueante: lint, tsc, tests, build y `pnpm audit --prod`. No volver a poner `continue-on-error` ni `|| true`.
-- `packageManager` fijado en `package.json`; no cambiar la versión de pnpm en workflows.
+- `packageManager` fijado en `package.json` (hoy `pnpm@11.29.1`; la 11.13.0 está rota en Vercel). Antes de cambiarlo, comprobar con `vercel --prod` o `npm view pnpm versions`. No cambiar la versión de pnpm en workflows.
+- Dominios de producción (`insight.core-tec.cl`, `wind-farm-eight.vercel.app`, `wind-farm-dev-ai2.vercel.app`): cualquier dominio nuevo debe agregarse al secret `ALLOWED_ORIGINS` de Supabase, o las edge functions dejan de responder al navegador. Tras un deploy, probar OPTIONS contra una edge function con cada Origin.
 - Prod (deploy, migraciones en prod, secrets) solo con aprobación explícita del usuario, como indica `implementation-checklist.md`.
 
 ## Pendientes

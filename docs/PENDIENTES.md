@@ -9,7 +9,7 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 - Secret `ALLOWED_ORIGINS` y las 7 edge functions redesplegadas con CORS por allowlist.
 - Advisor de seguridad: 0 ERROR. Restan solo 2 WARN (ver P5 y P6).
 
-**Solo en la rama de sesión / preview local (NO en producción del front):** tipos regenerados, `select` explícitos, 0 `any`, `ErrorBoundary`, `SharePopover` sobre supabase-js, `RepairWorkflow` y `HoistCertificationWorkflow` divididos, fix de Cargas (orden de `flight_plan_order` + nombre de archivo saneado), CI bloqueante, zod 4.
+**LIBERADO a producción el 2026-12-29 (merge c50c9ed + `vercel --prod`, alias insight.core-tec.cl y wind-farm-eight.vercel.app; verificado: el chunk de Cargas servido contiene `getNextFlightPlanOrder` y el saneado de nombres, y el bundle principal contiene el ErrorBoundary):** tipos regenerados, `select` explícitos, 0 `any`, `ErrorBoundary`, `SharePopover` sobre supabase-js, `RepairWorkflow` y `HoistCertificationWorkflow` divididos, fix de Cargas (orden de `flight_plan_order` + nombre de archivo saneado), CI bloqueante, zod 4.
 
 **Aplicado en producción (P0, 2026-12-29):** `20261229000012_restrict_public_delete_policies` (registrada con `migration repair`). Verificado: anon borra 0 filas; el snapshot RLS por rol no cambió (`docs/rls-baseline.json` vs después: sin diferencias).
 
@@ -31,7 +31,7 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 ## Prioridad 2 — Verificación y paso a producción
 
 - **P2a. Probar en el navegador (no verificado):** Cargas (`/inspections/upload`): subir fotos a la misma pala/cara de CI251 (el orden continúa en 21) y con nombre de screenshot de macOS; estado de subida de una campaña (RPC `get_campaign_upload_progress` corregido a `campaign_id_param`); pantallas de reparaciones y certificación de polipastos (archivos divididos); compartir enlace (`SharePopover`).
-- **P2b. Llevar el front a producción:** requiere aprobación explícita ("mergea" / "libera"). Flujo del proyecto: rebase sobre `origin/main` → merge `--no-ff` a `main` → push → `vercel --prod --yes` → verificar el chunk `index-*.js` servido.
+- **P2b. HECHO (2026-12-29). Llevar el front a producción:** requiere aprobación explícita ("mergea" / "libera"). Flujo del proyecto: rebase sobre `origin/main` → merge `--no-ff` a `main` → push → `vercel --prod --yes` → verificar el chunk `index-*.js` servido.
 - **P2c. Migraciones 20261229000001/2 duplicadas:** hay dos migraciones de otra sesión (`report_types_all`, `reports_storage_update_delete`) con versiones que chocan con el historial. Revisar si ya se aplicaron en prod (`supabase migration list --linked`) y registrarlas con `migration repair`.
 
 ## Prioridad 3 — Calidad y mantenibilidad
@@ -65,3 +65,8 @@ Todos los scripts de Supabase requieren `set -a; . ./.env.production.local; set 
 1. P2a (probar en navegador) y P2b (producción) si todo está bien.
 2. P1 con el método seguro, decidiendo primero la matriz rol-acción con el usuario.
 3. P3a (tests de render) antes de tocar P3c.
+
+## Notas del deploy (2026-12-29)
+- Primer `vercel --prod` falló: `packageManager: pnpm@11.13.0` es una versión rota para Vercel ("broken release"). Se fijó `pnpm@11.29.1`. No hubo caída: el deploy fallido no reemplaza producción.
+- Dominios de producción: `insight.core-tec.cl`, `wind-farm-eight.vercel.app`, `wind-farm-dev-ai2.vercel.app`. El secret `ALLOWED_ORIGINS` de las edge functions debe incluirlos (CORS). Al crear un dominio nuevo hay que agregarlo con `supabase secrets set ALLOWED_ORIGINS=...` (lista completa, separada por comas, admite `*`).
+- Pendiente de verificar a mano: la app móvil con un técnico (tras la migración de policies), y Cargas / reportes en `insight.core-tec.cl` (este entorno no resuelve ese dominio).
