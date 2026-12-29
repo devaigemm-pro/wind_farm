@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 608
+- **Sesiones analizadas**: 609
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4169,3 +4169,8 @@
 - **Tarea principal**: "que mas queda pendiente de los pendientes.md?" (consulta de estado).
 - **Observaciones nuevas**: al leer el documento de traspaso estaba desordenado y contradictorio tras muchas actualizaciones incrementales; se reescribió consolidado (resuelto / requiere al usuario / puedo hacer yo / decidido). Regla: un documento de pendientes debe reescribirse cuando acumula parches, no seguir apilando secciones.
 - **Patrones confirmados**: consulta corta de estado → respuesta con lista priorizada y separando lo que depende del usuario.
+
+### Sesión 609 - 2026-12-29
+- **Tarea principal**: "sigamos con tu recomendacion" (verificar y corregir get_user_role() en policies).
+- **Observaciones nuevas**: "mi recomendación" = ejecutar el siguiente paso del orden que propuse sin pedir confirmación adicional, incluida la migración probada. Bug latente demostrado con roles múltiples simulados; no cambia el acceso de usuarios reales hoy. Para las 15 advertencias de policies solapadas se decidió no eliminar capas que podrían recortar accesos.
+- **Patrones confirmados**: delega el orden de trabajo al agente, aprueba por referencia a mi recomendación, prod con verificación antes/después.
