@@ -63,6 +63,26 @@ export const droneUploadService = {
   },
 
   /**
+   * Next free flight_plan_order for a blade face. inspection_photo has a
+   * UNIQUE (campaign_id, blade_id, face, flight_plan_order), so a manual upload
+   * must continue after the photos already stored, not restart at 0.
+   */
+  async getNextFlightPlanOrder(campaignId: string, bladeId: string, face: BladeFace): Promise<number> {
+    const { data, error } = await db
+      .from('inspection_photo')
+      .select('flight_plan_order')
+      .eq('campaign_id', campaignId)
+      .eq('blade_id', bladeId)
+      .eq('face', face)
+      .order('flight_plan_order', { ascending: false })
+      .limit(1);
+    if (error) {
+      throw new DroneUploadServiceError(`Failed to read photo order: ${error.message}`, error.code);
+    }
+    return (data?.[0]?.flight_plan_order ?? -1) + 1;
+  },
+
+  /**
    * Batch upload: register multiple photos already uploaded to storage.
    * Used when the drone agent uploads files directly and then registers metadata.
    */
