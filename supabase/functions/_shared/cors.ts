@@ -20,11 +20,23 @@ const allowedOrigins = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
   .map((o) => o.trim())
   .filter(Boolean)
 
+// Patterns may contain `*` as a wildcard for one or more characters,
+// e.g. https://*-dev-ai2.vercel.app or http://localhost:*
+function originMatches(pattern: string, origin: string): boolean {
+  if (!pattern.includes('*')) return pattern === origin
+  const re = new RegExp(
+    '^' + pattern.split('*').map((p) => p.replace(/[.+?^${}()|[\]\\]/g, '\\$&')).join('.+') + '$',
+  )
+  return re.test(origin)
+}
+
 export function buildCorsHeaders(req?: Request): Record<string, string> {
   let origin = '*'
   if (allowedOrigins.length > 0) {
     const reqOrigin = req?.headers.get('Origin') ?? ''
-    origin = allowedOrigins.includes(reqOrigin) ? reqOrigin : allowedOrigins[0]!
+    origin = allowedOrigins.some((pattern) => originMatches(pattern, reqOrigin))
+      ? reqOrigin
+      : allowedOrigins[0]!
   }
   return {
     'Access-Control-Allow-Origin': origin,
