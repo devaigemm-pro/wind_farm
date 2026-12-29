@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 617
+- **Sesiones analizadas**: 618
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4218,3 +4218,8 @@
 - **Tarea principal**: "algo que quede pendiente de pendientes.md" (consulta de estado tras liberar AnnotateStep).
 - **Observaciones nuevas**: al leer el documento se corrigió una línea desactualizada ("en su mayoría") antes de responder; mantener el documento de traspaso al día en cada consulta.
 - **Patrones confirmados**: consulta corta de estado → lista separando lo del usuario y lo del agente, con recomendación.
+
+### Sesión 618 - 2026-12-29
+- **Tarea principal**: "haz todo lo que puedas hacer tu" (pendientes que dependen del agente).
+- **Observaciones nuevas**: construir pruebas e2e reales (Playwright + Chrome contra Docker) destapó bugs reales que la revisión de código no veía: pantalla en blanco tras login (doble navegación) y URLs con cientos de IDs. Repetir las corridas (3-6 veces) para detectar intermitencias antes de dar algo por estable. Distinguir síntomas locales de producción (prod aceptaba la URL larga): decirlo con precisión.
+- **Patrones confirmados**: alta autonomía, verificación rigurosa, deploy solo con aprobación.
