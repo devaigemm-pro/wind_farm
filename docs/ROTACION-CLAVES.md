@@ -42,10 +42,10 @@ Solo cuando 1 y 2 estén verificados. Es la acción que invalida la clave filtra
 Las claves legacy son JWT firmados con ese secreto; mientras exista, algo que aún confíe en él podría aceptar la clave filtrada. Seguir "JWT signing keys > Getting started" de la documentación de Supabase para pasar a claves de firma y revocar el secreto legacy. Esto puede cerrar las sesiones activas de los usuarios (tendrán que volver a iniciar sesión); hacerlo fuera de horario.
 
 ## Checklist de cierre
-- [ ] Paso 1 desplegado y verificado con un usuario real
-- [ ] `.env.production.local` y otros equipos con la secret key
+- [x] Paso 1 desplegado (falta solo la prueba con un usuario real autenticado)
+- [x] `.env.production.local` con la secret key (verificado 2026-12-29: `sb_secret_`, REST devuelve las 17 filas de `profiles`, 401 desde un User-Agent de navegador, ignorado por git). Pendiente: otros equipos/CI/n8n si usan la service role
 - [ ] App iOS revisada
-- [ ] Legacy desactivadas (`enabled: false`)
+- [x] Legacy desactivadas (`enabled: false`)
 - [ ] Secreto JWT legacy revocado
 - [ ] `supabase secrets list` ya no es necesario conservar `SUPABASE_SERVICE_ROLE_KEY` (la plataforma lo gestiona)
 

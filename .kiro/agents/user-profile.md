@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 603
+- **Sesiones analizadas**: 606
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4144,3 +4144,18 @@
 - **Tarea principal**: "despliega las funciones" (edge functions con clave secret/publishable nuevas).
 - **Observaciones nuevas**: al desplegar y probar sin sesión salió un hallazgo: ocr-coating-method aceptaba cualquier Authorization y descargaba cualquier URL (SSRF); y las funciones usaban SUPABASE_ANON_KEY legacy para getUser, lo que habría roto todo al desactivar las legacy. Corregido y redeployado. Probar siempre los 401/CORS tras un deploy y buscar dependencias ocultas de la clave a retirar.
 - **Patrones confirmados**: aprobación de una frase para acciones en prod, comunicación mínima.
+
+### Sesión 604 - 2026-12-29
+- **Tarea principal**: "he desactivado la clave legacy" (cierre de S1).
+- **Observaciones nuevas**: el usuario ejecuta él mismo las acciones irreversibles que se le documentan y avisa con una frase; el agente debe verificar de inmediato el efecto real (clave filtrada rechazada en REST y Storage, publishable intacta, funciones vivas) en vez de asumirlo.
+- **Patrones confirmados**: acciones irreversibles las hace el usuario; comunicación mínima; verificación posterior obligatoria.
+
+### Sesión 605 - 2026-12-29
+- **Tarea principal**: "he reemplazado .env.production.local" (cambio manual de la service role por sb_secret).
+- **Observaciones nuevas**: el aviso del usuario no coincidía con el estado real del archivo (mtime antiguo, clave aún JWT legacy). Regla: verificar siempre lo que el usuario dice haber hecho (tipo de clave, mtime, prueba REST) sin mostrar secretos, y avisar con precisión si no se aplicó.
+- **Patrones confirmados**: el usuario ejecuta acciones manuales y avisa con una frase; el agente verifica el efecto real.
+
+### Sesión 606 - 2026-12-29
+- **Tarea principal**: "reemplazada" / "revisar nuevamente" (verificar el cambio manual de SUPABASE_SERVICE_ROLE_KEY en .env.production.local).
+- **Observaciones nuevas**: dos mensajes del usuario se cruzaron con una respuesta interrumpida; la verificación mostró primero que el archivo no había cambiado y luego que se pegó la clave publishable en vez de la secret (idéntica a VITE_SUPABASE_ANON_KEY, REST devolvía 0 filas por RLS). Verificar por comportamiento (filas devueltas) y no solo por el prefijo; dar el comando read -rs para que la clave no pase por el chat.
+- **Patrones confirmados**: el usuario hace los cambios manuales y avisa con una palabra; el agente debe comprobar el efecto real.
