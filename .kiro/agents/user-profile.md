@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 596
+- **Sesiones analizadas**: 597
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4109,3 +4109,8 @@
 - **Tarea principal**: "aplicala" (migración 000020 de policies por rol en prod).
 - **Observaciones nuevas**: aprobación de una palabra tras tener migración probada con ROLLBACK; aplicada, registrada y verificada con rls-write-check, snapshot de lecturas y advisors.
 - **Patrones confirmados**: prod solo con aprobación explícita, comunicación mínima, alta autonomía.
+
+### Sesión 597 - 2026-12-29
+- **Tarea principal**: "pasa a prod lo pendiente por liberar" (deploy del front tras la auditoría).
+- **Observaciones nuevas**: frase de aprobación = liberar. Flujo: gates → commit → rebase origin/main → merge --no-ff → push → vercel --prod. Dos hallazgos en el deploy: (1) packageManager pnpm@11.13.0 es release rota en Vercel (fijar 11.29.1); (2) el dominio real de prod es insight.core-tec.cl y mi allowlist de CORS no lo incluía: corregido en caliente. Lección: antes de restringir CORS/allowlists listar TODOS los alias reales (vercel alias ls).
+- **Patrones confirmados**: prod solo con aprobación explícita, verificar el chunk servido, comunicación mínima.

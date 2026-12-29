@@ -28,6 +28,17 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 - Método seguro: (1) `node scripts/rls-snapshot.mjs` antes; (2) migración que cambie `true` por la condición de rol; (3) probarla en transacción con ROLLBACK simulando cada rol; (4) snapshot después y `diff`; (5) probar los flujos en la app.
 - Consecuencia: al restringir, las 50 advertencias de "múltiples policies permisivas" (P4) desaparecen casi solas, porque las policies redundantes se eliminan.
 
+## Prioridad 0b — Secretos (NUEVO, requiere acción tuya)
+
+### S1. Clave `service_role` de producción commiteada en el repo — ROTAR
+- `scripts/generate-thumbnails.mjs` tenía hardcodeada la clave `service_role` del proyecto `esphlzrzwmzeozjmyvqm` (JWT con vencimiento 2099). Esa clave salta toda la RLS. Está en el historial de git (commit `f96f669`) y en `origin/main` de GitHub (`devaigemm-pro/wind_farm`; no pude comprobar si el repo es privado). Reescribir el historial no basta si ya fue visible: hay que ROTAR la clave.
+- Hecho: el script ahora lee `SUPABASE_SERVICE_ROLE_KEY` del entorno; CI tiene un escaneo de secretos que falla si aparece un JWT o `sb_secret_` en archivos versionados.
+- Pendiente (tuyo): en el dashboard de Supabase (Settings → API / JWT Keys) rotar la clave. OJO con el impacto: rotar el JWT secret legacy invalida también la clave `anon` que usan el front (variables de Vercel `VITE_SUPABASE_ANON_KEY`) y la app móvil; hay que actualizar ambas y redeplegar. La alternativa es migrar a las nuevas claves `sb_publishable_` / `sb_secret_` y desactivar las legacy. Después actualizar `.env.production.local` y los secrets de las edge functions si las usan.
+
+### S2. Credenciales de desarrollo en el código
+- `src/pages/SharedResults.tsx` iniciaba sesión sola con `admin@windfarm.dev` / `Password123!` (ya eliminado del front). Esa cuenta NO existe en producción, así que el login fallaba en silencio. Consecuencia: el enlace compartido (`/shared/...`) no funciona para visitantes sin sesión, porque la RLS de `report` solo permite leer a usuarios autenticados. Diseñarlo bien: edge function o RPC que valide el token y devuelva solo los datos compartidos.
+- 19 scripts de `scripts/*.mjs` todavía tienen `admin@windfarm.dev` / `Password123!` (cuenta de desarrollo local, inexistente en producción). Moverlos a variables de entorno o borrar los que ya no se usan.
+
 ## Prioridad 2 — Verificación y paso a producción
 
 - **P2a. Probar en el navegador (no verificado):** Cargas (`/inspections/upload`): subir fotos a la misma pala/cara de CI251 (el orden continúa en 21) y con nombre de screenshot de macOS; estado de subida de una campaña (RPC `get_campaign_upload_progress` corregido a `campaign_id_param`); pantallas de reparaciones y certificación de polipastos (archivos divididos); compartir enlace (`SharePopover`).

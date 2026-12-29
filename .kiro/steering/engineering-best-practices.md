@@ -20,6 +20,7 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - Nunca hardcodear ids de usuario, tokens ni fallbacks "de prueba". Si no hay sesión, fallar con error.
 - No leer tokens de `localStorage` a mano: usar el cliente `supabase` de `@/lib/supabase`.
 - Edge functions: CORS por allowlist (`ALLOWED_ORIGINS`, secret de Supabase), nunca `*` en prod; validar el JWT dentro de la función.
+- NUNCA pegar claves en scripts ni código (ni `service_role`, ni contraseñas de prueba): `process.env.*`. CI escanea JWT/`sb_secret_` en archivos versionados y falla. Si una clave llegó a git, rotarla (reescribir historial no basta).
 - Secretos solo en `.env*.local` / secrets; nada de backups, PDFs o `.bak` versionados (ver `.gitignore`).
 - Tras cambiar DB en prod: ejecutar `supabase db advisors --linked --type security` y `--type performance` (con `set -a; . ./.env.production.local; set +a`) y dejar 0 ERROR. Probar la migración antes (PGlite en /tmp) y simular roles reales con `set_config('request.jwt.claims', ...)`.
 - Versión de migración ÚNICA: antes de crear una, `ls supabase/migrations | tail` (hay sesiones paralelas que reutilizan timestamps). Si se aplica con `supabase db query`, registrarla con `supabase migration repair --status applied <versión> --linked`.

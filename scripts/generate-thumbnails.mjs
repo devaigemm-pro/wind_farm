@@ -17,8 +17,14 @@ import sharp from 'sharp';
 
 // ─── Config ─────────────────────────────────────────────────────────────────
 
-const SUPABASE_URL = 'https://esphlzrzwmzeozjmyvqm.supabase.co';
-const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImVzcGhsenJ6d216ZW96am15dnFtIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4Mzk5NjE0NywiZXhwIjoyMDk5NTcyMTQ3fQ._mM8ruMhm6R0jK2JknIu3wxxywz2gRFGHn0ohKcO8jE';
+// Secrets come from the environment, never from source (service_role bypasses RLS).
+//   set -a; . ./.env.production.local; set +a   (needs VITE_SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY)
+const SUPABASE_URL = process.env.VITE_SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
+if (!SUPABASE_URL || !SUPABASE_KEY) {
+  console.error('Missing VITE_SUPABASE_URL / SUPABASE_SERVICE_ROLE_KEY in the environment');
+  process.exit(1);
+}
 
 const BUCKET = 'asset-documents';
 const BASE_PATH = 'inspection-imports';
