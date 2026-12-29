@@ -46,3 +46,6 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - CI (`.github/workflows/ci.yml`) es bloqueante: lint, tsc, tests, build y `pnpm audit --prod`. No volver a poner `continue-on-error` ni `|| true`.
 - `packageManager` fijado en `package.json`; no cambiar la versión de pnpm en workflows.
 - Prod (deploy, migraciones en prod, secrets) solo con aprobación explícita del usuario, como indica `implementation-checklist.md`.
+
+## Pendientes
+- El backlog vivo de la auditoría está en `docs/PENDIENTES.md`. Al cerrar o descubrir un pendiente, actualizarlo ahí.
