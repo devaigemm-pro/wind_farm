@@ -25,3 +25,19 @@ describe('repairReportPdf.service public API after the split', () => {
     }
   });
 });
+
+describe('hoistCertification.service public API after the split', () => {
+  it('exposes every method and the helpers other modules import', async () => {
+    const mod = await import('../hoistCertification.service');
+    expect(Object.keys(mod.hoistCertificationService).sort()).toEqual([
+      'addTurbinesToGroup', 'getHoistCampaign', 'getHoistGroup', 'getHoistSummary', 'getHoistTree', 'getLabelPhoto',
+      'getParentId', 'movePhotoBetweenItems', 'setHoistDetails', 'setItemPassed', 'setItemValue', 'setPhotoSelected',
+      'setReportOrder', 'setReportText', 'updateHoistStatus', 'uploadHoistPhoto',
+    ]);
+    expect(new mod.HoistCertificationServiceError('x', '42501').code).toBe('42501');
+    for (const n of ['hoistCondition', 'hoistCompleteness', 'hoistTreeCompleteness']) {
+      expect(typeof (mod as Record<string, unknown>)[n]).toBe('function');
+    }
+    expect(Array.isArray(mod.HOIST_BRAKE_ALTERNATIVES)).toBe(true);
+  });
+});
