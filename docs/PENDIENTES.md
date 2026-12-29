@@ -86,3 +86,12 @@ Todos los scripts de Supabase requieren `set -a; . ./.env.production.local; set 
 - S2 resuelto: los scripts de `scripts/` ya no tienen contraseñas; usan `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` del entorno (solo para una base local de desarrollo).
 - P2c resuelto: las migraciones `20261229000001_report_types_all` y `20261229000002_reports_storage_update_delete` ya estaban aplicadas en producción (constraint y policies de storage verificadas); se registraron con `migration repair`.
 - Sigue pendiente S1 (rotar la clave `service_role`, acción del usuario).
+
+## S3. Las RPC de dashboard saltan el control de acceso por parque (NUEVO)
+- Hallazgo: `get_wind_farms_dashboard`, `get_wind_farm_detail`, `get_wind_farm_subassets` y `get_defects_dashboard` son `SECURITY DEFINER` sin ninguna comprobación. Un usuario asignado a un solo parque recibe los datos de todos. Medido en producción con usuarios reales (filas por RLS vs por RPC): analyst_sr 1 parque vs 7 y 1 defecto vs 149; inspector 3 vs 7; supervisor 1 vs 7 y 101 vs 149. Admin ve 7 en ambos.
+- Fix listo y probado con ROLLBACK, NO aplicado: `supabase/migrations/20261229000030_dashboard_rpcs_security_invoker.sql` (las 4 funciones pasan a `SECURITY INVOKER`). Tras el cambio, RPC == RLS en los 4 roles probados; admin no cambia.
+- Efecto visible a decidir: los dashboards de inspector, supervisor y analista pasarán a mostrar solo los parques que tienen asignados (hoy ven los 7). Es el comportamiento que la RLS ya impone en el resto de pantallas; hay que confirmar que es lo deseado antes de aplicar.
+- Para aplicar: `supabase db query --linked -f <migración>`, `supabase migration repair --status applied 20261229000030 --linked`, repetir la comparación, y revisar el dashboard con un usuario no admin.
+
+## S4. RPC `SECURITY DEFINER` sin chequeo de rol (NUEVO)
+Ejecutables por cualquier usuario autenticado (incluido `client`) sin validar rol: `toggle_defect_resolved`, `recompute_campaign_defect_numbers`, `recompute_repair_campaign_status` (escriben), y de lectura `get_campaign_photo_stats`, `get_campaign_upload_progress`, `get_repair_photos_by_stage`, `get_repairs_for_quote`, `get_cleaning/hoist/repair_photo_uploaders`. Las de escritura deberían validar `user_has_any_role` (STAFF) dentro de la función; las de lectura deberían pasar a `INVOKER` si no necesitan leer `storage.objects` (los `*_uploaders` sí lo necesitan: dejarlos definer pero validando rol). Cada cambio se prueba con `scripts/rls-write-check.mjs` y comparando filas por rol.
