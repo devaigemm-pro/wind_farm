@@ -39,6 +39,9 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - Evitar `any`; si es inevitable, `unknown` + estrechamiento. Validar entradas con zod 4 en `src/utils/validation.ts` (el UUID de zod 4 es estricto).
 - Nada de `console.log` en código de producción (solo `console.error` en errores reales).
 
+## Entorno local
+- Antes de un build local, quitar las `VITE_*` heredadas de la shell (apuntan a prod): ver `docs/ENVIRONMENTS.md`. Verificar en `dist/` a qué Supabase apunta antes de probar.
+
 ## Datos y consultas
 - Seleccionar columnas explícitas en queries nuevas (nunca `select('*')`); `scripts/explicit-select.py` convierte los existentes con las columnas reales de la BD.
 - Verificar el origen de un dato mostrado (DB vs constante del front) antes de editar.

@@ -9,6 +9,8 @@ for f in d:
     def fix(m):
         stmt=m.group(0)
         for n in names:
+            # aliased specifier `X as n`: drop the whole specifier
+            stmt=re.sub(r'(?:type\s+)?\w+\s+as\s+'+n+r'\b\s*,?\s*','',stmt)
             stmt=re.sub(r'(?<![\w$])(?:type\s+)?'+n+r'\s*,\s*',' ',stmt,count=1) if re.search(r'(?<![\w$])'+n+r'\s*,',stmt) else re.sub(r',?\s*(?:type\s+)?(?<![\w$])'+n+r'(?![\w$])','',stmt,count=1)
         return stmt
     s2=re.sub(r"^import[^;]*?from\s+'[^']+';",fix,s,flags=re.M|re.S)

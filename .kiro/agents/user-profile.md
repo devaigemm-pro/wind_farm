@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 611
+- **Sesiones analizadas**: 615
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4186,3 +4186,25 @@
 - **Tarea principal**: "no puedes partir los archivos tu?" + "continuar" (partir los archivos grandes).
 - **Observaciones nuevas**: la pregunta retadora indica que mi justificación ("requiere tests de render") le pareció una excusa: esperaba que lo hiciera yo. Respuesta correcta: construir la red de seguridad que faltaba (test dorado byte a byte del PDF, tests de API pública, verificación de contenido idéntico en traducciones) y partir. Solo dejar pendiente lo que de verdad no se puede verificar sin navegador (AnnotateStep), diciendo por qué. Hubo una interrupción a mitad de comando: retomar verificando el estado real antes de seguir.
 - **Patrones confirmados**: alta autonomía, no aceptar limitaciones sin intentar resolverlas, verificación rigurosa.
+
+### Sesión 612 - 2026-12-29
+- **Tarea principal**: "pasasr a prod" (liberar la rama: seguridad, particiones, tests).
+- **Observaciones nuevas**: los hashes de chunk entre el build local y el de Vercel difieren (builds distintos), así que la verificación de prod debe hacerse por CONTENIDO del bundle servido (cadenas nuevas presentes / credenciales ausentes), no por comparar hashes. Evitar rm -f con glob en /tmp (zsh pide confirmación y cuelga el comando): usar mktemp -d.
+- **Patrones confirmados**: "pasar a prod" = aprobación explícita; flujo gates → rebase → merge --no-ff → push → vercel --prod → verificar.
+
+### Sesión 613 - 2026-12-29
+- **Tarea principal**: "algo queda pendiente en el documento pendientes.md?" (consulta de estado tras liberar).
+- **Observaciones nuevas**: respuesta leída del documento real (no de memoria), separando lo que depende del usuario, lo que puede hacer el agente y lo decidido. Se ofreció hacer la prueba funcional en el navegador si se da un usuario de prueba o el entorno local, siguiendo la regla de no dejar como pendiente lo que el agente puede resolver.
+- **Patrones confirmados**: consulta corta de estado, ciclo consultar → aplicar.
+
+- **build local apunta a prod por variables heredadas** — la shell del agente exporta VITE_SUPABASE_URL/ANON_KEY de producción y Vite las prefiere sobre .env.local, así que `vite build --mode development` NO usa la base local. Usar `env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY -u VITE_FF_NEW_LAYOUT npx vite build --mode development` y verificar con grep de `127.0.0.1:54331` en dist antes de probar. Las pruebas "locales" anteriores pudieron haber escrito en prod.
+
+### Sesión 614 - 2026-12-29
+- **Tarea principal**: "haz el punto 1, deje docker abierto puedes aplicarlo a nivel local" (prueba funcional end-to-end en local).
+- **Observaciones nuevas**: el usuario habilita el entorno (Docker) para que el agente pruebe por sí mismo. Se aplicaron las 10 migraciones a la base local con respaldo, se igualaron buckets/policies de storage y se sirvieron las edge functions. Prueba completa con agent-browser como admin y como técnico nuevo: dashboard, reparaciones + PDF, polipastos, Cargas con nombre macOS, PDF de inspección (53 pág), crear usuario. Hallazgo: variables VITE de prod en la shell.
+- **Patrones confirmados**: alta autonomía, verificar en el navegador en lugar de pedir al usuario, documentar trampas del entorno.
+
+### Sesión 615 - 2026-12-29
+- **Tarea principal**: "hazlo" (partir AnnotateStep con verificación en navegador sobre la base local).
+- **Observaciones nuevas**: técnica que funcionó para partir un componente con estado entrelazado sin romper su ciclo de vida: mover TODO el estado/efectos a un único hook (mismo dueño, mismo orden de hooks) y repartir solo el JSX en regiones sin estado que reciben el view-model. Verificación: capturar outerHTML en 11 estados antes/después (normalizando el rect medido y el orden de declaraciones style) + diff de píxeles + una escritura real (anotación con mismas coordenadas). Ojo: pnpm run build deja dist apuntando a prod por las VITE_* heredadas.
+- **Patrones confirmados**: aprobación de una palabra, alta autonomía, verificación rigurosa antes de reportar.

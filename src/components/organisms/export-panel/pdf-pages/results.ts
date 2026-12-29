@@ -2,7 +2,7 @@ import { PDF_COLORS, catColor, drawBladeDiagram } from '../pdfDrawing';
 import type { InspectionPdfContext, JsPDFWithAutoTable } from './context';
 
 export async function renderResultsByBlade(pdf: InspectionPdfContext): Promise<void> {
-  const { inspectionId, defects, bladeLength, windFarmId, turbineId, language, filtered, t, autoTable, bladePng, appBaseUrl, doc, pageH, margin, bladeSerials, sectionTitle, subTitle, newPage, bladeLetters } = pdf;
+  const { inspectionId, bladeLength, windFarmId, turbineId, language, filtered, t, autoTable, bladePng, appBaseUrl, doc, pageH, margin, bladeSerials, sectionTitle, subTitle, newPage, bladeLetters } = pdf;
   // ═══════════════════════════════════════════════════════════════════════
   // PAGES 8+: 5. Results by Blade
   // ═══════════════════════════════════════════════════════════════════════

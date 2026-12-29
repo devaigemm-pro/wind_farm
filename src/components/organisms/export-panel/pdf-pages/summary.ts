@@ -2,7 +2,7 @@ import { PDF_COLORS, catColor, drawBladeDiagram, drawDonutChart } from '../pdfDr
 import type { InspectionPdfContext, JsPDFWithAutoTable } from './context';
 
 export async function renderExecutiveSummary(pdf: InspectionPdfContext): Promise<void> {
-  const { bladeLetters, blades, bladeLength, filtered, t, autoTable, bladePng, doc, margin, contentW, sectionTitle, subTitle, newPage } = pdf;
+  const { bladeLetters, bladeLength, filtered, t, autoTable, bladePng, doc, margin, contentW, sectionTitle, subTitle, newPage } = pdf;
   // ═══════════════════════════════════════════════════════════════════════
   // PAGE 3: 1. Executive Summary - 1.1 Defect Summary
   // ═══════════════════════════════════════════════════════════════════════

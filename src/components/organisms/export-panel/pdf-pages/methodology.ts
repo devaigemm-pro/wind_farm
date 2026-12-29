@@ -4,7 +4,7 @@ import { PDF_COLORS } from '../pdfDrawing';
 import type { InspectionPdfContext, JsPDFWithAutoTable } from './context';
 
 export async function renderMethodology(pdf: InspectionPdfContext): Promise<void> {
-  const { defects, language, t, autoTable, doc, pageH, margin, contentW, sectionTitle, subTitle, newPage } = pdf;
+  const { language, t, autoTable, doc, pageH, margin, contentW, sectionTitle, subTitle, newPage } = pdf;
   // ═══════════════════════════════════════════════════════════════════════
   // PAGE 5: 2. Methodology
   // ═══════════════════════════════════════════════════════════════════════

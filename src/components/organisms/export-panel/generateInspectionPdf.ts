@@ -1,12 +1,9 @@
 import { supabase } from '@/lib/supabase';
 import { savePdfBlob } from '@/utils/pdfStorage';
-import type { jsPDF as JsPDF } from 'jspdf';
 import { PDF_COLORS } from './pdfDrawing';
 import { texts } from './exportTexts';
 import { svgToBase64Png } from './exportAssets';
 
-/** jsPDF instance augmented by jspdf-autotable with the last-table position. */
-type JsPDFWithAutoTable = JsPDF & { lastAutoTable?: { finalY: number } };
 
 import type { ExportPanelProps } from '../ExportPanel';
 import { type InspectionPdfContext, renderCover, renderToc, renderExecutiveSummary, renderDefectAnalysis, renderMethodology, renderInspectionDetails, renderTurbineInformation, renderResultsByBlade, renderDefectDetails } from './pdfPages';
