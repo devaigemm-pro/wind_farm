@@ -84,6 +84,7 @@ export function HoistCampaignGroup() {
         campaignIds: ids,
         campaignName: group.name,
         variant,
+        groupId: group.id,
       });
     } catch (err) {
       toast.error((err as Error)?.message || t('hoist.pdfError'));

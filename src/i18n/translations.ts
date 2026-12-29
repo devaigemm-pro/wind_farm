@@ -5,6 +5,24 @@ type TranslationMap = Record<string, Record<Locale, string>>;
 export const translations: TranslationMap = {
   // ─── Sidebar ────────────────────────────────────────────────────────────────
   'sidebar.overview': { en: 'Overview', es: 'Resumen' },
+  // ─── Reports registry (all report types) ────────────────────────────────────
+  'reports.kind.inspection': { en: 'Inspection', es: 'Inspección' },
+  'reports.kind.consolidated': { en: 'Consolidated', es: 'Consolidado' },
+  'reports.kind.repair': { en: 'Repair', es: 'Reparación' },
+  'reports.kind.cleaning': { en: 'Cleaning', es: 'Limpieza' },
+  'reports.kind.hoist_certification': { en: 'Hoist certification', es: 'Certificación polipasto' },
+  'reports.kind.hoist_not_certified': { en: 'Hoist – not certified (Annex II)', es: 'Polipasto no certificado (Anexo II)' },
+  'reports.kind.campaign_progress': { en: 'Campaign progress', es: 'Avance de campañas' },
+  'reports.kind.repair_history': { en: 'Blade history', es: 'Histórico de palas' },
+  'reports.kind.repair_category_xlsx': { en: 'Repair categories (Excel)', es: 'Categorías de reparación (Excel)' },
+  'reports.registry.colDate': { en: 'Date', es: 'Fecha' },
+  'reports.registry.filterType': { en: 'Report type', es: 'Tipo de reporte' },
+  'reports.registry.allTypes': { en: 'All types', es: 'Todos los tipos' },
+  'reports.registry.fileNotFound': { en: 'The report file was not found.', es: 'No se encontró el archivo del reporte.' },
+  'reports.registry.downloadError': { en: 'Could not download the report.', es: 'Error al descargar el reporte.' },
+  'reports.registry.deleteConfirm': { en: 'Remove this report from the registry? The file is deleted; the campaign data is kept.', es: '¿Eliminar este reporte del registro? Se borra el archivo; los datos de la campaña se mantienen.' },
+  'reports.registry.deleteError': { en: 'Could not remove the report.', es: 'No se pudo eliminar el reporte.' },
+  'reports.registry.remove': { en: 'Remove from reports', es: 'Eliminar de reportes' },
   // ─── Wind farm campaigns tab ────────────────────────────────────────────────
   'windFarmDetail.tabCampaigns': { en: 'Campaigns', es: 'Campañas' },
   'campaignCards.title': { en: 'Campaign types', es: 'Tipos de campaña' },

@@ -3,6 +3,7 @@ import autoTable from 'jspdf-autotable';
 import { supabase } from '@/lib/supabase';
 import { fullName } from '@/utils/fullName';
 import { createImageSession, type ImageSession } from './pdfImageSession';
+import { registerReportInBackground } from './reportRegistry.service';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -1048,8 +1049,13 @@ async function generateAndDownloadReportInner(data: ReportPdfData): Promise<void
   }
 
   // Download
-  const filename = `Informe_${windFarmName}_${turbineName}_${dateFormatted.replace(/\//g, '-')}.pdf`;
-  doc.save(filename.replace(/\s+/g, '_'));
+  const filename = `Informe_${windFarmName}_${turbineName}_${dateFormatted.replace(/\//g, '-')}.pdf`.replace(/\s+/g, '_');
+  // Capture the blob before saving so the same file goes to the registry.
+  const blob = doc.output('blob') as Blob;
+  doc.save(filename);
+  // Keep a copy in the report registry (/inspections/reports), same rule as
+  // ExportPanel: only the latest report of the inspection remains. Best-effort.
+  registerReportInBackground({ type: 'inspection', referenceId: data.inspectionId, blob, filename });
 
   // Transition inspection stage to 'report' after successful PDF generation
   try {

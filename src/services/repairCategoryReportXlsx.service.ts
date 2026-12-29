@@ -1,4 +1,5 @@
 import type { RepairTree } from '@/services/repair.service';
+import { registerReportInBackground } from '@/services/reportRegistry.service';
 
 const BLADE_LABELS: Record<number, string> = { 1: 'A', 2: 'B', 3: 'C' };
 
@@ -21,6 +22,8 @@ export async function downloadRepairCategoryReportXlsx(
     windFarmName: string | null;
     t: (key: string) => string;
     formatType: (type: string) => string;
+    /** Repair campaign id → reference_id in the report registry (skipped when absent). */
+    campaignId?: string;
   },
 ): Promise<void> {
   const { t, turbineName, formatType, campaignName, windFarmName, technicians } = opts;
@@ -69,12 +72,17 @@ export async function downloadRepairCategoryReportXlsx(
   const blob = new Blob([buffer], {
     type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
   });
+  const filename = `reporte-categorias_${safe(turbineName ?? 'turbina')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `reporte-categorias_${safe(turbineName ?? 'turbina')}_${new Date().toISOString().slice(0, 10)}.xlsx`;
+  a.download = filename;
   document.body.appendChild(a);
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
+  // Keep a copy in the report registry (/inspections/reports). Best-effort.
+  if (opts.campaignId) {
+    registerReportInBackground({ type: 'repair_category_xlsx', referenceId: opts.campaignId, blob, filename });
+  }
 }

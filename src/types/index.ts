@@ -141,6 +141,37 @@ export interface InspectionReportRow {
   pdfStoragePath: string | null;
 }
 
+/** Kind of a row in the reports registry (= report.type). */
+export type ReportKind =
+  | 'inspection'
+  | 'consolidated'
+  | 'repair'
+  | 'cleaning'
+  | 'hoist_certification'
+  | 'hoist_not_certified'
+  | 'campaign_progress'
+  | 'repair_history'
+  | 'repair_category_xlsx';
+
+/**
+ * Row of the reports registry page. Inspections keep their InspectionReportRow
+ * fields (id = inspection id); the other kinds come from the `report` table.
+ */
+export interface ReportListRow extends InspectionReportRow {
+  /** Unique row key (inspection id, or report.id for the other kinds). */
+  key: string;
+  kind: ReportKind;
+  /** report.id (null for inspections without a report row). */
+  reportId: string | null;
+  /** report.reference_id (inspection id for inspections). */
+  referenceId: string;
+  filename: string | null;
+  /** In-app destination when the row is clicked (null = no navigation). */
+  link: string | null;
+  /** false for kinds without defects (shown as "—"). */
+  hasDefects: boolean;
+}
+
 /** Sort fields for reports table */
 export type ReportSortField =
   | 'inspectionDate'
