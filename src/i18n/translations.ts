@@ -268,6 +268,10 @@ export const translations: TranslationMap = {
   'windFarms.tabDefects': { en: 'Defects', es: 'Defectos' },
   'windFarms.tabGlobalMap': { en: 'Global Map', es: 'Mapa Global' },
   'windFarms.searchPlaceholder': { en: 'Search all and filter', es: 'Buscar y filtrar' },
+  'windFarms.statFarms': { en: 'Wind farms', es: 'Parques' },
+  'windFarms.statTurbines': { en: 'Turbines', es: 'Turbinas' },
+  'windFarms.statPower': { en: 'Installed power', es: 'Potencia instalada' },
+  'windFarms.statInspections': { en: 'Inspections', es: 'Inspecciones' },
   'windFarms.noFound': { en: 'No wind farms found', es: 'No se encontraron parques eólicos' },
   'windFarms.noFoundDesc': { en: 'Try adjusting your search to find wind farms.', es: 'Intenta ajustar tu búsqueda para encontrar parques eólicos.' },
 
