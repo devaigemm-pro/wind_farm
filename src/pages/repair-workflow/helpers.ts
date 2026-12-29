@@ -1,4 +1,4 @@
-import type { RepairDefectNode, RepairPhoto } from '@/services/repair.service';
+import type { RepairDefectNode } from '@/services/repair.service';
 
 export const BLADE_LABELS: Record<number, string> = { 1: 'A', 2: 'B', 3: 'C' };
 
