@@ -1,6 +1,7 @@
 import { supabase } from '@/lib/supabase';
 import type { Evidence, MimeType } from '@/types';
 import { MAX_FILE_SIZE_BYTES, ALLOWED_MIME_TYPES } from '@/types';
+import { safeStorageName } from '@/utils/storageKey';
 
 export class EvidenceServiceError extends Error {
   constructor(
@@ -36,7 +37,7 @@ export const evidenceService = {
     } = await supabase.auth.getUser();
     if (!user) throw new EvidenceServiceError('User must be authenticated');
 
-    const storagePath = `${user.id}/${inspectionId}/${Date.now()}_${file.name}`;
+    const storagePath = `${user.id}/${inspectionId}/${Date.now()}_${safeStorageName(file.name)}`;
     const { error: uploadError } = await supabase.storage.from('evidence').upload(storagePath, file);
     if (uploadError) throw new EvidenceServiceError(uploadError.message);
 

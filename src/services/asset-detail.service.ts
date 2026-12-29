@@ -8,6 +8,7 @@ import type {
   AssetDocument,
   TurbineSerialNumbers,
 } from '@/types';
+import { safeStorageName } from '@/utils/storageKey';
 
 // ─── Custom Error ───────────────────────────────────────────────────────────
 
@@ -746,7 +747,7 @@ export const assetDetailService = {
     file: File,
   ): Promise<AssetDocument> {
     const user = (await db.auth.getUser()).data.user;
-    const filePath = `${windFarmId}/${Date.now()}-${file.name}`;
+    const filePath = `${windFarmId}/${Date.now()}-${safeStorageName(file.name)}`;
 
     // Upload to storage
     const { error: uploadError } = await db.storage

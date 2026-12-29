@@ -2,6 +2,7 @@ import { supabase } from '@/lib/supabase';
 const db = supabase;
 import type { InspectionPhoto, DroneUploadPayload, BladeUploadProgress, CampaignStatus, BladeFace, UploadRecord } from '@/types';
 import type { Json } from '@/types/supabase';
+import { safeStorageName } from '@/utils/storageKey';
 
 export class DroneUploadServiceError extends Error {
   constructor(message: string, public code?: string) {
@@ -21,7 +22,8 @@ export const droneUploadService = {
     file: File,
     payload: DroneUploadPayload,
   ): Promise<InspectionPhoto> {
-    const storagePath = `${payload.campaignId}/${payload.bladeId}/${payload.face}/${payload.flightPlanOrder}_${payload.filename}`;
+    const safeName = safeStorageName(payload.filename);
+    const storagePath = `${payload.campaignId}/${payload.bladeId}/${payload.face}/${payload.flightPlanOrder}_${safeName}`;
 
     // Upload to storage
     const { error: uploadError } = await supabase.storage
