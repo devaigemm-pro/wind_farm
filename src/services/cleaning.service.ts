@@ -636,7 +636,7 @@ export const cleaningService = {
       );
     }
 
-    const safeName = file.name.replace(/[^\w.\-]+/g, '_');
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
     const unique = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const storagePath = `cleaning/${payload.campaignId}/${payload.zoneCode}/${unique}_${safeName}`;
 

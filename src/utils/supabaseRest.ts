@@ -18,6 +18,7 @@ function getAccessToken(): string {
   return SUPABASE_KEY;
 }
 
+/** Returns the signed-in user's id; throws if there is no session (never a placeholder id). */
 function getUserId(): string {
   const keys = Object.keys(localStorage);
   const authKey = keys.find(k => k.startsWith('sb-') && k.endsWith('-auth-token'));
@@ -27,7 +28,7 @@ function getUserId(): string {
       if (data.user?.id) return data.user.id;
     } catch { /* fallback */ }
   }
-  return 'a1b2c3d4-0003-4000-8000-000000000003';
+  throw new Error('No authenticated session: cannot resolve user id');
 }
 
 function headers(): Record<string, string> {
@@ -43,7 +44,10 @@ export async function restSelect<T = Record<string, unknown>>(
   params: string,
 ): Promise<T[]> {
   const resp = await fetch(`${SUPABASE_URL}/rest/v1/${table}?${params}`, { headers: headers() });
-  if (!resp.ok) return [];
+  if (!resp.ok) {
+    console.error(`[restSelect] ${table} failed: ${resp.status}`);
+    return [];
+  }
   return resp.json();
 }
 

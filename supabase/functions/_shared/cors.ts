@@ -11,28 +11,45 @@
 //   - OPTIONS requests short-circuit with a 200 + CORS headers
 //   - every other response has the CORS headers merged in
 //
-// If we ever want to lock the origin down instead of `*`, change
-// ALLOWED_ORIGIN below (or make it a per-project env-derived value).
+// Origin policy (OWASP A01: minimise CORS usage). Set the secret
+// ALLOWED_ORIGINS to a comma-separated list, e.g.
+//   supabase secrets set ALLOWED_ORIGINS=https://wind-farm-eight.vercel.app,http://localhost:5173
+// When unset the legacy wildcard is kept so existing deployments keep working.
+const allowedOrigins = (Deno.env.get('ALLOWED_ORIGINS') ?? '')
+  .split(',')
+  .map((o) => o.trim())
+  .filter(Boolean)
 
-export const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
-  'Access-Control-Max-Age': '86400',
+export function buildCorsHeaders(req?: Request): Record<string, string> {
+  let origin = '*'
+  if (allowedOrigins.length > 0) {
+    const reqOrigin = req?.headers.get('Origin') ?? ''
+    origin = allowedOrigins.includes(reqOrigin) ? reqOrigin : allowedOrigins[0]!
+  }
+  return {
+    'Access-Control-Allow-Origin': origin,
+    ...(origin !== '*' ? { Vary: 'Origin' } : {}),
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, GET, OPTIONS',
+    'Access-Control-Max-Age': '86400',
+  }
 }
+
+// Kept for functions that import the static object directly.
+export const corsHeaders = buildCorsHeaders()
 
 export function withCors(
   handler: (req: Request) => Promise<Response> | Response,
 ): (req: Request) => Promise<Response> {
   return async (req: Request): Promise<Response> => {
+    const headersForReq = buildCorsHeaders(req)
     if (req.method === 'OPTIONS') {
-      return new Response('ok', { status: 200, headers: corsHeaders })
+      return new Response('ok', { status: 200, headers: headersForReq })
     }
-
     const resp = await handler(req)
     const merged = new Headers(resp.headers)
-    for (const [key, value] of Object.entries(corsHeaders)) {
+    for (const [key, value] of Object.entries(headersForReq)) {
       merged.set(key, value)
     }
     return new Response(resp.body, {

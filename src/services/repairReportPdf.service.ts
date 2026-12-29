@@ -1226,7 +1226,6 @@ function renderGeneralData(doc: jsPDF, ctx: RepairPdfContext): number {
     margin: { left: MARGIN, right: MARGIN },
   });
 
-  y = (doc as JsPDFWithAutoTable).lastAutoTable?.finalY ?? y + 40;
 
   // Findings — on its own page (page 3), starting clean at the top.
   doc.addPage();

@@ -38,7 +38,7 @@ const PROGRESS_KIND: Partial<Record<CampaignTabType, ProgressKind>> = {
 const CLOSED_STATUSES = ['repair_done', 'cleaning_done', 'hoist_done', 'completed', 'approved'];
 
 /** Campaigns of a wind farm that belong to each tab type (same rules as CampaignsPanel). */
-export function groupCampaignsByType(campaigns: Campaign[]): Record<CampaignTabType, Campaign[]> {
+function groupCampaignsByType(campaigns: Campaign[]): Record<CampaignTabType, Campaign[]> {
   return {
     inspection: campaigns.filter((c) => (c.type ?? 'inspection') === 'inspection'),
     repair: campaigns.filter((c) => c.type === 'repair'),

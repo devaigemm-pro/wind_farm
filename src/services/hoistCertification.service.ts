@@ -921,7 +921,7 @@ export const hoistCertificationService = {
       );
     }
 
-    const safeName = file.name.replace(/[^\w.\-]+/g, '_');
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
     const unique = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const storagePath = `hoist/${payload.campaignId}/${payload.itemCode}/${unique}_${safeName}`;
 

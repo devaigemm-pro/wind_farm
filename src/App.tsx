@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useSearchParams } from 'react-router-dom';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { BrowserRouter, useLocation, Routes, Route, Navigate, Outlet, useParams, useSearchParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense, lazy } from 'react';
 import { ThemeProvider, LanguageProvider } from '@/components/design-system';
@@ -115,9 +116,11 @@ function AuthenticatedShell() {
 
   return (
     <Layout user={user} onLogout={logout}>
-      <Suspense fallback={<LoadingSplash />}>
-        <Outlet />
-      </Suspense>
+      <ErrorBoundary resetKey={location.pathname}>
+        <Suspense fallback={<LoadingSplash />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
     </Layout>
   );
 }

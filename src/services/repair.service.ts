@@ -1125,7 +1125,7 @@ export const repairService = {
     //    short random suffix make it collision-proof even for same-name files
     //    dropped in quick succession. The `repairs/` prefix ensures publicUrl()
     //    resolves it (anything NOT starting with 'inspection-imports/').
-    const safeName = file.name.replace(/[^\w.\-]+/g, '_');
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
     const unique = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const storagePath = `repairs/${payload.campaignId}/${payload.repairStageId}/${unique}_${safeName}`;
 
