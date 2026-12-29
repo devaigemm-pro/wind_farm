@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 609
+- **Sesiones analizadas**: 610
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4174,3 +4174,8 @@
 - **Tarea principal**: "sigamos con tu recomendacion" (verificar y corregir get_user_role() en policies).
 - **Observaciones nuevas**: "mi recomendación" = ejecutar el siguiente paso del orden que propuse sin pedir confirmación adicional, incluida la migración probada. Bug latente demostrado con roles múltiples simulados; no cambia el acceso de usuarios reales hoy. Para las 15 advertencias de policies solapadas se decidió no eliminar capas que podrían recortar accesos.
 - **Patrones confirmados**: delega el orden de trabajo al agente, aprueba por referencia a mi recomendación, prod con verificación antes/después.
+
+### Sesión 610 - 2026-12-29
+- **Tarea principal**: "sigue con lo pendiente" (residuales de S4 y tests de regresión).
+- **Observaciones nuevas**: se cerraron lo pendiente que no depende del usuario: guarda de rol en get_*_photo_uploaders (migración 000041, verificada antes/después por rol, sin rol = 0 filas) y tests de regresión de los bugs de Cargas (orden único y nombre del parámetro del RPC). Regla ya registrada: cada bug corregido lleva su test.
+- **Patrones confirmados**: frase mínima de continuación = avanzar solo con lo que no requiere aprobación nueva.
