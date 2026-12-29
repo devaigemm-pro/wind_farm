@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 599
+- **Sesiones analizadas**: 600
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4124,3 +4124,8 @@
 - **Tarea principal**: "continuar con lo pendiente" (S2 scripts sin credenciales, P2c migraciones paralelas, auditoría P6).
 - **Observaciones nuevas**: la auditoría de funciones SECURITY DEFINER midió una fuga real (RPC de dashboard devuelven todos los parques a usuarios con acceso a uno). Fix preparado y probado con ROLLBACK, pendiente de aprobación porque cambia lo que ve cada usuario.
 - **Patrones confirmados**: delegación con frase mínima, prod con aprobación explícita, medir con datos reales antes de proponer.
+
+### Sesión 600 - 2026-12-29
+- **Tarea principal**: "si, es lo que quiero. favor continuar" (aprobación de S3 y seguir con pendientes).
+- **Observaciones nuevas**: respondió la pregunta de producto (dashboards limitados a parques asignados = deseado). Se aplicó S3 y se continuó con S4 (guardas de rol en RPC definer, invoker en RPC de lectura) probando con usuarios reales y roles sintéticos en ROLLBACK. "continuar" tras una aprobación se interpreta como seguir con el siguiente pendiente del mismo tema.
+- **Patrones confirmados**: delegación alta, prod con aprobación explícita, tono cortés ("favor").

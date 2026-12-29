@@ -103,3 +103,8 @@ Ejecutables por cualquier usuario autenticado (incluido `client`) sin validar ro
 - Probado con ROLLBACK y comparando contra la línea base; `rls-write-check` sigue en ALL MATCH. Advisor de seguridad: 17 avisos de funciones definer ejecutables por authenticated (antes 26).
 - Residual: `get_*_photo_uploaders` siguen definer (leen `storage.objects`) y las puede ejecutar cualquier usuario autenticado; devuelven solo nombres de quien subió una foto. Prioridad baja.
 - Pendiente de comprobar a mano: pantallas de progreso de campaña y el flujo de reparaciones con un usuario técnico (la app móvil también usa `get_campaign_upload_progress`).
+
+## Decisión sobre los 46 avisos de lint (revisados)
+- 33 `react-hooks/set-state-in-effect`: todos son efectos legítimos que copian a un estado local datos del servidor o reinician estado al cambiar una prop (precarga de formularios y modales, auto-selección del primer parque, sincronizar `step` con la URL). Son avisos de la regla del React Compiler, no defectos. Reescribirlos sin poder probar cada pantalla arriesga regresiones, así que se dejan como avisos. Si se quiere eliminarlos: patrón "ajustar estado durante el render" o `key` en el componente, pantalla por pantalla.
+- 6 `exhaustive-deps`, 4 `preserve-manual-memoization`, 2 `refs`, 1 `purity` (`Date.now()` en un manejador): revisar junto con cada pantalla cuando se toque.
+- Cobertura: 41 tests (utilidades puras, esquemas zod, subida de fotos, ErrorBoundary, PhotoCard, badges, carga de módulos). `byReportOrder` estaba duplicado en `repair-workflow/helpers.ts`; ahora reexporta `utils/reportOrder`.
