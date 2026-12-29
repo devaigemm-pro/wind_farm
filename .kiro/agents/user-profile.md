@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 610
+- **Sesiones analizadas**: 611
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -139,6 +139,8 @@
 - **"stop" durante un deploy** — si una acción interrumpida ya alcanzó a aplicarse (merge/push/vercel), decirlo de inmediato y ofrecer revertir.
 - **mensajes en ráfaga** — el usuario manda una instrucción partida en varios mensajes cortos ("abajo del nombre", "en gris", "letra más pequeña"): juntar todos antes de implementar.
 - **reportes leen del mismo origen que la UI** — "Categoría de inicio" sale de defect.severity, técnico de assigned_technician_id + lista de técnicos; distance_from_root está en metros y se muestra en mm (x1000).
+
+- **"¿no puedes hacerlo tú?" = mi justificación no convenció** — si digo que algo "requiere X antes" (tests, verificación), construir yo mismo X y ejecutar la tarea; dejar pendiente solo lo que de verdad no se puede verificar (p. ej. sin acceso al navegador), explicando qué haría falta. Ejemplo: partir archivos grandes con test dorado byte a byte del PDF y tests de API pública.
 
 ## 8. Historial de Observaciones por Sesión
 
@@ -4179,3 +4181,8 @@
 - **Tarea principal**: "sigue con lo pendiente" (residuales de S4 y tests de regresión).
 - **Observaciones nuevas**: se cerraron lo pendiente que no depende del usuario: guarda de rol en get_*_photo_uploaders (migración 000041, verificada antes/después por rol, sin rol = 0 filas) y tests de regresión de los bugs de Cargas (orden único y nombre del parámetro del RPC). Regla ya registrada: cada bug corregido lleva su test.
 - **Patrones confirmados**: frase mínima de continuación = avanzar solo con lo que no requiere aprobación nueva.
+
+### Sesión 611 - 2026-12-29
+- **Tarea principal**: "no puedes partir los archivos tu?" + "continuar" (partir los archivos grandes).
+- **Observaciones nuevas**: la pregunta retadora indica que mi justificación ("requiere tests de render") le pareció una excusa: esperaba que lo hiciera yo. Respuesta correcta: construir la red de seguridad que faltaba (test dorado byte a byte del PDF, tests de API pública, verificación de contenido idéntico en traducciones) y partir. Solo dejar pendiente lo que de verdad no se puede verificar sin navegador (AnnotateStep), diciendo por qué. Hubo una interrupción a mitad de comando: retomar verificando el estado real antes de seguir.
+- **Patrones confirmados**: alta autonomía, no aceptar limitaciones sin intentar resolverlas, verificación rigurosa.
