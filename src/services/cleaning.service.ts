@@ -7,8 +7,7 @@ import {
 } from '@/constants/cleaning-zones';
 import type { CleaningCampaignStatus } from '@/types';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * Cleaning ("Limpieza de Turbina") web-side service.
@@ -636,7 +635,7 @@ export const cleaningService = {
       );
     }
 
-    const safeName = file.name.replace(/[^\w.\-]+/g, '_');
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
     const unique = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const storagePath = `cleaning/${payload.campaignId}/${payload.zoneCode}/${unique}_${safeName}`;
 

@@ -32,7 +32,7 @@ const BRANDS: Array<[RegExp, string]> = [
 ];
 
 /** A token that looks like a code (has a digit, 3+ chars, letters/digits/ / . -). */
-const CODE = /^[A-Z0-9][A-Z0-9/.\-]{2,}$/i;
+const CODE = /^[A-Z0-9][A-Z0-9/.-]{2,}$/i;
 
 function tokensAfter(text: string, keyword: RegExp, maxChars = 80): string[] {
   const m = keyword.exec(text);

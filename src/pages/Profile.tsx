@@ -515,22 +515,7 @@ const cardBodyStyle: React.CSSProperties = {
   gap: 'var(--space-4, 1rem)',
 };
 
-const companyIconWrap: React.CSSProperties = {
-  width: 48,
-  height: 48,
-  borderRadius: 'var(--radius-lg, 12px)',
-  background: 'var(--color-neutral-100, #f1f5f9)',
-  display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'center',
-  flexShrink: 0,
-};
 
-const companyNameStyle: React.CSSProperties = {
-  fontSize: 'var(--text-base, 1rem)',
-  fontWeight: 600,
-  color: 'var(--color-neutral-900, #0f172a)',
-};
 
 const labelStyle: React.CSSProperties = {
   display: 'block',
@@ -627,15 +612,6 @@ const mapContainerStyle: React.CSSProperties = {
 
 // ─── Password Form Styles ───────────────────────────────────────────────────
 
-const passwordFormStyle: React.CSSProperties = {
-  display: 'flex',
-  flexDirection: 'column',
-  gap: 'var(--space-3, 0.75rem)',
-  padding: 'var(--space-4, 1rem)',
-  background: 'var(--color-neutral-50, #f8fafc)',
-  borderRadius: 'var(--radius-lg, 12px)',
-  border: '1px solid var(--color-neutral-200, #e2e8f0)',
-};
 
 const rulesContainer: React.CSSProperties = {
   display: 'flex',
@@ -649,19 +625,7 @@ const ruleRow: React.CSSProperties = {
   gap: 6,
 };
 
-const ruleIconValid: React.CSSProperties = {
-  fontSize: '1.5rem',
-  lineHeight: 1,
-  color: 'var(--color-success-500, #22c55e)',
-  fontWeight: 700,
-};
 
-const ruleIconInvalid: React.CSSProperties = {
-  fontSize: '1.5rem',
-  lineHeight: 1,
-  color: 'var(--color-neutral-400, #94a3b8)',
-  fontWeight: 700,
-};
 
 const ruleText: React.CSSProperties = {
   fontSize: '0.75rem',

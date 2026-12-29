@@ -75,3 +75,9 @@ Si la verificación del paso 1 falla:
 - CORRIGE automáticamente
 - Repite hasta que pase
 - Si es técnicamente imposible: explica por qué
+
+---
+
+## Buenas prácticas (obligatorio)
+
+Además de este checklist, cumple SIEMPRE `.kiro/steering/engineering-best-practices.md` (gate de tsc + eslint + vitest + build + audit, RLS/seguridad, ErrorBoundary, TanStack Query, tamaño de archivos, tests por cada cambio).

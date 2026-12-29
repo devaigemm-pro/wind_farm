@@ -9,9 +9,10 @@ import {
   type HoistItemType,
 } from '@/constants/hoist-certification-steps';
 import type { HoistCertificationStatus } from '@/types';
+import type { Database, TablesUpdate } from '@/types/supabase';
+type TableName = keyof Database['public']['Tables'];
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * Hoist certification ("Certificación de polipastos") web-side service.
@@ -745,7 +746,7 @@ export const hoistCertificationService = {
     value: string,
   ): Promise<void> {
     const v = value.trim() ? value.trim() : null;
-    const { error } = await db.from('campaign').update({ [field]: v }).eq('id', campaignId);
+    const { error } = await db.from('campaign').update({ [field]: v } as TablesUpdate<'campaign'>).eq('id', campaignId);
     if (error) throw new HoistCertificationServiceError(error.message, error.code);
   },
 
@@ -921,7 +922,7 @@ export const hoistCertificationService = {
       );
     }
 
-    const safeName = file.name.replace(/[^\w.\-]+/g, '_');
+    const safeName = file.name.replace(/[^\w.-]+/g, '_');
     const unique = `${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const storagePath = `hoist/${payload.campaignId}/${payload.itemCode}/${unique}_${safeName}`;
 
@@ -1023,13 +1024,13 @@ export const hoistCertificationService = {
       for (const chunk of chunkArray(ids, 50)) {
         for (let from = 0; ; from += 1000) {
           const { data, error: e } = await db
-            .from(table)
+            .from(table as TableName)
             .select(cols)
             .in('campaign_id', chunk)
             .order('id')
             .range(from, from + 999);
           if (e) throw new HoistCertificationServiceError(e.message, e.code);
-          const rows = (data as Array<Record<string, unknown>> | null) ?? [];
+          const rows = (data as unknown as Array<Record<string, unknown>> | null) ?? [];
           out.push(...rows);
           if (rows.length < 1000) break;
         }

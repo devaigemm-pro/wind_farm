@@ -21,8 +21,7 @@ export interface HistoricalDefect {
   imageUrl: string;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 export function useDefectHistory(
   bladeId: string | undefined,
@@ -68,9 +67,9 @@ export function useDefectHistory(
 
       // Fetch real photos for historical defects via annotation → inspection_photo
       const imageMap: Record<string, string> = {};
-      const defectsWithDesc = (defects || []).filter((d: { id: string; description: string | null }) => d.description && d.description.length === 36);
+      const defectsWithDesc = (defects || []).filter((d): d is typeof d & { description: string } => !!d.description && d.description.length === 36);
       if (defectsWithDesc.length > 0) {
-        const annotationIds = defectsWithDesc.map((d: { description: string }) => d.description);
+        const annotationIds = defectsWithDesc.map((d) => d.description);
         const { data: annotations } = await supabase.from('annotation').select('id, thumbnail_id').in('id', annotationIds);
         if (annotations && annotations.length > 0) {
           const thumbnailIds = [...new Set(annotations.map((a) => a.thumbnail_id).filter(Boolean))];

@@ -1,7 +1,8 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 import type { InspectionPhoto, DroneUploadPayload, BladeUploadProgress, CampaignStatus, BladeFace, UploadRecord } from '@/types';
+import type { Json } from '@/types/supabase';
+import { safeStorageName } from '@/utils/storageKey';
 
 export class DroneUploadServiceError extends Error {
   constructor(message: string, public code?: string) {
@@ -21,7 +22,8 @@ export const droneUploadService = {
     file: File,
     payload: DroneUploadPayload,
   ): Promise<InspectionPhoto> {
-    const storagePath = `${payload.campaignId}/${payload.bladeId}/${payload.face}/${payload.flightPlanOrder}_${payload.filename}`;
+    const safeName = safeStorageName(payload.filename);
+    const storagePath = `${payload.campaignId}/${payload.bladeId}/${payload.face}/${payload.flightPlanOrder}_${safeName}`;
 
     // Upload to storage
     const { error: uploadError } = await supabase.storage
@@ -47,7 +49,7 @@ export const droneUploadService = {
         storage_path: storagePath,
         filename: payload.filename,
         captured_at: payload.capturedAt || null,
-        metadata: payload.metadata || {},
+        metadata: (payload.metadata || {}) as Json,
       })
       .select()
       .single();
@@ -60,6 +62,26 @@ export const droneUploadService = {
     await transitionInspectionsToInspect(payload.campaignId);
 
     return mapPhotoRow(data);
+  },
+
+  /**
+   * Next free flight_plan_order for a blade face. inspection_photo has a
+   * UNIQUE (campaign_id, blade_id, face, flight_plan_order), so a manual upload
+   * must continue after the photos already stored, not restart at 0.
+   */
+  async getNextFlightPlanOrder(campaignId: string, bladeId: string, face: BladeFace): Promise<number> {
+    const { data, error } = await db
+      .from('inspection_photo')
+      .select('flight_plan_order')
+      .eq('campaign_id', campaignId)
+      .eq('blade_id', bladeId)
+      .eq('face', face)
+      .order('flight_plan_order', { ascending: false })
+      .limit(1);
+    if (error) {
+      throw new DroneUploadServiceError(`Failed to read photo order: ${error.message}`, error.code);
+    }
+    return (data?.[0]?.flight_plan_order ?? -1) + 1;
   },
 
   /**
@@ -78,7 +100,7 @@ export const droneUploadService = {
       storage_path: p.storagePath,
       filename: p.filename,
       captured_at: p.capturedAt || null,
-      metadata: p.metadata || {},
+      metadata: (p.metadata || {}) as Json,
     }));
 
     const { data, error } = await db
@@ -104,7 +126,7 @@ export const droneUploadService = {
    */
   async getUploadProgress(campaignId: string): Promise<BladeUploadProgress[]> {
     const { data, error } = await db.rpc('get_campaign_upload_progress', {
-      p_campaign_id: campaignId,
+      campaign_id_param: campaignId,
     });
 
     if (error) {
@@ -162,7 +184,7 @@ export const droneUploadService = {
   ): Promise<InspectionPhoto[]> {
     let query = db
       .from('inspection_photo')
-      .select('*')
+      .select('id,campaign_id,inspection_id,blade_id,face,radial_position,flight_plan_order,storage_path,filename,thumbnail_path,width_px,height_px,captured_at,uploaded_at,analyzed,metadata,is_tagged,repair_stage,repair_selected,defect_id')
       .eq('campaign_id', campaignId)
       .eq('blade_id', bladeId)
       .order('radial_position', { ascending: true });
@@ -186,7 +208,7 @@ export const droneUploadService = {
   async getCampaignPhotos(campaignId: string): Promise<Record<string, Record<BladeFace, InspectionPhoto[]>>> {
     const { data, error } = await db
       .from('inspection_photo')
-      .select('*')
+      .select('id,campaign_id,inspection_id,blade_id,face,radial_position,flight_plan_order,storage_path,filename,thumbnail_path,width_px,height_px,captured_at,uploaded_at,analyzed,metadata,is_tagged,repair_stage,repair_selected,defect_id')
       .eq('campaign_id', campaignId)
       .order('flight_plan_order', { ascending: true });
 

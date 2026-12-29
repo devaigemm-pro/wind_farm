@@ -2,8 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 import type { Report, InspectionReportRow, ReportKind, ReportListRow } from '@/types';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /** Report types whose reference_id is NOT an inspection id. */
 const NON_INSPECTION_TYPES = new Set<string>([
@@ -383,7 +382,7 @@ export const reportsService = {
   async listReports(): Promise<Report[]> {
     const { data, error } = await supabase
       .from('report')
-      .select('*')
+      .select('id,type,reference_id,generated_by,storage_path,filename,generated_at')
       .order('generated_at', { ascending: false });
     if (error) throw error;
     return data as Report[];

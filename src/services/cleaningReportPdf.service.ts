@@ -10,8 +10,7 @@ import { renderManagerSignaturePage } from '@/services/reportSignaturePage';
 import { createImageSession, type ImageSession } from './pdfImageSession';
 import { registerReportInBackground } from './reportRegistry.service';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * Cleaning ("Limpieza de Turbina") report PDF.

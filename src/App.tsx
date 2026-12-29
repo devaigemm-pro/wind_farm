@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, Navigate, Outlet, useParams, useSearchParams } from 'react-router-dom';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { BrowserRouter, useLocation, Routes, Route, Navigate, Outlet, useParams, useSearchParams } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Suspense, lazy } from 'react';
 import { ThemeProvider, LanguageProvider } from '@/components/design-system';
@@ -95,13 +96,13 @@ const AssetsAdminPage = lazy(() =>
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
-      staleTime: 10 * 60 * 1000, // 10 min — data changes infrequently
-      gcTime: 30 * 60 * 1000, // 30 min — keep in cache long after unmount
+      staleTime: 2 * 60 * 1000, // 2 min — long enough to avoid refetch storms, short enough to not show stale data
+      gcTime: 10 * 60 * 1000, // 10 min after unmount
       retry: 1,
       // Keep previous data visible during refetches to prevent layout flicker.
       placeholderData: (previousData: unknown) => previousData,
       refetchOnWindowFocus: false,
-      refetchOnReconnect: false,
+      refetchOnReconnect: true, // recover after connectivity loss (field use)
     },
   },
 });
@@ -112,12 +113,15 @@ const queryClient = new QueryClient({
  */
 function AuthenticatedShell() {
   const { user, logout } = useAuth();
+  const location = useLocation();
 
   return (
     <Layout user={user} onLogout={logout}>
-      <Suspense fallback={<LoadingSplash />}>
-        <Outlet />
-      </Suspense>
+      <ErrorBoundary resetKey={location.pathname}>
+        <Suspense fallback={<LoadingSplash />}>
+          <Outlet />
+        </Suspense>
+      </ErrorBoundary>
     </Layout>
   );
 }

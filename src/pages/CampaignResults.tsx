@@ -71,7 +71,7 @@ export function CampaignResults() {
 
   const categoryChart = data?.categoryChart ?? [];
   const typeChart = data?.typeChart ?? [];
-  const allDefects = data?.defects ?? [];
+  const allDefects = useMemo(() => data?.defects ?? [], [data?.defects]);
   const turbineInspectionMap = data?.turbineInspectionMap ?? {};
 
   const filteredCategoryChart = hasSelection
@@ -323,11 +323,9 @@ export function CampaignResults() {
                       }
                     }}
                     onDownloadPdf={async (turbineId) => {
+                      if (!turbineId || !campaignId) return;
                       try {
-                        // `turbine_id` is not part of the generated `inspection`
-                        // type, so this query must bypass the typed client.
-                        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-                        const { data: inspections } = await (supabase as any)
+                        const { data: inspections } = await supabase
                           .from('inspection')
                           .select('id, scheduled_date')
                           .eq('campaign_id', campaignId)

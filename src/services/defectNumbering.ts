@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /** Blade position (1/2/3) → letter (A/B/C), used across defect numbering. */
 export const BLADE_LETTERS: Record<number, string> = { 1: 'A', 2: 'B', 3: 'C' };

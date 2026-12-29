@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import type { TablesInsert, TablesUpdate } from '@/types/supabase';
 
 export interface Annotation {
   id: string;
@@ -74,7 +75,7 @@ export const annotationsService = {
   async list(inspectionId: string): Promise<Annotation[]> {
     const { data, error } = await supabase
       .from('annotation')
-      .select('*')
+      .select('id,inspection_id,thumbnail_id,x,y,w,h,angle,type,category,note,created_at,updated_at,root_cause,next_step,side,root_distance,is_defect')
       .eq('inspection_id', inspectionId)
       .order('created_at', { ascending: true });
 
@@ -86,7 +87,7 @@ export const annotationsService = {
     if (inspectionIds.length === 0) return [];
     const { data, error } = await supabase
       .from('annotation')
-      .select('*')
+      .select('id,inspection_id,thumbnail_id,x,y,w,h,angle,type,category,note,created_at,updated_at,root_cause,next_step,side,root_distance,is_defect')
       .in('inspection_id', inspectionIds)
       .order('created_at', { ascending: true });
 
@@ -114,8 +115,7 @@ export const annotationsService = {
 
     const { data, error } = await supabase
       .from('annotation')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .insert(insertPayload as any)
+      .insert(insertPayload as TablesInsert<'annotation'>)
       .select()
       .single();
 
@@ -155,8 +155,7 @@ export const annotationsService = {
 
     const { data, error } = await supabase
       .from('annotation')
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      .update(payload as any)
+      .update(payload as TablesUpdate<'annotation'>)
       .eq('id', id)
       .select()
       .single();

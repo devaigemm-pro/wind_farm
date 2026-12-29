@@ -22,7 +22,7 @@ export const annotationCommentsService = {
   async list(annotationId: string): Promise<AnnotationComment[]> {
     const { data, error } = await supabase
       .from('annotation_comment')
-      .select('*')
+      .select('id,annotation_id,author_name,text,created_at')
       .eq('annotation_id', annotationId)
       .order('created_at', { ascending: true });
 

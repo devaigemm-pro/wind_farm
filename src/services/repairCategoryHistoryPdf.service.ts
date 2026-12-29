@@ -4,8 +4,7 @@ import { supabase } from '@/lib/supabase';
 import { repairService, type RepairTree } from '@/services/repair.service';
 import { registerReportInBackground } from '@/services/reportRegistry.service';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 type RGB = [number, number, number];
 

@@ -1,6 +1,6 @@
 import { useState, useMemo, useCallback, useRef, type DragEvent } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   ChevronLeft,
   ChevronRight,
@@ -605,6 +605,7 @@ interface PhotoUploadPanelProps {
 
 function PhotoUploadPanel({ records }: PhotoUploadPanelProps) {
   const { t } = useLanguage();
+  const queryClient = useQueryClient();
   const toast = useToast();
 
   const [campaignId, setCampaignId] = useState('');
@@ -649,6 +650,16 @@ function PhotoUploadPanel({ records }: PhotoUploadPanelProps) {
       setIsUploading(true);
       let ok = 0;
       let failed = 0;
+      let firstError = '';
+      let baseOrder: number;
+      try {
+        baseOrder = await droneUploadService.getNextFlightPlanOrder(campaignId, bladeId, face);
+      } catch (err) {
+        console.error('[UploadsPage] could not read next photo order', err);
+        setIsUploading(false);
+        toast.error(err instanceof Error ? err.message : t('uploads.uploadPhotosFailed'));
+        return;
+      }
       for (let i = 0; i < images.length; i++) {
         const file = images[i]!;
         try {
@@ -657,14 +668,16 @@ function PhotoUploadPanel({ records }: PhotoUploadPanelProps) {
             bladeId,
             face,
             radialPosition: 0,
-            flightPlanOrder: i,
+            flightPlanOrder: baseOrder + i,
             filename: file.name,
             capturedAt: new Date().toISOString(),
             metadata: { source: 'manual-upload' },
           });
           ok += 1;
-        } catch {
+        } catch (err) {
           failed += 1;
+          console.error('[UploadsPage] photo upload failed', file.name, err);
+          if (!firstError && err instanceof Error) firstError = err.message;
         }
       }
       setIsUploading(false);
@@ -673,10 +686,11 @@ function PhotoUploadPanel({ records }: PhotoUploadPanelProps) {
         toast.success(t('uploads.uploadPhotosSuccess').replace('{n}', String(ok)));
       }
       if (failed > 0) {
-        toast.error(t('uploads.uploadPhotosFailed'));
+        toast.error(firstError ? `${t('uploads.uploadPhotosFailed')}: ${firstError}` : t('uploads.uploadPhotosFailed'));
       }
+      void queryClient.invalidateQueries({ queryKey: ['upload-progress', campaignId] });
     },
-    [campaignId, bladeId, face, toast, t],
+    [campaignId, bladeId, face, toast, t, queryClient],
   );
 
   const handleDragOver = useCallback((e: DragEvent) => {

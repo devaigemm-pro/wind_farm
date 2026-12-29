@@ -6,7 +6,8 @@ import { AssetDetailPanel } from '@/components/organisms/AssetDetailPanel';
 import { WindFarmForm } from '@/components/organisms/WindFarmForm';
 import { TurbineForm } from '@/components/organisms/TurbineForm';
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
-import { DeleteWindFarmDialog, windFarmDeleteErrorMessage } from '@/components/organisms/DeleteWindFarmDialog';
+import { DeleteWindFarmDialog } from '@/components/organisms/DeleteWindFarmDialog';
+import { windFarmDeleteErrorMessage } from '@/utils/windFarmDeleteError';
 import { useAssetTree } from '@/hooks/useAssetTree';
 import { useCreateWindFarm, useUpdateWindFarm, useDeleteWindFarm } from '@/hooks/useWindFarms';
 import { useCreateTurbine, useUpdateTurbine, useDeleteTurbine } from '@/hooks/useTurbines';
@@ -139,7 +140,7 @@ export function Assets() {
     } finally {
       setShowConfirmDelete(false);
     }
-  }, [selectedId, selectedType, deleteWindFarm, deleteTurbine, toast]);
+  }, [selectedId, selectedType, deleteWindFarm, deleteTurbine, toast, t]);
 
   const handleCancelDelete = useCallback(() => {
     setShowConfirmDelete(false);
@@ -164,7 +165,7 @@ export function Assets() {
         }
       }
     },
-    [formMode, selectedId, createWindFarm, updateWindFarm, toast],
+    [formMode, selectedId, createWindFarm, updateWindFarm, toast, t],
   );
 
   const handleTurbineSubmit = useCallback(
@@ -186,7 +187,7 @@ export function Assets() {
         }
       }
     },
-    [formMode, selectedId, createTurbine, updateTurbine, toast],
+    [formMode, selectedId, createTurbine, updateTurbine, toast, t],
   );
 
   const handleFormCancel = useCallback(() => {

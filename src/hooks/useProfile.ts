@@ -31,7 +31,7 @@ export function useProfile() {
       // Fetch wind farms
       const { data: farms, error: farmsErr } = await supabase
         .from('wind_farm')
-        .select('*')
+        .select('id,name,location,latitude,longitude,created_at,updated_at,powering_date,manager_name,manager_role,country,client')
         .order('name');
       if (farmsErr) throw farmsErr;
 

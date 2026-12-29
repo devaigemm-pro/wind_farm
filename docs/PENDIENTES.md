@@ -1,0 +1,67 @@
+# Pendientes tras la auditoría de ingeniería (2026-12-29)
+
+Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/engineering-best-practices.md` (reglas permanentes). Fuentes usadas en la auditoría: React docs (Error Boundaries), TanStack Query (Important Defaults), OWASP Top 10 2021 A01, Supabase Production + Security Checklist.
+
+## Estado actual
+
+**En producción (DB y edge functions):**
+- Migraciones `20261229000010_advisor_hardening` y `20261229000011_revoke_anon_execute` (registradas con `supabase migration repair`).
+- Secret `ALLOWED_ORIGINS` y las 7 edge functions redesplegadas con CORS por allowlist.
+- Advisor de seguridad: 0 ERROR. Restan solo 2 WARN (ver P5 y P6).
+
+**Solo en la rama de sesión / preview local (NO en producción del front):** tipos regenerados, `select` explícitos, 0 `any`, `ErrorBoundary`, `SharePopover` sobre supabase-js, `RepairWorkflow` y `HoistCertificationWorkflow` divididos, fix de Cargas (orden de `flight_plan_order` + nombre de archivo saneado), CI bloqueante, zod 4.
+
+**Aplicado en producción (P0, 2026-12-29):** `20261229000012_restrict_public_delete_policies` (registrada con `migration repair`). Verificado: anon borra 0 filas; el snapshot RLS por rol no cambió (`docs/rls-baseline.json` vs después: sin diferencias).
+
+## Prioridad 0 — Seguridad (APLICADO)
+
+### P0. Borrado anónimo en `cleaning_photo` y `hoist_cert_photo`
+- Hallazgo: las policies `cleaning_photo_delete` y `hoist_photo_delete` son `FOR DELETE TO public USING (true)`. El rol `anon` (la clave publicable que viaja en el front) pudo borrar filas sin iniciar sesión. Se comprobó dentro de una transacción con ROLLBACK; los datos no se tocaron (175 filas en `cleaning_photo`).
+- Fix listo: la migración pasa esas policies, y las tres "techs manage ..." de `public`, a `authenticated`. Probado en producción con ROLLBACK: anon borra 0 filas, un admin autenticado sigue pudiendo borrar.
+- Para aplicar: `set -a; . ./.env.production.local; set +a; supabase db query --linked -f supabase/migrations/20261229000012_restrict_public_delete_policies.sql`, luego `supabase migration repair --status applied 20261229000012 --linked` y `node scripts/rls-snapshot.mjs /tmp/after.json` para comparar con `docs/rls-baseline.json`.
+
+### P1. APLICADO 2026-12-29: policies de escritura con condición `true` (cualquier usuario autenticado)
+- **APLICADO en producción (migración 20261229000020, registrada). Verificado: `rls-write-check` ALL MATCH en 7 roles, lecturas sin cambios, 0 policies de escritura con `true`. Falta solo la prueba manual de la app móvil con un técnico.** Detalle original: `docs/MATRIZ-PERMISOS.md`** y `supabase/migrations/20261229000020_role_based_write_policies.sql`. Para aplicar: `supabase db query --linked -f <migración>`, `supabase migration repair --status applied 20261229000020 --linked`, `node scripts/rls-write-check.mjs` (debe decir ALL MATCH), `node scripts/rls-snapshot.mjs /tmp/after.json` y comparar con `docs/rls-baseline.json`, advisors.
+- Listado (tabla/acción): annotation (INSERT/UPDATE/DELETE), annotation_comment (INSERT/DELETE), asset_document (ALL), campaign (ALL), defect (INSERT/UPDATE x2/DELETE), defect_comment (DELETE), defect_import / defect_import_row (INSERT), inspection (UPDATE x2), inspection_photo (ALL + INSERT), quote / quote_item / work_order (INSERT/UPDATE/DELETE), repair, repair_photo, repair_stage, report (DELETE x2, UPDATE).
+- Varias se llaman "Supervisors and admins can manage ..." pero la condición es `true`: un técnico puede modificarlas. Contra OWASP A01 (deny by default, least privilege).
+- Es decisión de producto: definir qué rol puede qué acción (el helper existente es `get_user_role()` / `user_has_any_role(text[])`). Hay que revisar también la app móvil (`~/Documents/Kiro/wind_farm_drone`) antes de restringir.
+- Método seguro: (1) `node scripts/rls-snapshot.mjs` antes; (2) migración que cambie `true` por la condición de rol; (3) probarla en transacción con ROLLBACK simulando cada rol; (4) snapshot después y `diff`; (5) probar los flujos en la app.
+- Consecuencia: al restringir, las 50 advertencias de "múltiples policies permisivas" (P4) desaparecen casi solas, porque las policies redundantes se eliminan.
+
+## Prioridad 2 — Verificación y paso a producción
+
+- **P2a. Probar en el navegador (no verificado):** Cargas (`/inspections/upload`): subir fotos a la misma pala/cara de CI251 (el orden continúa en 21) y con nombre de screenshot de macOS; estado de subida de una campaña (RPC `get_campaign_upload_progress` corregido a `campaign_id_param`); pantallas de reparaciones y certificación de polipastos (archivos divididos); compartir enlace (`SharePopover`).
+- **P2b. Llevar el front a producción:** requiere aprobación explícita ("mergea" / "libera"). Flujo del proyecto: rebase sobre `origin/main` → merge `--no-ff` a `main` → push → `vercel --prod --yes` → verificar el chunk `index-*.js` servido.
+- **P2c. Migraciones 20261229000001/2 duplicadas:** hay dos migraciones de otra sesión (`report_types_all`, `reports_storage_update_delete`) con versiones que chocan con el historial. Revisar si ya se aplicaron en prod (`supabase migration list --linked`) y registrarlas con `migration repair`.
+
+## Prioridad 3 — Calidad y mantenibilidad
+
+- **P3a. Tests (hoy 26, casi todos de utilidades):** tests de render para los workflows partidos (`pages/repair-workflow/*`, `pages/hoist-workflow/*`), tests de RLS por rol (apoyarse en `scripts/rls-snapshot.mjs`), tests del servicio de subida. Regla: cada bug corregido lleva un test que lo reproduce.
+- **P3b. 46 warnings de lint:** 33 `react-hooks/set-state-in-effect`, 6 `exhaustive-deps`, 4 `preserve-manual-memoization`, 2 `refs`, 1 `purity`. Cada uno cambia cuándo corre un efecto: corregir uno por uno probando en pantalla.
+- **P3c. Archivos grandes (no divisibles de forma mecánica):** `AnnotateStep` (1927 líneas, un solo componente), componente `ExportPanel` (1746), `repairReportPdf.service` (1908), `repair.service` (1534), `UploadsPage` (1428), `TurbineDetail` (1357), `translations.ts` (1564, partir por dominio). Herramientas: `scripts/split-components.py`, `scripts/prune-unused-imports.py`.
+- **P3d. Caché de datos:** `staleTime` global 2 min. Revisar por query si hay datos que requieran más frescura o menos.
+- **P3e. Reporte de errores:** elegir proveedor (p. ej. Sentry) y conectarlo en `ErrorBoundary.componentDidCatch` y en los `console.error`.
+
+## Prioridad 4 — Base de datos (rendimiento)
+
+- **P4. (bajó de 50 a 15) policies permisivas múltiples** (advisor de rendimiento): cleaning_photo 12, hoist_cert_photo 12, hoist_cert_item 6, inspection_photo 4, campaign 3, defect 3, repair 2, repair_photo 2, repair_stage 2, y 1 en asset_document, inspection, report y turbine_model_flight_config. Resolver junto con P1, no antes.
+- **P5. Protección de contraseñas filtradas:** solo se activa en el dashboard de Auth (plan Pro).
+- **P6. 26 funciones `SECURITY DEFINER` ejecutables por `authenticated`:** son RPCs que la app usa a propósito; revisar caso a caso que cada una valide permisos internamente (p. ej. `delete_wind_farm_cascade`, `set_field_campaign_status`).
+
+## Herramientas dejadas en el repo
+
+| Script | Para qué |
+|---|---|
+| `node scripts/dump-schema.mjs` | Snapshot DDL de producción en `supabase/schema_snapshot.sql` (sin Docker) |
+| `node scripts/rls-write-check.mjs [--with-migration X.sql]` | Prueba UPDATE/DELETE por rol dentro de ROLLBACK contra la matriz; con la opción, verifica una migración antes de aplicarla |
+| `node scripts/rls-snapshot.mjs [out.json]` | Filas visibles por rol y tabla (solo lectura). Baseline: `docs/rls-baseline.json` |
+| `pnpm types:gen` | Regenera `src/types/supabase.ts` desde producción |
+| `python3 scripts/explicit-select.py` | Convierte `select('*')` a columnas explícitas |
+| `python3 scripts/split-components.py` / `prune-unused-imports.py` | Partir componentes grandes y limpiar imports |
+
+Todos los scripts de Supabase requieren `set -a; . ./.env.production.local; set +a` en el mismo comando.
+
+## Orden recomendado para la próxima sesión
+1. P2a (probar en navegador) y P2b (producción) si todo está bien.
+2. P1 con el método seguro, decidiendo primero la matriz rol-acción con el usuario.
+3. P3a (tests de render) antes de tocar P3c.

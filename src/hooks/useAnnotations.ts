@@ -187,8 +187,7 @@ export function usePhotoBladeMap(campaignId: string | null) {
     queryFn: async () => {
       if (!campaignId) return {};
       const { supabase } = await import('@/lib/supabase');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const db = supabase as any;
+      const db = supabase;
       const { data, error } = await db
         .from('inspection_photo')
         .select('id, blade_id')
@@ -217,8 +216,7 @@ export function useAnnotationThumbnailUrls(thumbnailIds: string[], campaignId: s
     queryFn: async () => {
       if (thumbnailIds.length === 0 || !campaignId) return {};
       const { supabase } = await import('@/lib/supabase');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const db = supabase as any;
+      const db = supabase;
 
       // Get storage_path only for the annotation thumbnails
       const { data, error } = await db
@@ -278,8 +276,7 @@ export function useAnnotationViewerUrls(thumbnailIds: string[], campaignId: stri
     queryFn: async () => {
       if (thumbnailIds.length === 0 || !campaignId) return {};
       const { supabase } = await import('@/lib/supabase');
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const db = supabase as any;
+      const db = supabase;
 
       // Get storage_path for the annotation photos
       const { data, error } = await db

@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { EmptyState } from '@/components/molecules';
 import { TablePagination } from '@/components/molecules/TablePagination';
@@ -55,7 +55,7 @@ export function DefectsWindFarmsView({ searchQuery }: DefectsWindFarmsViewProps)
   const deleteDefect = useDefectDelete();
   const addComment = useAddDefectComment();
 
-  const defects = result?.data ?? [];
+  const defects = useMemo(() => result?.data ?? [], [result?.data]);
   const totalCount = result?.totalCount ?? 0;
 
   // Auto-select first defect on data load
@@ -111,7 +111,7 @@ export function DefectsWindFarmsView({ searchQuery }: DefectsWindFarmsViewProps)
 
   const handleDefectClose = useCallback((id: string) => {
     addComment.mutate({ defectId: id, text: t('defects.closed') });
-  }, [addComment]);
+  }, [addComment, t]);
 
   const handleZoomIn = useCallback(() => {
     setZoomLevel((prev) => Math.min(prev + 0.25, 4.0));

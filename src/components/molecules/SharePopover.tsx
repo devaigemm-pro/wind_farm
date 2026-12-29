@@ -1,6 +1,25 @@
 import { useState, useEffect, useRef } from 'react';
 import { Trash2 } from 'lucide-react';
-import { restSelect, restInsert, getUserId } from '@/utils/supabaseRest';
+import { supabase } from '@/lib/supabase';
+
+type ReportRow = { storage_path: string; generated_at: string };
+
+async function currentUserId(): Promise<string> {
+  const { data } = await supabase.auth.getSession();
+  const id = data.session?.user.id;
+  if (!id) throw new Error('No authenticated session');
+  return id;
+}
+
+async function insertReport(row: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
+  const { error } = await supabase.from('report').insert(row as never);
+  return error ? { ok: false, error: error.message } : { ok: true };
+}
+
+async function firstInspectionId(): Promise<string | undefined> {
+  const { data } = await supabase.from('inspection').select('id').limit(1);
+  return data?.[0]?.id;
+}
 
 export interface SharePopoverProps {
   anchorEl: HTMLElement | null;
@@ -24,9 +43,14 @@ export function SharePopover({ anchorEl, open, onClose, shareKey, windFarmId, tu
     if (!open) return;
     (async () => {
       // Find latest share token for this shareKey
-      const tokens = await restSelect<{ storage_path: string; generated_at: string }>('report',
-        `select=storage_path,generated_at&filename=eq.share:${encodeURIComponent(shareKey)}&type=eq.consolidated&order=generated_at.desc&limit=1`
-      );
+      const { data: tokenRows } = await supabase
+        .from('report')
+        .select('storage_path,generated_at')
+        .eq('filename', `share:${shareKey}`)
+        .eq('type', 'consolidated')
+        .order('generated_at', { ascending: false })
+        .limit(1);
+      const tokens = (tokenRows ?? []) as ReportRow[];
 
       const firstToken = tokens[0];
       if (firstToken) {
@@ -34,11 +58,16 @@ export function SharePopover({ anchorEl, open, onClose, shareKey, windFarmId, tu
         const tokenTime = firstToken.generated_at;
 
         // Check if revoked (revocation created AFTER this token)
-        const revokes = await restSelect('report',
-          `select=generated_at&filename=eq.revoked-all:${encodeURIComponent(shareKey)}&type=eq.consolidated&generated_at=gt.${tokenTime}&order=generated_at.desc&limit=1`
-        );
+        const { data: revokes = [] } = await supabase
+          .from('report')
+          .select('generated_at')
+          .eq('filename', `revoked-all:${shareKey}`)
+          .eq('type', 'consolidated')
+          .gt('generated_at', tokenTime)
+          .order('generated_at', { ascending: false })
+          .limit(1);
 
-        if (revokes.length > 0) {
+        if ((revokes ?? []).length > 0) {
           setCurrentToken(null);
           setEmails([]);
         } else {
@@ -66,13 +95,12 @@ export function SharePopover({ anchorEl, open, onClose, shareKey, windFarmId, tu
     // Create token if needed
     if (!currentToken) {
       const token = crypto.randomUUID();
-      const inspections = await restSelect<{ id: string }>('inspection', 'select=id&limit=1');
-      const refId = inspections[0]?.id || '00000000-0000-4000-8000-000000000001';
+      const refId = (await firstInspectionId()) || '00000000-0000-4000-8000-000000000001';
 
-      const result = await restInsert('report', {
+      const result = await insertReport({
         reference_id: refId,
         type: 'consolidated',
-        generated_by: getUserId(),
+        generated_by: await currentUserId(),
         generated_at: new Date().toISOString(),
         filename: `share:${shareKey}`,
         storage_path: token,
@@ -93,23 +121,18 @@ export function SharePopover({ anchorEl, open, onClose, shareKey, windFarmId, tu
 
     // If no emails left, revoke
     if (updated.length === 0) {
-      const inspections = await restSelect<{ id: string }>('inspection', 'select=id&limit=1');
-      const refId = inspections[0]?.id || '00000000-0000-4000-8000-000000000001';
+      const refId = (await firstInspectionId()) || '00000000-0000-4000-8000-000000000001';
 
-      const result = await restInsert('report', {
+      const result = await insertReport({
         reference_id: refId,
         type: 'consolidated',
-        generated_by: getUserId(),
+        generated_by: await currentUserId(),
         generated_at: new Date().toISOString(),
         filename: `revoked-all:${shareKey}`,
         storage_path: `revoked-all-${shareKey}-${Date.now()}`,
       });
 
-      if (result.ok) {
-        console.log('[SharePopover] Revocation inserted successfully');
-      } else {
-        console.error('[SharePopover] Revocation failed:', result.error);
-      }
+      if (!result.ok) console.error('[SharePopover] Revocation failed:', result.error);
       setCurrentToken(null);
     }
   };

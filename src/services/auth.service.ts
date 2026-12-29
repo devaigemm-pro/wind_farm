@@ -39,7 +39,7 @@ export const authService = {
   async getUserProfile(userId: string): Promise<Profile | null> {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id,email,name,role,created_at,updated_at,last_name,rut')
       .eq('id', userId)
       .single();
     if (error) {

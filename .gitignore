@@ -44,3 +44,8 @@ blob-report/
 
 # Coverage
 coverage/
+
+# Local artifacts / backups (do not commit)
+backups/
+*.bak
+/historial-categorias_*.pdf

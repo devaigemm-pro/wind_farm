@@ -87,7 +87,7 @@ export const usersService = {
   async listUsers(): Promise<Profile[]> {
     const { data, error } = await supabase
       .from('profiles')
-      .select('*')
+      .select('id,email,name,role,created_at,updated_at,last_name,rut')
       .order('name');
     if (error) throw error;
     return data as Profile[];

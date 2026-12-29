@@ -103,7 +103,7 @@ export function EvidenceGallery({ inspectionId, canEdit }: EvidenceGalleryProps)
         toast.error(t('evidence.deleteFailed'));
       }
     },
-    [deleteEvidence, toast],
+    [deleteEvidence, toast, t],
   );
 
   // Loading state

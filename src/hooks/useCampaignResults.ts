@@ -102,8 +102,7 @@ interface CampaignResultsData {
 
 async function fetchCampaignResults(campaignId: string): Promise<CampaignResultsData> {
   // 1. Fetch campaign with wind farm info
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const db = supabase as any;
+  const db = supabase;
   const { data: campaignRow, error: campaignErr } = await db
     .from('campaign')
     .select('id, name, created_at, wind_farm:wind_farm_id(id, name)')

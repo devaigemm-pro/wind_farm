@@ -231,7 +231,7 @@ async function fetchReportData(inspectionId: string) {
   const { data: inspector } = await supabase
     .from('profiles')
     .select('name, last_name, email')
-    .eq('id', inspection.inspector_id)
+    .eq('id', inspection.inspector_id ?? '')
     .single();
 
   const inspectorInfo: InspectorInfo = {

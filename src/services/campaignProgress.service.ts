@@ -4,9 +4,10 @@ import { CLEANING_ZONE_CATALOG } from '@/constants/cleaning-zones';
 import { HOIST_CERT_CATALOG } from '@/constants/hoist-certification-steps';
 import { REPAIR_STAGE_CATALOG, SAN_PEDRO_V2_BY_CODE, isSanPedroV2 } from '@/constants/repair-stages';
 import { HOIST_BRAKE_ALTERNATIVES } from '@/services/hoistCertification.service';
+import type { Database } from '@/types/supabase';
+type TableName = keyof Database['public']['Tables'];
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * Daily progress of the repair, cleaning and hoist-certification campaigns of a
@@ -79,13 +80,13 @@ async function readChunk(table: string, cols: string, column: string, chunk: str
   {
     for (let from = 0; ; from += 1000) {
       const { data, error } = await db
-        .from(table)
+        .from(table as TableName)
         .select(cols)
         .in(column, chunk)
         .order('id')
         .range(from, from + 999);
       if (error) throw new Error(error.message);
-      const rows = (data as Row[] | null) ?? [];
+      const rows = (data as unknown as Row[] | null) ?? [];
       out.push(...rows);
       if (rows.length < 1000) break;
     }

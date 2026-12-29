@@ -1,7 +1,6 @@
 import { supabase } from '@/lib/supabase';
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 /**
  * Report types stored in `report.type` (CHECK report_type_check, see

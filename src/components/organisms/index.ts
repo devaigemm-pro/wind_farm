@@ -12,7 +12,8 @@ export type { LayoutProps } from './Layout';
 
 export { ConfirmDialog } from './ConfirmDialog';
 export type { ConfirmDialogProps } from './ConfirmDialog';
-export { DeleteWindFarmDialog, windFarmDeleteErrorMessage } from './DeleteWindFarmDialog';
+export { DeleteWindFarmDialog } from './DeleteWindFarmDialog';
+export { windFarmDeleteErrorMessage } from '@/utils/windFarmDeleteError';
 export type { DeleteWindFarmDialogProps } from './DeleteWindFarmDialog';
 
 export { ToastContainer } from './ToastContainer';

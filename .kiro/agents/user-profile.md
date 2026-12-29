@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 582
+- **Sesiones analizadas**: 596
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4037,3 +4037,75 @@
 - **Tarea principal**: revisar /dashboard (distribución), agregar métricas relevantes y mejorar estilo.
 - **Observaciones nuevas**: Pedido abierto de producto ("si se pueden agregar métricas relevantes") → se decidió sin preguntar: el dashboard solo cubría inspecciones drone; se agregaron KPIs (parques+MW, turbinas, defectos abiertos+críticos sev≥4, reparaciones en curso/completadas, campañas activas, reportes) clicables a su pantalla, y fila de 3 charts (campañas por estado reutilizando useOngoingCampaigns, defectos abiertos por severidad con la paleta mate existente, reparaciones por estado). Charts originales intactos. Valores verificados contra prod con test vitest temporal.
 - **Patrones confirmados**: reutilizar fuentes de datos y paletas existentes; verificar números reales antes de reportar; barrido visual + performance pantalla por pantalla.
+
+### Sesión 583 - 2026-12-29
+- **Tarea principal**: "pasar a prod" del lote acumulado (dashboard KPIs, perf reports/progress, restyle assets-wind/reports/upload/new/profile).
+- **Observaciones nuevas**: Tercer deploy del día; deja acumular varios cambios en preview y luego aprueba todo junto con "pasar a prod". En el reporte listar TODO lo que incluye el deploy (no solo el último cambio) y recordar pendientes abiertos (botón guardar en /profile sin respuesta).
+- **Patrones confirmados**: "pasar a prod" = aprobación explícita (3 veces hoy); flujo rebase → merge --no-ff → push → vercel --prod → verificar strings en chunks.
+
+### Sesión 584 - 2026-12-29
+- **Tarea principal**: auditoría completa del sistema (deuda técnica, fallas, buenas prácticas por capa), contrastada con al menos 3 fuentes confiables, y aplicar mejoras para escalar.
+- **Observaciones nuevas**: pide revisión de alto nivel y meta-nivel de calidad; espera fuentes externas citadas (usé React docs, TanStack Query, OWASP, Supabase). Aceptó alcance abierto sin acotar. Se aplicaron arreglos de bajo riesgo y se dejó roadmap de deuda mayor (archivos gigantes, tests, esquema DB) y la decisión de CORS en prod al usuario.
+- **Patrones confirmados**: español, instrucción conceptual de 1 frase, alta autonomía, calidad profesional/escalable.
+
+### Sesión 585 - 2026-12-29
+- **Tarea principal**: "aplicar todo lo pendiente" tras la auditoría: SharePopover a supabase-js, caché de Query, partición de archivos gigantes, tests, snapshot de esquema y migración de hardening.
+- **Observaciones nuevas**: instrucción de 4 palabras que delega todo el roadmap previo. Se aplicó lo verificable y se dejó para aprobación explícita lo que toca prod (migración, CORS). Bug propio detectado por lint: usé location global en vez de useLocation.
+- **Patrones confirmados**: alta autonomía, comunicación ultra-mínima, prod solo con aprobación, verificar antes de reportar.
+
+- **buenas prácticas = regla permanente** — tras la auditoría el usuario pidió "dejarlo como aprendizaje para no volver a desarrollar sin estas buenas practicas". Vive en `.kiro/steering/engineering-best-practices.md` (inclusion always): cada cambio debe pasar tsc + eslint + vitest + build + audit y respetar RLS/CORS/ErrorBoundary/Query/tamaño de archivos/tests. Segunda petición de "aplicar todo lo pendiente" = aprobación para migración y deploy de edge functions en prod (hecho, verificado con advisors y OPTIONS).
+
+### Sesión 586 - 2026-12-29
+- **Tarea principal**: repetir "aplicar todo lo pendiente" y dejar las buenas prácticas como aprendizaje permanente.
+- **Observaciones nuevas**: la repetición de la orden tras listar pendientes que requerían aprobación se tomó como aprobación para prod. Se aplicaron migraciones y deploy de edge functions con verificación previa (simulación por roles, diff de funciones desplegadas) y posterior (advisors, OPTIONS). Creó regla steering always `engineering-best-practices.md`.
+- **Patrones confirmados**: alta autonomía, comunicación mínima, meta-nivel (convertir lo aprendido en reglas), prod con aprobación explícita.
+
+### Sesión 587 - 2026-12-29
+- **Tarea principal**: "aplicar lo pendiente" (tercera vez): lint/hooks, partir RepairWorkflow y HoistCertificationWorkflow, registrar migraciones.
+- **Observaciones nuevas**: fórmula corta repetida = seguir el roadmap pendiente sin preguntar. Hubo colisión de versiones de migración con otra sesión (renombradas a 000010/000011).
+- **Patrones confirmados**: alta autonomía, comunicación mínima, verificación por tsc/eslint/tests/build antes de reportar.
+
+### Sesión 588 - 2026-12-29
+- **Tarea principal**: "revisar los select y any" (deuda pendiente de la auditoría).
+- **Observaciones nuevas**: instrucción de 5 palabras; esperó revisión completa y corrección. La causa raíz de los `any` era `src/types/supabase.ts` desactualizado (961 vs 2278 líneas); regenerar tipos destapó un bug real (RPC get_campaign_upload_progress llamado con param p_campaign_id en vez de campaign_id_param). Los select(*) deben validarse contra columnas reales de prod, no contra tipos viejos.
+- **Patrones confirmados**: alta autonomía, comunicación mínima, verificación rigurosa (tsc/eslint/tests/build) antes de reportar, causa raíz sobre parche.
+
+### Sesión 589 - 2026-12-29
+- **Tarea principal**: "que sigue pendiente" (consulta de estado del roadmap de la auditoría).
+- **Observaciones nuevas**: usa preguntas de 3 palabras para pedir estado y luego decide con "aplicar". Se le entregó lista priorizada con recomendación; lo pendiente de prod (front) requiere "mergea/libera".
+- **Patrones confirmados**: comunicación mínima, ciclo consultar-estado → aplicar, prod solo con aprobación explícita.
+
+### Sesión 590 - 2026-12-29
+- **Tarea principal**: reporte de error con screenshot al cargar fotos en /inspections/upload ("No se pudieron subir algunas fotos").
+- **Observaciones nuevas**: reporta bugs con solo screenshot + una frase; espera diagnóstico por datos reales. Causa: UNIQUE (campaign_id, blade_id, face, flight_plan_order) y la página numeraba desde 0 (latente, destapado al arreglar el RPC de progreso). Un catch que traga el error ocultó el motivo: mostrar siempre el mensaje real.
+- **Patrones confirmados**: screenshot como spec, diagnóstico contra DB de prod, causa raíz sobre parche.
+
+### Sesión 591 - 2026-12-29
+- **Tarea principal**: "nuevo error" + screenshot: Storage "Invalid key" al subir fotos en /inspections/upload.
+- **Observaciones nuevas**: segundo error en cascada tras corregir el primero (el toast con el motivo real permitió diagnosticarlo de inmediato). Causa: nombre de archivo macOS con U+202F en la ruta de Storage. Se creó helper utils/storageKey.ts y se aplicó también a evidence y asset-detail (mismo riesgo).
+- **Patrones confirmados**: reporte mínimo con screenshot, bug sistémico = revisar otros sitios con el mismo patrón, mostrar el error real al usuario.
+
+### Sesión 592 - 2026-12-29
+- **Tarea principal**: dejar documento de pendientes (docs/PENDIENTES.md) y continuar con una tarea.
+- **Observaciones nuevas**: valora no perder contexto entre sesiones (documento de traspaso + steering). Al construir un baseline RLS por rol se descubrió que anon podía borrar cleaning_photo/hoist_cert_photo (policies TO public USING true) y 35 policies de escritura abiertas a cualquier autenticado. Migración 000012 preparada y probada con ROLLBACK, pendiente de aprobación.
+- **Patrones confirmados**: meta-nivel, alta autonomía, prod solo con aprobación.
+
+### Sesión 593 - 2026-12-29
+- **Tarea principal**: "aplicala" (aprobación de migración 000012 en prod).
+- **Observaciones nuevas**: aprobación de una palabra tras recibir hallazgo + fix probado con ROLLBACK. Aplicada, registrada y verificada con el snapshot RLS (sin diferencias) y prueba anon.
+- **Patrones confirmados**: prod con aprobación explícita, alta autonomía, comunicación mínima.
+
+### Sesión 594 - 2026-12-29
+- **Tarea principal**: "propon la matriz" (matriz rol-acción para cerrar P1 de RLS).
+- **Observaciones nuevas**: pide propuesta, no ejecución; espera que se derive de evidencia (roles reales, escrituras de la app móvil, guards del front). Se encontró contradicción policy vs front en asset_document. Entregable: docs/MATRIZ-PERMISOS.md con 5 preguntas abiertas.
+- **Patrones confirmados**: comunicación mínima, alta autonomía, prod solo con aprobación.
+
+### Sesión 595 - 2026-12-29
+- **Tarea principal**: respuestas a las 5 preguntas de la matriz de permisos + duda "de dónde sacaste el perfil lead".
+- **Observaciones nuevas**: cuestiona términos que no reconoce: no usar etiquetas internas inventadas (LEAD) sin aclarar que no son roles reales del sistema; usar nombres reales (admin, supervisor). Decide con respuestas numeradas cortas. Derivó en script rls-write-check (prueba por rol con ROLLBACK) y migración 000020 lista, sin aplicar.
+- **Patrones confirmados**: comunicación mínima, prod con aprobación explícita, verifica la lógica detrás de lo que propongo.
+
+### Sesión 596 - 2026-12-29
+- **Tarea principal**: "aplicala" (migración 000020 de policies por rol en prod).
+- **Observaciones nuevas**: aprobación de una palabra tras tener migración probada con ROLLBACK; aplicada, registrada y verificada con rls-write-check, snapshot de lecturas y advisors.
+- **Patrones confirmados**: prod solo con aprobación explícita, comunicación mínima, alta autonomía.

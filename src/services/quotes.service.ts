@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 import { DEFECT_TYPE_DISPLAY_LABELS, BLADE_POSITION_LABELS } from '@/types';
 import { buildCampaignAnnotationCodeMap, isUuid } from './defectNumbering';
 import type {
@@ -497,7 +496,7 @@ export const quotesService = {
   async getRepairCampaign(quoteId: string): Promise<RepairCampaign | null> {
     const { data, error } = await db
       .from('campaign')
-      .select('*')
+      .select('id,name,wind_farm_id,created_by,created_at,updated_at,status,type,turbine_id,quote_id,report_comment,report_recommendation,hoist_details,parent_campaign_id')
       .eq('quote_id', quoteId)
       .eq('type', 'repair')
       .order('created_at', { ascending: false })
@@ -638,6 +637,10 @@ async function createRepairCampaign(quote: Quote, userId: string | null): Promis
     const dateLabel = `${String(now.getDate()).padStart(2, '0')}-${String(now.getMonth() + 1).padStart(2, '0')}-${now.getFullYear()}`;
     const name = `${ci} - ${turbineName} - ${dateLabel}`;
 
+    if (!quote.wind_farm_id) {
+      console.error('[quotes.service] Cannot create repair campaign: quote has no wind farm', quote.id);
+      return;
+    }
     const { error } = await db.from('campaign').insert({
       type: 'repair',
       name,

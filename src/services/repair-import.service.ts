@@ -1,6 +1,5 @@
 import { supabase } from '@/lib/supabase';
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const db = supabase as any;
+const db = supabase;
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -223,7 +222,7 @@ interface CampaignRef {
 async function getOrCreateRepairCampaign(
   cache: Map<string, CampaignRef>,
   turbineId: string,
-  windFarmId: string | null,
+  windFarmId: string,
   turbineName: string,
   userId: string | null,
 ): Promise<CampaignRef> {
@@ -395,13 +394,15 @@ export const repairImportService = {
         // 4. Defect. distance_from_root now comes directly from the Excel
         //    ("Ubicacion del daño" column, in mm) via parseUbicacion. The external
         //    identifier ("DAÑO 1") is stored verbatim in defect_identifier.
+        const distanceFromRoot = parseUbicacion(row.ubicacionDanio);
+        if (distanceFromRoot === null) throw new Error('Ubicación del daño vacía o inválida');
         const { data: defect, error: defectErr } = await db
           .from('defect')
           .insert({
             inspection_id: inspectionId,
             type,
             severity: 3,
-            distance_from_root: parseUbicacion(row.ubicacionDanio),
+            distance_from_root: distanceFromRoot,
             side: lado || null,
             description: null,
             defect_identifier: defectIdentifier,

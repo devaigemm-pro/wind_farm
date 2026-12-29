@@ -59,8 +59,7 @@ async function getFilteredBladeIds(
   const needsFilter = filters.farms?.length || filters.models?.length;
   if (!needsFilter) return null; // null means "no filter needed"
 
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const db = supabase as any;
+  const db = supabase;
 
   const query = db.from('blade').select('id, turbine:turbine_id(id, model, wind_farm_id)');
 
@@ -97,8 +96,7 @@ export const dashboardService = {
       return ALL_STAGES.map((stage) => ({ stage, count: 0 }));
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = supabase as any;
+    const db = supabase;
     let query = db.from('inspection').select('id, stage, blade_id');
 
     // Apply blade-level filters (farm, model)
@@ -136,8 +134,7 @@ export const dashboardService = {
       return [];
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = supabase as any;
+    const db = supabase;
     let query = db.from('defect').select('id, type, severity, inspection_id');
 
     // Apply severity filter
@@ -198,8 +195,7 @@ export const dashboardService = {
       return generateEmptyMonths();
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = supabase as any;
+    const db = supabase;
     let query = db.from('inspection').select('id, stage, scheduled_date, blade_id');
 
     // Apply blade-level filters
@@ -267,8 +263,7 @@ export const dashboardService = {
       ];
     }
 
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = supabase as any;
+    const db = supabase;
 
     // Get all blades, optionally filtered
     const bladeQuery = db.from('blade').select('id, turbine:turbine_id(id, model, wind_farm_id)');
