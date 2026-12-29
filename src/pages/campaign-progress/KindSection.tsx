@@ -12,7 +12,7 @@ import {
 import * as s from './CampaignProgress.styles';
 import { CampaignTable } from './CampaignTable';
 import { ProgressCharts } from './ProgressCharts';
-import { KIND_COLOR, KIND_KEYS, buildSeries, formatDelta, shiftDay } from './progressView';
+import { KIND_COLOR, KIND_KEYS, buildSeries, formatDelta, itemsKey, shiftDay } from './progressView';
 
 /** One campaign type: header + export, quick stats, charts and campaign table. */
 export function KindSection({
@@ -72,7 +72,7 @@ export function KindSection({
         <span>
           {t('progress.kpiToday')}:{' '}
           <strong style={s.summaryMetaStrong}>
-            {stats.today} {t(keys.items)}
+            {stats.today} {t(itemsKey(kind, stats.today))}
           </strong>
         </span>
       </div>

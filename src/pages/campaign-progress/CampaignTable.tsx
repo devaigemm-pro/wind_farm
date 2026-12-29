@@ -8,6 +8,7 @@ import { ProgressBar, StatusChip } from './ProgressBits';
 import {
   DONE_COLOR,
   KIND_KEYS,
+  itemsKey,
   campaignRows,
   colorAt,
   formatDelta,
@@ -86,7 +87,7 @@ export function CampaignTable({ kind, campaigns, today }: { kind: ProgressKind; 
             return (
               <Fragment key={c.id}>
                 <tr style={{ cursor: 'pointer', background: isOpen ? '#FBFCFD' : undefined }} onClick={() => toggle(c.id)}>
-                  <td style={s.td}>
+                  <td style={{ ...s.td, minWidth: 230 }}>
                     <button
                       type="button"
                       style={s.expandBtn}
@@ -145,7 +146,7 @@ export function CampaignTable({ kind, campaigns, today }: { kind: ProgressKind; 
                           <StatusChip status={st} />
                         </td>
                         <td style={s.tdNum}>
-                          {Math.min(u.doneAt.length, u.total)}/{u.total} {t(keys.items)}
+                          {Math.min(u.doneAt.length, u.total)}/{u.total} {t(itemsKey(kind, u.total))}
                         </td>
                         <td style={s.td}>
                           <ProgressBar pct={unitPct(u)} color={UNIT_BAR[st]} />

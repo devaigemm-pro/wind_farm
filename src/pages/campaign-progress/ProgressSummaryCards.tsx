@@ -4,7 +4,7 @@ import { useLanguage } from '@/components/design-system';
 import type { ProgressCampaign, ProgressKind } from '@/services/campaignProgress.service';
 import * as s from './CampaignProgress.styles';
 import { ProgressBar } from './ProgressBits';
-import { KIND_COLOR, KIND_KEYS, formatDelta, kindSummary, shortDay } from './progressView';
+import { KIND_COLOR, KIND_KEYS, formatDelta, itemsKey, kindSummary, shortDay } from './progressView';
 
 const KIND_ICON: Record<ProgressKind, ReactNode> = {
   repair: <Wrench size={16} />,
@@ -66,7 +66,7 @@ export function ProgressSummaryCards({
                   <>
                     {t('progress.lastDay')} ({shortDay(sum.lastDay.day)}):{' '}
                     <span style={s.summaryMetaStrong}>{formatDelta(sum.lastDay.delta)}</span> · {sum.lastDay.items}{' '}
-                    {t(keys.items)}
+                    {t(itemsKey(k, sum.lastDay.items))}
                   </>
                 ) : (
                   t('progress.noActivityYet')

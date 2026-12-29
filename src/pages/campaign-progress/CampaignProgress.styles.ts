@@ -141,7 +141,7 @@ export const tableCard: CSSProperties = {
   overflowX: 'auto',
   boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
 };
-export const table: CSSProperties = { width: '100%', minWidth: 720, borderCollapse: 'collapse', fontSize: 13 };
+export const table: CSSProperties = { width: '100%', minWidth: 900, borderCollapse: 'collapse', fontSize: 13 };
 export const th: CSSProperties = {
   textAlign: 'left',
   padding: '10px 12px',

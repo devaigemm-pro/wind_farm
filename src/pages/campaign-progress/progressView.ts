@@ -28,11 +28,13 @@ export const KIND_COLOR: Record<ProgressKind, string> = {
   hoist: PALETTE[2]!,
 };
 
-export const KIND_KEYS: Record<ProgressKind, { title: string; unit: string; items: string }> = {
-  repair: { title: 'progress.repairs', unit: 'progress.unitRepairs', items: 'progress.itemsRepairs' },
-  cleaning: { title: 'progress.cleaning', unit: 'progress.unitTurbines', items: 'progress.itemsCleaning' },
-  hoist: { title: 'progress.hoist', unit: 'progress.unitTurbines', items: 'progress.itemsHoist' },
+export const KIND_KEYS: Record<ProgressKind, { title: string; unit: string; items: string; itemOne: string }> = {
+  repair: { title: 'progress.repairs', unit: 'progress.unitRepairs', items: 'progress.itemsRepairs', itemOne: 'progress.itemOneRepairs' },
+  cleaning: { title: 'progress.cleaning', unit: 'progress.unitTurbines', items: 'progress.itemsCleaning', itemOne: 'progress.itemOneCleaning' },
+  hoist: { title: 'progress.hoist', unit: 'progress.unitTurbines', items: 'progress.itemsHoist', itemOne: 'progress.itemOneHoist' },
 };
+/** Translation key of the item label for a count (singular when exactly 1). */
+export const itemsKey = (kind: ProgressKind, n: number) => (n === 1 ? KIND_KEYS[kind].itemOne : KIND_KEYS[kind].items);
 
 export const KINDS: ProgressKind[] = ['repair', 'cleaning', 'hoist'];
 
