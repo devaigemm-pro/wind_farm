@@ -11,9 +11,9 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 
 **Solo en la rama de sesión / preview local (NO en producción del front):** tipos regenerados, `select` explícitos, 0 `any`, `ErrorBoundary`, `SharePopover` sobre supabase-js, `RepairWorkflow` y `HoistCertificationWorkflow` divididos, fix de Cargas (orden de `flight_plan_order` + nombre de archivo saneado), CI bloqueante, zod 4.
 
-**Preparado y probado, NO aplicado:** `supabase/migrations/20261229000012_restrict_public_delete_policies.sql` (ver P0).
+**Aplicado en producción (P0, 2026-12-29):** `20261229000012_restrict_public_delete_policies` (registrada con `migration repair`). Verificado: anon borra 0 filas; el snapshot RLS por rol no cambió (`docs/rls-baseline.json` vs después: sin diferencias).
 
-## Prioridad 0 — Seguridad (requiere "aplícalo")
+## Prioridad 0 — Seguridad (APLICADO)
 
 ### P0. Borrado anónimo en `cleaning_photo` y `hoist_cert_photo`
 - Hallazgo: las policies `cleaning_photo_delete` y `hoist_photo_delete` son `FOR DELETE TO public USING (true)`. El rol `anon` (la clave publicable que viaja en el front) pudo borrar filas sin iniciar sesión. Se comprobó dentro de una transacción con ROLLBACK; los datos no se tocaron (175 filas en `cleaning_photo`).
@@ -60,7 +60,6 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 Todos los scripts de Supabase requieren `set -a; . ./.env.production.local; set +a` en el mismo comando.
 
 ## Orden recomendado para la próxima sesión
-1. Aplicar P0 (un comando, ya probado).
-2. P2a (probar en navegador) y P2b (producción) si todo está bien.
-3. P1 con el método seguro, decidiendo primero la matriz rol-acción con el usuario.
-4. P3a (tests de render) antes de tocar P3c.
+1. P2a (probar en navegador) y P2b (producción) si todo está bien.
+2. P1 con el método seguro, decidiendo primero la matriz rol-acción con el usuario.
+3. P3a (tests de render) antes de tocar P3c.
