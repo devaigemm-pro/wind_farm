@@ -21,6 +21,7 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 - Para aplicar: `set -a; . ./.env.production.local; set +a; supabase db query --linked -f supabase/migrations/20261229000012_restrict_public_delete_policies.sql`, luego `supabase migration repair --status applied 20261229000012 --linked` y `node scripts/rls-snapshot.mjs /tmp/after.json` para comparar con `docs/rls-baseline.json`.
 
 ### P1. 35 policies de escritura con condición `true` (cualquier usuario autenticado)
+- **Matriz propuesta, pendiente de aprobación: `docs/MATRIZ-PERMISOS.md`** (incluye 5 preguntas abiertas).
 - Listado (tabla/acción): annotation (INSERT/UPDATE/DELETE), annotation_comment (INSERT/DELETE), asset_document (ALL), campaign (ALL), defect (INSERT/UPDATE x2/DELETE), defect_comment (DELETE), defect_import / defect_import_row (INSERT), inspection (UPDATE x2), inspection_photo (ALL + INSERT), quote / quote_item / work_order (INSERT/UPDATE/DELETE), repair, repair_photo, repair_stage, report (DELETE x2, UPDATE).
 - Varias se llaman "Supervisors and admins can manage ..." pero la condición es `true`: un técnico puede modificarlas. Contra OWASP A01 (deny by default, least privilege).
 - Es decisión de producto: definir qué rol puede qué acción (el helper existente es `get_user_role()` / `user_has_any_role(text[])`). Hay que revisar también la app móvil (`~/Documents/Kiro/wind_farm_drone`) antes de restringir.
