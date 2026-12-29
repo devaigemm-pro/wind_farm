@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 571
+- **Sesiones analizadas**: 573
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3982,3 +3982,13 @@
 - **Tarea principal**: En /inspections/ongoing mostrar el estado de todos los tipos de campañas (reparación, limpieza, certificación polipastos) con sus estados.
 - **Observaciones nuevas**: Se resolvió con pestañas por tipo sobre el kanban existente (mismas tarjetas por parque), 3 columnas open/in_progress/done por tipo. Campañas hoist: mostrar el grupo (hoist_certification_group) con avance N/M; sus hijas hoist_certification (parent_campaign_id) no se listan sueltas; estado del grupo = regla de HoistCampaignGroup. Verificar consultas con REST + service role cuando no hay login.
 - **Patrones confirmados**: pedido conceptual de 1 frase con URL local, reutilizar componentes/estilos existentes, alta autonomía.
+
+### Sesión 572 - 2026-12-29
+- **Tarea principal**: "pasar a prod" — deploy de registro de reportes, buscador de usuarios y tablero de campañas.
+- **Observaciones nuevas**: "pasar a prod" = misma aprobación que "aplicar en prod". Flujo: commit pendientes → rebase origin/main → merge --no-ff a main → push → `vercel --prod --yes` → volver a la session branch. Vercel ahora también aliasa https://insight.core-tec.cl (no respondió desde la máquina local; wind-farm-eight.vercel.app sí). Verificar buscando strings nuevas en los chunks servidos (design-system-*.js contiene i18n).
+- **Patrones confirmados**: aprobación de deploy en 2-3 palabras, deploy manual con Vercel CLI.
+
+### Sesión 573 - 2026-12-29
+- **Tarea principal**: /admin/users demoraba en cargar lista, parques y roles.
+- **Observaciones nuevas**: Reporta lentitud con URL de prod; causa típica en este repo = N+1 (hooks por fila). Fix: embedding PostgREST (profiles → user_roles / wind_farm_user tienen FK a profiles) en una consulta, seed de caches react-query por usuario, staleTime al catálogo vía Edge Function. Validar RLS simulando admin con set_config jwt claims + set local role authenticated.
+- **Patrones confirmados**: URL + síntoma en 1 frase, ir a la causa raíz, no deployar sin aprobación.
