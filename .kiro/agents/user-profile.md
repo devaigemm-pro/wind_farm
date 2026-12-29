@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 607
+- **Sesiones analizadas**: 608
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4164,3 +4164,8 @@
 - **Tarea principal**: "actualizada" (tercer intento de poner la sb_secret en .env.production.local).
 - **Observaciones nuevas**: quedó correcto a la tercera: sb_secret_ (largo 41), REST devuelve 17 filas, 401 con User-Agent de navegador. El usuario avisa con una palabra tras cada intento; verificar por comportamiento (filas) además del prefijo.
 - **Patrones confirmados**: acciones manuales del usuario con aviso mínimo; verificación por el agente.
+
+### Sesión 608 - 2026-12-29
+- **Tarea principal**: "que mas queda pendiente de los pendientes.md?" (consulta de estado).
+- **Observaciones nuevas**: al leer el documento de traspaso estaba desordenado y contradictorio tras muchas actualizaciones incrementales; se reescribió consolidado (resuelto / requiere al usuario / puedo hacer yo / decidido). Regla: un documento de pendientes debe reescribirse cuando acumula parches, no seguir apilando secciones.
+- **Patrones confirmados**: consulta corta de estado → respuesta con lista priorizada y separando lo que depende del usuario.
