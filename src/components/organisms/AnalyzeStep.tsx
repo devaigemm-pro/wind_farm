@@ -836,8 +836,9 @@ const panelStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   background: C.bg,
-  borderRadius: 8,
-  boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
+  border: '1px solid #e2e8f0',
+  borderRadius: 12,
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
   margin: '8px 4px',
   overflow: 'hidden',
 };
