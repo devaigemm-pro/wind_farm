@@ -13,7 +13,7 @@ export interface DocumentDropboxProps {
 }
 
 export function DocumentDropbox({ windFarmId }: DocumentDropboxProps) {
-  const { role } = useAuth();
+  const { hasAnyRole } = useAuth();
   const toast = useToast();
   const { t } = useLanguage();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -21,8 +21,9 @@ export function DocumentDropbox({ windFarmId }: DocumentDropboxProps) {
   const uploadMutation = useUploadDocument();
   const deleteMutation = useDeleteDocument();
 
-  const canUpload = role !== 'supervisor';
-  const canDelete = role !== 'supervisor';
+  // Same rule as the DB policy on asset_document (admin and supervisor manage documents).
+  const canUpload = hasAnyRole(['admin', 'supervisor']);
+  const canDelete = canUpload;
 
   const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
