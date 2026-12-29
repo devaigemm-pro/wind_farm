@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 615
+- **Sesiones analizadas**: 616
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4208,3 +4208,8 @@
 - **Tarea principal**: "hazlo" (partir AnnotateStep con verificación en navegador sobre la base local).
 - **Observaciones nuevas**: técnica que funcionó para partir un componente con estado entrelazado sin romper su ciclo de vida: mover TODO el estado/efectos a un único hook (mismo dueño, mismo orden de hooks) y repartir solo el JSX en regiones sin estado que reciben el view-model. Verificación: capturar outerHTML en 11 estados antes/después (normalizando el rect medido y el orden de declaraciones style) + diff de píxeles + una escritura real (anotación con mismas coordenadas). Ojo: pnpm run build deja dist apuntando a prod por las VITE_* heredadas.
 - **Patrones confirmados**: aprobación de una palabra, alta autonomía, verificación rigurosa antes de reportar.
+
+### Sesión 616 - 2026-12-29
+- **Tarea principal**: "pasar a prod" (liberar la partición de AnnotateStep).
+- **Observaciones nuevas**: las URLs individuales de deploy de Vercel están protegidas (redirigen a login); para verificar a qué deploy apunta producción usar `vercel alias ls` y revisar el contenido del bundle en el alias público.
+- **Patrones confirmados**: "pasar a prod" = aprobación explícita; gates → rebase → merge --no-ff → push → vercel --prod → verificación.
