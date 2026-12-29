@@ -53,19 +53,37 @@ export function SubassetsSelectionPanel({
   const thStyle: CSSProperties = {
     padding: 'var(--space-2) var(--space-3)',
     textAlign: 'left',
-    fontSize: 'var(--text-xs)',
+    fontSize: '11px',
     fontWeight: 600,
-    color: 'var(--color-neutral-600)',
-    borderBottom: '1px solid #E5E7EB',
+    color: 'var(--color-neutral-500)',
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    backgroundColor: 'var(--color-neutral-50)',
+    borderBottom: '1px solid var(--color-neutral-200)',
     whiteSpace: 'nowrap',
+    position: 'sticky',
+    top: 0,
+    zIndex: 1,
   };
-
   const tdStyle: CSSProperties = {
     padding: 'var(--space-2) var(--space-3)',
-    borderBottom: '1px solid #E5E7EB',
-    color: 'var(--color-neutral-800)',
+    borderBottom: '1px solid var(--color-neutral-100)',
+    color: 'var(--color-neutral-700)',
     verticalAlign: 'middle',
   };
+  const pillStyle = (active: boolean): CSSProperties => ({
+    display: 'inline-block',
+    minWidth: '24px',
+    textAlign: 'center',
+    padding: '2px 8px',
+    borderRadius: '12px',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    fontVariantNumeric: 'tabular-nums',
+    backgroundColor: active ? 'rgba(217, 119, 6, 0.10)' : 'var(--color-neutral-100)',
+    color: active ? '#92400E' : 'var(--color-neutral-500)',
+  });
+  const muted = <span style={{ color: 'var(--color-neutral-400)' }}>—</span>;
 
   const rowStyle: CSSProperties = {
     cursor: 'pointer',
@@ -95,7 +113,7 @@ export function SubassetsSelectionPanel({
   if (isLoading) {
     return (
       <div style={containerStyle}>
-        <div style={headerLabelStyle}>Subassets</div>
+        <div style={headerLabelStyle} />
         {Array.from({ length: 7 }).map((_, i) => (
           <div key={i} style={{ marginBottom: '4px' }}>
             <Skeleton variant="rect" height="44px" width="100%" />
@@ -108,9 +126,8 @@ export function SubassetsSelectionPanel({
   if (data.length === 0) {
     return (
       <div style={containerStyle}>
-        <div style={headerLabelStyle}>Subassets</div>
-        <div style={{ padding: 'var(--space-4)', color: 'var(--color-neutral-500)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
-          No hay turbinas disponibles para este parque.
+        <div style={{ padding: 'var(--space-8) var(--space-4)', color: 'var(--color-neutral-500)', fontSize: 'var(--text-sm)', textAlign: 'center' }}>
+          {t('newInspection.noTurbines')}
         </div>
       </div>
     );
@@ -143,10 +160,10 @@ export function SubassetsSelectionPanel({
               </div>
             </th>
             <th style={{ ...thStyle, width: '30px' }}></th>
-            <th style={thStyle}>Name</th>
-            <th style={thStyle}>Model</th>
-            <th style={thStyle}>Last inspection</th>
-            <th style={thStyle}>Last defects detected</th>
+            <th style={thStyle}>{t('newInspection.colName')}</th>
+            <th style={thStyle}>{t('newInspection.colModel')}</th>
+            <th style={thStyle}>{t('newInspection.colLastInspection')}</th>
+            <th style={{ ...thStyle, textAlign: 'center' }}>{t('newInspection.colLastDefects')}</th>
           </tr>
         </thead>
         <tbody>
@@ -157,7 +174,7 @@ export function SubassetsSelectionPanel({
                 key={row.id}
                 style={{ ...rowStyle, backgroundColor: isSelected ? 'rgba(90, 143, 90, 0.06)' : undefined }}
                 onClick={() => handleRowToggle(row.id)}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-neutral-50)'; }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = isSelected ? 'rgba(90, 143, 90, 0.10)' : 'rgba(90, 143, 90, 0.04)'; }}
                 onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = isSelected ? 'rgba(90, 143, 90, 0.06)' : ''; }}
               >
                 <td style={tdStyle}>
@@ -170,12 +187,16 @@ export function SubassetsSelectionPanel({
                   </div>
                 </td>
                 <td style={tdStyle}>
-                  <Wind size={16} color="var(--color-neutral-500)" />
+                  <Wind size={16} color={isSelected ? '#5A8F5A' : 'var(--color-neutral-400)'} />
                 </td>
-                <td style={{ ...tdStyle, fontWeight: 500 }}>{row.name}</td>
-                <td style={tdStyle}>{row.model ?? '—'}</td>
-                <td style={tdStyle}>{row.lastInspectionDate ?? '—'}</td>
-                <td style={{ ...tdStyle, textAlign: 'center' }}>{row.lastDefectsCount}</td>
+                <td style={{ ...tdStyle, fontWeight: 600, color: '#111827' }}>{row.name}</td>
+                <td style={tdStyle}>{row.model ?? muted}</td>
+                <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                  {row.lastInspectionDate ?? muted}
+                </td>
+                <td style={{ ...tdStyle, textAlign: 'center' }}>
+                  <span style={pillStyle(row.lastDefectsCount > 0)}>{row.lastDefectsCount}</span>
+                </td>
               </tr>
             );
           })}

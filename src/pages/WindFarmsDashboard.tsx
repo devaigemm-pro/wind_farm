@@ -13,7 +13,7 @@ import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/components/design-system';
 import { defectsService } from '@/services/defects.service';
 import { generateDefectsXLSX, downloadBlob } from '@/utils/csv-export';
-import { Wind } from 'lucide-react';
+import { Wind, Fan, Zap, ClipboardCheck } from 'lucide-react';
 import type { WindFarmSortField } from '@/components/organisms/WindFarmsTable';
 
 export function WindFarmsDashboard() {
@@ -94,6 +94,13 @@ export function WindFarmsDashboard() {
   }, [sortedData, page, rowsPerPage]);
 
   const totalCount = sortedData.length;
+  // Summary of the farms visible to the user (respects search + role filter).
+  const summary = useMemo(() => {
+    const turbines = filteredData.reduce((s, r) => s + r.subAssetsCount, 0);
+    const inspections = filteredData.reduce((s, r) => s + r.inspectionsCount, 0);
+    const powerKw = filteredData.reduce((s, r) => s + r.totalPower, 0);
+    return { farms: filteredData.length, turbines, inspections, powerKw };
+  }, [filteredData]);
 
   // Handlers
   const handleSearch = useCallback((query: string) => {
@@ -144,7 +151,56 @@ export function WindFarmsDashboard() {
     flexDirection: 'column',
     height: '100%',
     fontFamily: 'var(--font-family-sans)',
+    backgroundColor: 'var(--color-neutral-50)',
   };
+  const statsRowStyle: React.CSSProperties = {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+    gap: 'var(--space-3)',
+    margin: '0 var(--space-4) var(--space-4)',
+    flexShrink: 0,
+  };
+  const statCardStyle: React.CSSProperties = {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-3)',
+    padding: 'var(--space-3) var(--space-4)',
+    backgroundColor: 'var(--color-neutral-0)',
+    border: '1px solid var(--color-neutral-200)',
+    borderRadius: 'var(--radius-lg)',
+  };
+  const statIconStyle: React.CSSProperties = {
+    width: '36px',
+    height: '36px',
+    borderRadius: '8px',
+    backgroundColor: 'rgba(90, 143, 90, 0.12)',
+    color: '#3F6B3F',
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  };
+  const statValueStyle: React.CSSProperties = {
+    fontSize: 'var(--text-lg)',
+    fontWeight: 700,
+    color: '#111827',
+    lineHeight: 1.1,
+    fontVariantNumeric: 'tabular-nums',
+  };
+  const statLabelStyle: React.CSSProperties = {
+    fontSize: 'var(--text-xs)',
+    color: 'var(--color-neutral-500)',
+  };
+  const powerLabel =
+    summary.powerKw >= 1000
+      ? `${(summary.powerKw / 1000).toLocaleString('en-US', { maximumFractionDigits: 1 })} MW`
+      : `${summary.powerKw.toLocaleString('en-US')} kW`;
+  const stats = [
+    { icon: Wind, value: summary.farms.toLocaleString('en-US'), label: t('windFarms.statFarms') },
+    { icon: Fan, value: summary.turbines.toLocaleString('en-US'), label: t('windFarms.statTurbines') },
+    { icon: Zap, value: powerLabel, label: t('windFarms.statPower') },
+    { icon: ClipboardCheck, value: summary.inspections.toLocaleString('en-US'), label: t('windFarms.statInspections') },
+  ];
 
   const headerStyle: React.CSSProperties = {
     display: 'grid',
@@ -152,6 +208,7 @@ export function WindFarmsDashboard() {
     alignItems: 'center',
     padding: 'var(--space-4) var(--space-4) var(--space-3)',
     flexShrink: 0,
+    gap: 'var(--space-3)',
   };
 
   const titleStyle: React.CSSProperties = {
@@ -173,8 +230,9 @@ export function WindFarmsDashboard() {
     display: 'flex',
     flexDirection: 'column',
     backgroundColor: 'var(--color-neutral-0)',
-    borderRadius: '8px',
-    boxShadow: '0 1px 3px rgba(0, 0, 0, 0.08)',
+    border: '1px solid var(--color-neutral-200)',
+    borderRadius: 'var(--radius-lg)',
+    boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
     margin: '0 var(--space-4) var(--space-4)',
     overflow: 'hidden',
   };
@@ -200,6 +258,23 @@ export function WindFarmsDashboard() {
         </div>
         <div />
       </div>
+
+      {/* Summary */}
+      {!isLoading && (
+        <div style={statsRowStyle}>
+          {stats.map((s) => (
+            <div key={s.label} style={statCardStyle}>
+              <span style={statIconStyle}>
+                <s.icon size={18} />
+              </span>
+              <div>
+                <div style={statValueStyle}>{s.value}</div>
+                <div style={statLabelStyle}>{s.label}</div>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {/* Content Card */}
       <div style={contentStyle}>

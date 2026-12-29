@@ -51,11 +51,32 @@ export interface WindFarmOption {
 
 type Row = Record<string, unknown>;
 
-/** Paged `in` read (PostgREST returns at most 1000 rows per request). */
+/** Max requests in flight per readIn call. */
+const READ_CONCURRENCY = 6;
+
+/**
+ * Paged `in` read (PostgREST returns at most 1000 rows per request).
+ * Id chunks are fetched in PARALLEL (bounded), not one after another: the
+ * dashboard used to chain dozens of sequential round trips.
+ */
 async function readIn(table: string, cols: string, column: string, ids: string[]): Promise<Row[]> {
-  const out: Row[] = [];
   const unique = [...new Set(ids.filter(Boolean))];
-  for (const chunk of chunkArray(unique, 50)) {
+  const chunks = chunkArray(unique, 100);
+  const results: Row[][] = new Array(chunks.length);
+  let next = 0;
+  const worker = async () => {
+    while (next < chunks.length) {
+      const i = next++;
+      results[i] = await readChunk(table, cols, column, chunks[i]!);
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(READ_CONCURRENCY, chunks.length) }, worker));
+  return results.flat();
+}
+
+async function readChunk(table: string, cols: string, column: string, chunk: string[]): Promise<Row[]> {
+  const out: Row[] = [];
+  {
     for (let from = 0; ; from += 1000) {
       const { data, error } = await db
         .from(table)
@@ -112,12 +133,15 @@ async function repairCampaigns(windFarmId: string): Promise<ProgressCampaign[]> 
     ? await readIn('repair', 'id, work_order_id, status, completed_at', 'work_order_id', wos.map((w) => w.id as string))
     : [];
   const repairIds = repairs.map((r) => r.id as string);
-  const stages = repairIds.length
-    ? await readIn('repair_stage', 'id, repair_id, stage_code, optional, enabled', 'repair_id', repairIds)
-    : [];
-  const photos = stages.length
-    ? await readIn('repair_photo', 'id, repair_stage_id, captured_at, created_at', 'repair_stage_id', stages.map((s) => s.id as string))
-    : [];
+  // Stages and photos both hang from the repair (repair_photo.repair_id is
+  // indexed and always matches its stage's repair), so read them in parallel
+  // instead of chaining photos after stages by stage id.
+  const [stages, photos] = repairIds.length
+    ? await Promise.all([
+        readIn('repair_stage', 'id, repair_id, stage_code, optional, enabled', 'repair_id', repairIds),
+        readIn('repair_photo', 'id, repair_stage_id, captured_at, created_at', 'repair_id', repairIds),
+      ])
+    : [[], []];
   const firstPhoto = earliestBy(photos, (p) => p.repair_stage_id as string);
 
   const repairByWo = new Map(repairs.map((r) => [r.work_order_id as string, r]));
@@ -235,8 +259,12 @@ async function hoistCampaigns(windFarmId: string): Promise<ProgressCampaign[]> {
   const kids = await readIn('campaign', 'id, parent_campaign_id, type, turbine:turbine_id ( name )', 'parent_campaign_id', parents.map((p) => p.id as string));
   const children = kids.filter((k) => k.type === 'hoist_certification');
   const ids = children.map((k) => k.id as string);
-  const items = ids.length ? await readIn('hoist_cert_item', 'id, campaign_id, item_code, passed, measurement_value, created_at', 'campaign_id', ids) : [];
-  const photos = ids.length ? await readIn('hoist_cert_photo', 'id, campaign_id, item_code, captured_at, created_at', 'campaign_id', ids) : [];
+  const [items, photos] = ids.length
+    ? await Promise.all([
+        readIn('hoist_cert_item', 'id, campaign_id, item_code, passed, measurement_value, created_at', 'campaign_id', ids),
+        readIn('hoist_cert_photo', 'id, campaign_id, item_code, captured_at, created_at', 'campaign_id', ids),
+      ])
+    : [[], []];
   const firstPhoto = earliestBy(photos, (p) => `${p.campaign_id}|${p.item_code}`);
   const itemRow = new Map(items.map((r) => [`${r.campaign_id}|${r.item_code}`, r]));
 

@@ -45,13 +45,12 @@ export function InspectionConfigForm({
     display: 'flex',
     flexDirection: 'column',
     gap: 'var(--space-4)',
-    padding: 'var(--space-3) 0',
+    padding: 'var(--space-4) 0',
   };
-
   const fieldLabelStyle: CSSProperties = {
     fontSize: 'var(--text-xs)',
-    fontWeight: 500,
-    color: 'var(--color-neutral-600)',
+    fontWeight: 600,
+    color: 'var(--color-neutral-700)',
     fontFamily: 'var(--font-family-sans)',
     marginBottom: 'var(--space-1)',
   };

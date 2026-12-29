@@ -6,6 +6,7 @@ export function useProgressWindFarms() {
   return useQuery({
     queryKey: ['campaign-progress', 'wind-farms'],
     queryFn: () => campaignProgressService.getWindFarms(),
+    staleTime: 5 * 60 * 1000,
   });
 }
 
@@ -15,6 +16,8 @@ export function useCampaignProgress(windFarmId: string | undefined) {
     queryKey: ['campaign-progress', windFarmId],
     queryFn: () => campaignProgressService.getProgress(windFarmId!),
     enabled: !!windFarmId,
+    // Revisiting / switching back to a farm shows cached data instantly.
+    staleTime: 60 * 1000,
     refetchInterval: 5 * 60 * 1000,
   });
 }

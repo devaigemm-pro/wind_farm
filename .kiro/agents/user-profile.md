@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 573
+- **Sesiones analizadas**: 582
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -3992,3 +3992,48 @@
 - **Tarea principal**: /admin/users demoraba en cargar lista, parques y roles.
 - **Observaciones nuevas**: Reporta lentitud con URL de prod; causa típica en este repo = N+1 (hooks por fila). Fix: embedding PostgREST (profiles → user_roles / wind_farm_user tienen FK a profiles) en una consulta, seed de caches react-query por usuario, staleTime al catálogo vía Edge Function. Validar RLS simulando admin con set_config jwt claims + set local role authenticated.
 - **Patrones confirmados**: URL + síntoma en 1 frase, ir a la causa raíz, no deployar sin aprobación.
+
+### Sesión 574 - 2026-12-29
+- **Tarea principal**: "pasar a prod" del fix de carga de /admin/users.
+- **Observaciones nuevas**: Segundo deploy del día con la misma frase; flujo rebase → merge --no-ff → push → vercel --prod funcionó sin fricción. Verificación por string nueva en chunk design-system-*.js.
+- **Patrones confirmados**: "pasar a prod" = aprobación explícita de deploy (2 veces en el día), ciclo corto implementar → preview → prod.
+
+### Sesión 575 - 2026-12-29
+- **Tarea principal**: "mejorar el estilo" de /assets-wind.
+- **Observaciones nuevas**: Segundo pedido estético abierto del día (antes /admin/users): se aplicó el mismo lenguaje visual (fondo neutral-50, tarjeta con borde, header uppercase, ícono verde tintado, pills de conteo #5A8F5A). Se agregaron tarjetas KPI (parques/turbinas/potencia/inspecciones) como extra marcado en el reporte para que pueda pedir quitarlas. Tabs Defectos/Mapa no tocadas.
+- **Patrones confirmados**: pedidos de estilo sin referencia → reutilizar lenguaje visual consistente entre pantallas; 1 frase + URL local.
+
+### Sesión 576 - 2026-12-29
+- **Tarea principal**: "mejorar el estilo" de /inspections/reports.
+- **Observaciones nuevas**: Tercer pedido estético abierto del día (users → assets-wind → reports): está haciendo un barrido visual pantalla por pantalla. Lenguaje visual común ya establecido: fondo neutral-50, tabla en tarjeta con borde/radius-lg, header uppercase 11px, badge de conteo en título, buscador pill con X, chips de filtro con conteo en vez de select, colores por tipo en tonos suaves (mate). Sin cambios funcionales.
+- **Patrones confirmados**: (3+ en el día, confianza alta) pedidos de estilo sin spec → aplicar el mismo lenguaje visual consistente; barrido de calidad por pantalla.
+
+### Sesión 577 - 2026-12-29
+- **Tarea principal**: "mejorar el estilo y distribución de componentes" en /inspections/upload.
+- **Observaciones nuevas**: Cuarto pedido de estilo del día; esta vez incluye "distribución" = reorganizar layout, no solo colores. Se aplicó patrón: panel de acción a la izquierda (360px, pasos numerados que se marcan verdes al completarse) + resultados en tarjetas a la derecha, wrap en pantallas angostas. Pocas opciones (pala/cara) como chips en vez de select. Lógica intacta. Se hizo backup del archivo en /tmp antes de un reemplazo grande por bloques.
+- **Patrones confirmados**: barrido visual pantalla por pantalla con el mismo lenguaje visual (confianza alta).
+
+### Sesión 578 - 2026-12-29
+- **Tarea principal**: "mejorar el estilo" de /inspections/new.
+- **Observaciones nuevas**: Quinto pedido de estilo del día. Mismo lenguaje visual: 3 columnas como tarjetas con CardHeader (ícono verde tintado + título + badge N/M), header de tabla uppercase sticky, pills de defectos ámbar, labels en inglés hardcodeados pasados a i18n. Botón CREAR movido a barra footer fija con resumen (parque · N turbinas) + Cancelar. Lección técnica: los scripts de parche deben ser idempotentes / por archivo; si uno falla a mitad, no reejecutar las partes ya aplicadas.
+- **Patrones confirmados**: barrido visual pantalla por pantalla (confianza alta), sin cambios de lógica.
+
+### Sesión 579 - 2026-12-29
+- **Tarea principal**: "mejorar vista" de /profile.
+- **Observaciones nuevas**: Sexto pedido visual del día. Banda de identidad (avatar iniciales, nombre, correo, empresa, roles), tarjetas separadas Cuenta / Seguridad / Eólico-Solar / Mis parques con CardHeader verde, checks en reglas de contraseña, azul legado #1B4B7A reemplazado por el verde del sistema. Se detectó bug preexistente (nombre/apellido editables sin botón guardar) y se preguntó en vez de agregar feature no pedido.
+- **Patrones confirmados**: barrido visual pantalla por pantalla con lenguaje común (confianza alta); reportar bugs adyacentes sin arreglarlos sin permiso.
+
+### Sesión 580 - 2026-12-29
+- **Tarea principal**: mejorar tiempo de carga de /progress.
+- **Observaciones nuevas**: Segundo pedido de performance del día (antes /admin/users). Patrón de lentitud en este repo: cadenas de round trips SECUENCIALES (readIn con chunks de 50 awaited uno a uno; repair_photo pedido por stage_id después de stages). Fix: chunks en paralelo (concurrencia 6, 100 ids), repair_photo por repair_id (indexado, verificado 1391/1391 consistente) en paralelo con stages, items∥photos en hoist, staleTime en hooks. Medir con conteo de filas/requests vía supabase db query cuando no hay login; latencia REST ~0.4-0.7 s/req.
+- **Patrones confirmados**: performance = buscar N+1 / secuenciales antes que índices; verificar equivalencia de datos antes de cambiar la ruta de consulta.
+
+### Sesión 581 - 2026-12-29
+- **Tarea principal**: mejorar la carga de /inspections/reports.
+- **Observaciones nuevas**: Tercer pedido de performance del día. Mismo patrón: ~7 round trips secuenciales → 3 (una lectura de `report`, lookups en paralelo, embed repair→work_order→turbine→wind_farm). Método de verificación nuevo y útil: benchmark temporal con vitest (vi.mock de '@/lib/supabase' con cliente service role desde .env.production.local, old copiado desde backup vs new) que compara salida JSON idéntica y mide tiempos reales contra prod (2.0s → 1.0s); borrar src/__bench__ al terminar. annotation no tiene FK a inspection (no se puede embeber count).
+- **Patrones confirmados**: performance = round trips en serie (confianza alta); medir con números reales antes de reportar.
+
+### Sesión 582 - 2026-12-29
+- **Tarea principal**: revisar /dashboard (distribución), agregar métricas relevantes y mejorar estilo.
+- **Observaciones nuevas**: Pedido abierto de producto ("si se pueden agregar métricas relevantes") → se decidió sin preguntar: el dashboard solo cubría inspecciones drone; se agregaron KPIs (parques+MW, turbinas, defectos abiertos+críticos sev≥4, reparaciones en curso/completadas, campañas activas, reportes) clicables a su pantalla, y fila de 3 charts (campañas por estado reutilizando useOngoingCampaigns, defectos abiertos por severidad con la paleta mate existente, reparaciones por estado). Charts originales intactos. Valores verificados contra prod con test vitest temporal.
+- **Patrones confirmados**: reutilizar fuentes de datos y paletas existentes; verificar números reales antes de reportar; barrido visual + performance pantalla por pantalla.

@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Building, Key, Wind, Sun } from 'lucide-react';
+import { Building, Key, Wind, Sun, User, ShieldCheck, Check, Circle, Mail, MapPin, Zap } from 'lucide-react';
+import { useAuth } from '@/hooks/useAuth';
 import { useProfile } from '@/hooks/useProfile';
 import { useToast } from '@/store/toastStore';
 import { useLanguage } from '@/components/design-system';
@@ -11,7 +12,7 @@ export function Profile() {
   const { data: profileData, isLoading } = useProfile();
   const toast = useToast();
   const { t } = useLanguage();
-
+  const { roles, role } = useAuth();
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [showPasswordForm, setShowPasswordForm] = useState(false);
@@ -97,6 +98,13 @@ export function Profile() {
   }
 
   const companyName = profileData?.windFarms?.[0]?.name ?? '—';
+  const fullName = [firstName, lastName].filter(Boolean).join(' ') || profileData?.email || '—';
+  const initials = `${firstName[0] ?? ''}${lastName[0] ?? ''}`.toUpperCase() || '?';
+  const roleNames = (roles && roles.length > 0 ? roles : role ? [role] : []).map((r) =>
+    String(r).replace('_', ' '),
+  );
+  const farms = profileData?.windFarms ?? [];
+  const farmCount = farms.length;
 
   return (
     <div style={pageStyle}>
@@ -105,183 +113,239 @@ export function Profile() {
         <h1 style={titleStyle}>{t('page.profile')}</h1>
       </div>
 
-      {/* Content - 2 columns */}
-      <div style={contentGrid} className="cards-grid">
-        {/* Left column */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-          {/* Card 1: Account information */}
-          <div style={cardStyle}>
-            <div style={cardHeaderStyle}>
-              <h2 style={cardTitleStyle}>{t('profile.accountInfo')}</h2>
-            </div>
-
-            <div style={cardBodyStyle}>
-              {/* Company info */}
-              <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-                <div style={companyIconWrap}>
-                  <Building size={24} color="var(--color-neutral-500, #64748b)" />
-                </div>
-                <span style={companyNameStyle}>{companyName}</span>
-              </div>
-
-              {/* Form fields */}
-              <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-                <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('profile.firstName')}</label>
-                  <input
-                    type="text"
-                    value={firstName}
-                    onChange={(e) => setFirstName(e.target.value)}
-                    style={inputStyle}
-                    required
-                  />
-                </div>
-                <div style={{ flex: 1 }}>
-                  <label style={labelStyle}>{t('profile.lastName')}</label>
-                  <input
-                    type="text"
-                    value={lastName}
-                    onChange={(e) => setLastName(e.target.value)}
-                    style={inputStyle}
-                    required
-                  />
-                </div>
-              </div>
-
-              {/* Email */}
-              <div>
-                <label style={labelStyle}>{t('profile.email')}</label>
-                <input
-                  type="email"
-                  value={profileData?.email ?? ''}
-                  disabled
-                  style={inputDisabledStyle}
-                />
-              </div>
-
-              {/* Actions / Password Form */}
-              {!showPasswordForm ? (
-                <div style={{ display: 'flex', gap: 'var(--space-3)', marginTop: 'var(--space-2)' }}>
-                  <button
-                    onClick={handleChangePassword}
-                    style={outlinedBtnStyle}
-                  >
-                    <Key size={14} />
-                    {t('button.changePassword')}
-                  </button>
-                </div>
-              ) : (
-                <div style={passwordFormStyle}>
-                  <div>
-                    <label style={labelStyle}>{t('profile.existingPassword')}</label>
-                    <input
-                      type="password"
-                      value={existingPassword}
-                      onChange={(e) => setExistingPassword(e.target.value)}
-                      autoComplete="current-password"
-                      style={inputStyle}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>{t('profile.newPassword')}</label>
-                    <input
-                      type="password"
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      autoComplete="new-password"
-                      style={inputStyle}
-                      required
-                    />
-                  </div>
-                  <div>
-                    <label style={labelStyle}>{t('profile.confirmPassword')}</label>
-                    <input
-                      type="password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      autoComplete="new-password"
-                      style={showMismatch ? inputErrorStyle : inputStyle}
-                      required
-                    />
-                    {showMismatch && (
-                      <span style={mismatchText}>{t('profile.passwordsNoMatch')}</span>
-                    )}
-                  </div>
-
-                  {/* Validation rules */}
-                  <div style={rulesContainer}>
-                    {passwordRules.map((rule, i) => (
-                      <div key={i} style={ruleRow}>
-                        <span style={rule.valid ? ruleIconValid : ruleIconInvalid}>·</span>
-                        <span style={ruleText}>{rule.label}</span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Buttons */}
-                  <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
-                    <button
-                      type="button"
-                      onClick={handleCancelPassword}
-                      style={cancelBtnStyle}
-                    >
-                      {t('button.cancel')}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={handleUpdatePassword}
-                      disabled={!allPasswordValid || passwordUpdating}
-                      style={{
-                        ...updatePasswordBtnStyle,
-                        opacity: allPasswordValid && !passwordUpdating ? 1 : 0.5,
-                        cursor: allPasswordValid && !passwordUpdating ? 'pointer' : 'not-allowed',
-                      }}
-                    >
-                      {t('button.updatePassword')}
-                    </button>
-                  </div>
-                </div>
-              )}
+      <div style={scrollArea}>
+        {/* Identity banner */}
+        <div style={bannerStyle}>
+          <span style={avatarStyle}>{initials}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={bannerNameStyle}>{fullName}</div>
+            <div style={bannerMetaStyle}>
+              <span style={metaItem}>
+                <Mail size={13} /> {profileData?.email ?? '—'}
+              </span>
+              <span style={metaItem}>
+                <Building size={13} /> {companyName}
+              </span>
             </div>
           </div>
-
-          {/* Card 2: Asset Summary */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
-            {/* Wind card */}
-            <div style={assetCardStyle}>
-              <div style={assetIconWrap}>
-                <Wind size={20} color="var(--color-primary-500, #1B4B7A)" />
-              </div>
-              <div style={{ flex: 1 }}>
-                <h3 style={assetTitleStyle}>{t('profile.wind')}</h3>
-                <p style={assetStatStyle}>
-                  {profileData?.windFarms?.length ?? 0} {(profileData?.windFarms?.length ?? 0) !== 1 ? t('profile.assets') : t('profile.asset')}
-                </p>
-                <p style={assetStatStyle}>
-                  {(profileData?.totalPowerKw ?? 0).toLocaleString()} {t('profile.totalPower')}
-                </p>
-              </div>
+          {roleNames.length > 0 && (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6, justifyContent: 'flex-end' }}>
+              {roleNames.map((r) => (
+                <span key={r} style={roleChip}>{r}</span>
+              ))}
             </div>
-
-            {/* Solar card */}
-            <div style={assetCardStyle}>
-              <div style={{ ...assetIconWrap, background: 'rgba(245, 158, 11, 0.08)' }}>
-                <Sun size={20} color="#f59e0b" />
-              </div>
-              <div style={{ flex: 1 }}>
-                <h3 style={assetTitleStyle}>{t('profile.solar')}</h3>
-                <p style={assetStatStyle}>{t('profile.noAssets')}</p>
-              </div>
-            </div>
-          </div>
+          )}
         </div>
 
-        {/* Right column - Map */}
-        <div style={mapContainerStyle}>
-          <CampaignMap />
+        {/* Content - 2 columns */}
+        <div style={contentGrid} className="cards-grid">
+          {/* Left column */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-4)', minWidth: 0 }}>
+            {/* Card 1: Account information */}
+            <div style={cardStyle}>
+              <CardHeader icon={User} title={t('profile.accountInfo')} />
+              <div style={cardBodyStyle}>
+                <div style={{ display: 'flex', gap: 'var(--space-3)' }}>
+                  <div style={{ flex: 1 }}>
+                    <label style={labelStyle}>{t('profile.firstName')}</label>
+                    <input
+                      type="text"
+                      value={firstName}
+                      onChange={(e) => setFirstName(e.target.value)}
+                      style={inputStyle}
+                      required
+                    />
+                  </div>
+                  <div style={{ flex: 1 }}>
+                    <label style={labelStyle}>{t('profile.lastName')}</label>
+                    <input
+                      type="text"
+                      value={lastName}
+                      onChange={(e) => setLastName(e.target.value)}
+                      style={inputStyle}
+                      required
+                    />
+                  </div>
+                </div>
+                <div>
+                  <label style={labelStyle}>{t('profile.email')}</label>
+                  <input
+                    type="email"
+                    value={profileData?.email ?? ''}
+                    disabled
+                    style={inputDisabledStyle}
+                  />
+                </div>
+              </div>
+            </div>
+
+            {/* Card 2: Security */}
+            <div style={cardStyle}>
+              <CardHeader icon={ShieldCheck} title={t('profile.security')} />
+              <div style={cardBodyStyle}>
+                {!showPasswordForm ? (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-3)' }}>
+                    <span style={{ fontSize: 'var(--text-sm)', color: 'var(--color-neutral-500)' }}>
+                      {t('profile.securityHint')}
+                    </span>
+                    <button onClick={handleChangePassword} style={outlinedBtnStyle}>
+                      <Key size={14} />
+                      {t('button.changePassword')}
+                    </button>
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-3)' }}>
+                    <div>
+                      <label style={labelStyle}>{t('profile.existingPassword')}</label>
+                      <input
+                        type="password"
+                        value={existingPassword}
+                        onChange={(e) => setExistingPassword(e.target.value)}
+                        autoComplete="current-password"
+                        style={inputStyle}
+                        required
+                      />
+                    </div>
+                    <div style={{ display: 'flex', gap: 'var(--space-3)', flexWrap: 'wrap' }}>
+                      <div style={{ flex: '1 1 200px' }}>
+                        <label style={labelStyle}>{t('profile.newPassword')}</label>
+                        <input
+                          type="password"
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          autoComplete="new-password"
+                          style={inputStyle}
+                          required
+                        />
+                      </div>
+                      <div style={{ flex: '1 1 200px' }}>
+                        <label style={labelStyle}>{t('profile.confirmPassword')}</label>
+                        <input
+                          type="password"
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          autoComplete="new-password"
+                          style={showMismatch ? inputErrorStyle : inputStyle}
+                          required
+                        />
+                        {showMismatch && (
+                          <span style={mismatchText}>{t('profile.passwordsNoMatch')}</span>
+                        )}
+                      </div>
+                    </div>
+                    {/* Validation rules */}
+                    <div style={rulesContainer}>
+                      {passwordRules.map((rule, i) => (
+                        <div key={i} style={ruleRow}>
+                          {rule.valid ? (
+                            <Check size={14} color="#5A8F5A" strokeWidth={3} />
+                          ) : (
+                            <Circle size={12} color="var(--color-neutral-300)" />
+                          )}
+                          <span style={{ ...ruleText, color: rule.valid ? '#3F6B3F' : ruleText.color }}>
+                            {rule.label}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                    <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-3)' }}>
+                      <button type="button" onClick={handleCancelPassword} style={cancelBtnStyle}>
+                        {t('button.cancel')}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleUpdatePassword}
+                        disabled={!allPasswordValid || passwordUpdating}
+                        style={{
+                          ...updatePasswordBtnStyle,
+                          opacity: allPasswordValid && !passwordUpdating ? 1 : 0.5,
+                          cursor: allPasswordValid && !passwordUpdating ? 'pointer' : 'not-allowed',
+                        }}
+                      >
+                        {t('button.updatePassword')}
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Card 3: Asset summary */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-3)' }}>
+              <div style={assetCardStyle}>
+                <div style={assetIconWrap}>
+                  <Wind size={20} color="#3F6B3F" />
+                </div>
+                <div style={{ flex: 1, minWidth: 0 }}>
+                  <h3 style={assetTitleStyle}>{t('profile.wind')}</h3>
+                  <p style={assetValueStyle}>
+                    {farmCount}{' '}
+                    <span style={assetUnitStyle}>
+                      {farmCount !== 1 ? t('profile.assets') : t('profile.asset')}
+                    </span>
+                  </p>
+                  <p style={assetStatStyle}>
+                    <Zap size={12} style={{ verticalAlign: '-1px', marginRight: 4 }} />
+                    {(profileData?.totalPowerKw ?? 0).toLocaleString()} {t('profile.totalPower')}
+                  </p>
+                </div>
+              </div>
+              <div style={assetCardStyle}>
+                <div style={{ ...assetIconWrap, background: 'rgba(217, 119, 6, 0.10)' }}>
+                  <Sun size={20} color="#B45309" />
+                </div>
+                <div style={{ flex: 1 }}>
+                  <h3 style={assetTitleStyle}>{t('profile.solar')}</h3>
+                  <p style={assetValueStyle}>
+                    0 <span style={assetUnitStyle}>{t('profile.assets')}</span>
+                  </p>
+                  <p style={assetStatStyle}>{t('profile.noAssets')}</p>
+                </div>
+              </div>
+            </div>
+
+            {/* Card 4: Assigned farms */}
+            {farmCount > 0 && (
+              <div style={cardStyle}>
+                <CardHeader icon={MapPin} title={t('profile.myFarms')} count={farmCount} />
+                <div style={{ ...cardBodyStyle, flexDirection: 'row', flexWrap: 'wrap', gap: 6 }}>
+                  {farms.map((f) => (
+                    <a key={f.id} href={`/assets-wind/${f.id}`} style={farmChip}>
+                      <Wind size={12} />
+                      {f.name}
+                    </a>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Right column - Map */}
+          <div style={mapContainerStyle}>
+            <CampaignMap />
+          </div>
         </div>
       </div>
+    </div>
+  );
+}
+
+function CardHeader({
+  icon: Icon,
+  title,
+  count,
+}: {
+  icon: typeof User;
+  title: string;
+  count?: number;
+}) {
+  return (
+    <div style={cardHeaderStyle}>
+      <span style={cardIconStyle}>
+        <Icon size={16} />
+      </span>
+      <h2 style={cardTitleStyle}>{title}</h2>
+      {count != null && <span style={countBadge}>{count}</span>}
     </div>
   );
 }
@@ -297,47 +361,151 @@ const pageStyle: React.CSSProperties = {
 };
 
 const headerStyle: React.CSSProperties = {
-  padding: 'var(--space-5, 1.25rem) var(--space-6, 1.5rem)',
+  padding: 'var(--space-4) var(--space-5)',
+  background: 'var(--color-neutral-0, #ffffff)',
+  borderBottom: '1px solid var(--color-neutral-200, #e2e8f0)',
+  flexShrink: 0,
 };
-
 const titleStyle: React.CSSProperties = {
   margin: 0,
   fontSize: 'var(--text-xl, 1.25rem)',
   fontWeight: 700,
-  color: 'var(--color-neutral-900, #0f172a)',
-  letterSpacing: '-0.02em',
+  color: '#111827',
   borderLeft: '4px solid #5A8F5A',
   paddingLeft: '12px',
 };
-
-const contentGrid: React.CSSProperties = {
-  display: 'grid',
-  gridTemplateColumns: '1fr 1fr',
-  gap: 'var(--space-5, 1.25rem)',
-  padding: '0 var(--space-6, 1.5rem) var(--space-6, 1.5rem)',
+const scrollArea: React.CSSProperties = {
   flex: 1,
   minHeight: 0,
   overflow: 'auto',
+  padding: 'var(--space-5)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-4)',
 };
-
+const contentGrid: React.CSSProperties = {
+  display: 'grid',
+  gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
+  gap: 'var(--space-4)',
+  flex: 1,
+  minHeight: 0,
+};
+const bannerStyle: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-4)',
+  padding: 'var(--space-4) var(--space-5)',
+  background: 'linear-gradient(90deg, rgba(90, 143, 90, 0.10) 0%, rgba(90, 143, 90, 0.02) 100%), var(--color-neutral-0, #ffffff)',
+  border: '1px solid var(--color-neutral-200, #e2e8f0)',
+  borderRadius: 'var(--radius-lg, 12px)',
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
+  flexWrap: 'wrap',
+};
+const avatarStyle: React.CSSProperties = {
+  width: 56,
+  height: 56,
+  borderRadius: '50%',
+  background: '#5A8F5A',
+  color: '#ffffff',
+  fontSize: '1.15rem',
+  fontWeight: 700,
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+  boxShadow: '0 0 0 4px rgba(90, 143, 90, 0.15)',
+};
+const bannerNameStyle: React.CSSProperties = {
+  fontSize: 'var(--text-lg, 1.125rem)',
+  fontWeight: 700,
+  color: '#111827',
+  lineHeight: 1.2,
+};
+const bannerMetaStyle: React.CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  gap: 'var(--space-4)',
+  marginTop: 4,
+  fontSize: 'var(--text-xs, 0.75rem)',
+  color: 'var(--color-neutral-500, #64748b)',
+};
+const metaItem: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 5,
+};
+const roleChip: React.CSSProperties = {
+  padding: '3px 10px',
+  borderRadius: 12,
+  fontSize: 'var(--text-xs, 0.75rem)',
+  fontWeight: 600,
+  background: 'rgba(90, 143, 90, 0.12)',
+  color: '#3F6B3F',
+  textTransform: 'capitalize',
+};
+const cardIconStyle: React.CSSProperties = {
+  width: 32,
+  height: 32,
+  borderRadius: 8,
+  background: 'rgba(90, 143, 90, 0.12)',
+  color: '#3F6B3F',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  flexShrink: 0,
+};
+const countBadge: React.CSSProperties = {
+  fontSize: 'var(--text-xs, 0.75rem)',
+  fontWeight: 600,
+  color: '#3F6B3F',
+  background: 'rgba(90, 143, 90, 0.10)',
+  borderRadius: 12,
+  padding: '2px 10px',
+};
+const farmChip: React.CSSProperties = {
+  display: 'inline-flex',
+  alignItems: 'center',
+  gap: 5,
+  padding: '4px 10px',
+  borderRadius: 6,
+  fontSize: 'var(--text-xs, 0.75rem)',
+  fontWeight: 500,
+  background: 'var(--color-neutral-100, #f1f5f9)',
+  color: 'var(--color-neutral-700, #334155)',
+  textDecoration: 'none',
+};
+const assetValueStyle: React.CSSProperties = {
+  margin: '2px 0',
+  fontSize: 'var(--text-xl, 1.25rem)',
+  fontWeight: 700,
+  color: '#111827',
+  fontVariantNumeric: 'tabular-nums',
+};
+const assetUnitStyle: React.CSSProperties = {
+  fontSize: 'var(--text-xs, 0.75rem)',
+  fontWeight: 500,
+  color: 'var(--color-neutral-500, #64748b)',
+};
 const cardStyle: React.CSSProperties = {
   background: 'var(--color-neutral-0, #ffffff)',
   border: '1px solid var(--color-neutral-200, #e2e8f0)',
-  borderRadius: 'var(--radius-xl, 16px)',
+  borderRadius: 'var(--radius-lg, 12px)',
   overflow: 'hidden',
-  boxShadow: 'var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05))',
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
 };
-
 const cardHeaderStyle: React.CSSProperties = {
-  padding: 'var(--space-4, 1rem) var(--space-5, 1.25rem)',
+  display: 'flex',
+  alignItems: 'center',
+  gap: 'var(--space-3)',
+  padding: 'var(--space-3) var(--space-4)',
   borderBottom: '1px solid var(--color-neutral-100, #f1f5f9)',
 };
-
 const cardTitleStyle: React.CSSProperties = {
   margin: 0,
+  flex: 1,
   fontSize: 'var(--text-sm, 0.875rem)',
-  fontWeight: 600,
-  color: 'var(--color-neutral-800, #1e293b)',
+  fontWeight: 700,
+  color: '#111827',
 };
 
 const cardBodyStyle: React.CSSProperties = {
@@ -367,8 +535,8 @@ const companyNameStyle: React.CSSProperties = {
 const labelStyle: React.CSSProperties = {
   display: 'block',
   fontSize: '0.75rem',
-  fontWeight: 500,
-  color: 'var(--color-neutral-500, #64748b)',
+  fontWeight: 600,
+  color: 'var(--color-neutral-700, #334155)',
   marginBottom: 6,
 };
 
@@ -413,9 +581,9 @@ const assetCardStyle: React.CSSProperties = {
   gap: 'var(--space-3, 0.75rem)',
   background: 'var(--color-neutral-0, #ffffff)',
   border: '1px solid var(--color-neutral-200, #e2e8f0)',
-  borderRadius: 'var(--radius-xl, 16px)',
+  borderRadius: 'var(--radius-lg, 12px)',
   padding: 'var(--space-4, 1rem)',
-  boxShadow: 'var(--shadow-xs, 0 1px 2px rgba(0, 0, 0, 0.05))',
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
   transition: 'box-shadow 200ms ease, transform 200ms ease',
 };
 
@@ -423,7 +591,7 @@ const assetIconWrap: React.CSSProperties = {
   width: 40,
   height: 40,
   borderRadius: 'var(--radius-lg, 12px)',
-  background: 'rgba(27, 75, 122, 0.08)',
+  background: 'rgba(90, 143, 90, 0.12)',
   display: 'flex',
   alignItems: 'center',
   justifyContent: 'center',
@@ -432,10 +600,12 @@ const assetIconWrap: React.CSSProperties = {
 
 const assetTitleStyle: React.CSSProperties = {
   margin: 0,
-  fontSize: 'var(--text-base, 1rem)',
+  fontSize: 'var(--text-xs, 0.75rem)',
   fontWeight: 600,
-  color: 'var(--color-neutral-800, #1e293b)',
-  marginBottom: 4,
+  color: 'var(--color-neutral-500, #64748b)',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
+  marginBottom: 2,
 };
 
 const assetStatStyle: React.CSSProperties = {
@@ -448,7 +618,7 @@ const assetStatStyle: React.CSSProperties = {
 const mapContainerStyle: React.CSSProperties = {
   background: 'var(--color-neutral-0, #ffffff)',
   border: '1px solid var(--color-neutral-200, #e2e8f0)',
-  borderRadius: 'var(--radius-xl, 16px)',
+  borderRadius: 'var(--radius-lg, 12px)',
   overflow: 'hidden',
   minHeight: 500,
   height: '100%',
@@ -511,7 +681,7 @@ const cancelBtnStyle: React.CSSProperties = {
 
 const updatePasswordBtnStyle: React.CSSProperties = {
   padding: '8px 16px',
-  background: 'var(--color-primary-500, #4CAF50)',
+  background: '#5A8F5A',
   border: 'none',
   borderRadius: 'var(--radius-md, 8px)',
   color: '#ffffff',

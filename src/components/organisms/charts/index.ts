@@ -9,3 +9,4 @@ export type { InspectionOperationsChartProps, OperationsDataItem } from './Inspe
 
 export { SubassetsStatusChart } from './SubassetsStatusChart';
 export type { SubassetsStatusChartProps, SubassetStatusItem } from './SubassetsStatusChart';
+export { CampaignStatusChart, OpenDefectsSeverityChart, RepairStatusChart } from './DashboardExtraCharts';

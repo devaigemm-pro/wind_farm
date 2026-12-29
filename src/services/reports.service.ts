@@ -96,47 +96,35 @@ async function resolveWindFarmRefs(
  */
 async function resolveRepairRefs(ids: string[]): Promise<Map<string, RefInfo>> {
   const out = new Map<string, RefInfo>();
+  // repair → work_order → turbine → wind_farm in ONE embedded request.
   const repairs = await chunked(ids, async (chunk) => {
     const { data } = await db
       .from('repair')
-      .select('id, work_order_id, defect:defect_id ( defect_number, defect_identifier )')
+      .select(
+        'id, defect:defect_id ( defect_number, defect_identifier ), work_order:work_order_id ( quote_id, turbine:turbine_id ( id, name, wind_farm:wind_farm_id ( id, name ) ) )',
+      )
       .in('id', chunk);
     return (data as Rec[]) ?? [];
   });
-  const woIds = repairs.map((r) => r.work_order_id as string).filter(Boolean);
-  const workOrders = await chunked(woIds, async (chunk) => {
-    const { data } = await db.from('work_order').select('id, quote_id, turbine_id').in('id', chunk);
+  const quoteIds = repairs
+    .map((r) => (r.work_order as Rec | null)?.quote_id as string)
+    .filter(Boolean);
+  const campaigns = await chunked(quoteIds, async (chunk) => {
+    const { data } = await db
+      .from('campaign')
+      .select('id, name, quote_id')
+      .eq('type', 'repair')
+      .in('quote_id', chunk);
     return (data as Rec[]) ?? [];
   });
-  const woById = new Map(workOrders.map((w) => [w.id as string, w]));
-  const turbineIds = workOrders.map((w) => w.turbine_id as string).filter(Boolean);
-  const quoteIds = workOrders.map((w) => w.quote_id as string).filter(Boolean);
-  const [turbines, campaigns] = await Promise.all([
-    chunked(turbineIds, async (chunk) => {
-      const { data } = await db
-        .from('turbine')
-        .select('id, name, wind_farm:wind_farm_id ( id, name )')
-        .in('id', chunk);
-      return (data as Rec[]) ?? [];
-    }),
-    chunked(quoteIds, async (chunk) => {
-      const { data } = await db
-        .from('campaign')
-        .select('id, name, quote_id')
-        .eq('type', 'repair')
-        .in('quote_id', chunk);
-      return (data as Rec[]) ?? [];
-    }),
-  ]);
-  const turbineById = new Map(turbines.map((t) => [t.id as string, t]));
   const campaignByQuote = new Map<string, Rec>();
   for (const c of campaigns) {
     const q = c.quote_id as string;
     if (q && !campaignByQuote.has(q)) campaignByQuote.set(q, c);
   }
   for (const r of repairs) {
-    const wo = woById.get(r.work_order_id as string);
-    const tb = wo ? turbineById.get(wo.turbine_id as string) : undefined;
+    const wo = (r.work_order as Rec | null) ?? undefined;
+    const tb = (wo?.turbine as Rec | null) ?? undefined;
     const wf = (tb?.wind_farm as Rec | null) ?? null;
     const camp = wo ? campaignByQuote.get(wo.quote_id as string) : undefined;
     // Several repairs share a campaign/turbine: the defect tells them apart.
@@ -164,31 +152,15 @@ export const reportsService = {
    * campaign progress, ...), resolved to wind farm / turbine / screen.
    */
   async listAllReports(): Promise<ReportListRow[]> {
-    const [inspections, otherRes] = await Promise.all([
-      reportsService.listFinalizedInspections(),
-      db
-        .from('report')
-        .select('id, type, reference_id, storage_path, filename, generated_at')
-        .neq('type', 'inspection')
-        .order('generated_at', { ascending: false }),
-    ]);
-    if (otherRes.error) throw otherRes.error;
-
-    const inspectionRows: ReportListRow[] = inspections.map((r) => ({
-      ...r,
-      key: `inspection:${r.id}`,
-      kind: 'inspection',
-      reportId: null,
-      referenceId: r.id,
-      filename: null,
-      link: `/inspections/${r.id}/workflow?step=4`,
-      hasDefects: true,
-    }));
-
-    const others = ((otherRes.data as Rec[]) ?? []).filter((r) =>
-      LISTED_TYPES.has(r.type as string),
-    );
-    if (others.length === 0) return inspectionRows;
+    // ONE read of the registry; inspections and name lookups then run in
+    // parallel (the page used to chain ~7 sequential round trips).
+    const { data: reportData, error: reportError } = await db
+      .from('report')
+      .select('id, type, reference_id, storage_path, filename, generated_at')
+      .order('generated_at', { ascending: false });
+    if (reportError) throw reportError;
+    const allReports = (reportData as Rec[]) ?? [];
+    const others = allReports.filter((r) => LISTED_TYPES.has(r.type as string));
 
     const refsOf = (pred: (type: string) => boolean) =>
       others.filter((r) => pred(r.type as string)).map((r) => r.reference_id as string);
@@ -201,12 +173,24 @@ export const reportsService = {
         return new Map<string, T>();
       }
     };
-    const [campaignRefs, windFarmRefs, repairRefs] = await Promise.all([
+    const [inspections, campaignRefs, windFarmRefs, repairRefs] = await Promise.all([
+      reportsService.listFinalizedInspections(allReports),
       safe(resolveCampaignRefs(refsOf((t) => CAMPAIGN_TYPES.has(t)))),
       safe(resolveWindFarmRefs(refsOf((t) => WIND_FARM_TYPES.has(t)))),
       safe(resolveRepairRefs(refsOf((t) => t === 'repair'))),
     ]);
+    const inspectionRows: ReportListRow[] = inspections.map((r) => ({
+      ...r,
+      key: `inspection:${r.id}`,
+      kind: 'inspection',
+      reportId: null,
+      referenceId: r.id,
+      filename: null,
+      link: `/inspections/${r.id}/workflow?step=4`,
+      hasDefects: true,
+    }));
 
+    if (others.length === 0) return inspectionRows;
     const otherRows: ReportListRow[] = others.map((r) => {
       const kind = r.type as ReportKind;
       const ref = r.reference_id as string;
@@ -270,7 +254,7 @@ export const reportsService = {
    * List finalized inspections with asset/subasset/defects data
    * for the Reports page (Skyvisor-style).
    */
-  async listFinalizedInspections(): Promise<InspectionReportRow[]> {
+  async listFinalizedInspections(prefetchedReports?: Rec[]): Promise<InspectionReportRow[]> {
     // An inspection is considered "finalized/reportable" if EITHER:
     //   (a) it has at least one record in the `report` table, OR
     //   (b) its stage is 'report'.
@@ -279,10 +263,14 @@ export const reportsService = {
     // inspection would never show up. So we combine both sources.
 
     // 1. Collect the distinct reference_ids that already have a report row.
-    const { data: reportRefs, error: refsError } = await supabase
-      .from('report')
-      .select('reference_id, type');
-    if (refsError) throw refsError;
+    let reportRefs = prefetchedReports as { reference_id: string; type: string; storage_path?: string }[] | undefined;
+    if (!reportRefs) {
+      const { data, error: refsError } = await supabase
+        .from('report')
+        .select('reference_id, type, storage_path');
+      if (refsError) throw refsError;
+      reportRefs = data ?? [];
+    }
 
     // Only inspection reports point to inspections (the other types reference
     // campaigns, repairs or wind farms).
@@ -357,18 +345,13 @@ export const reportsService = {
       }
     }
 
-    // Get reports (PDFs) linked to these inspections
-    const { data: reports, error: repError } = await supabase
-      .from('report')
-      .select('reference_id, storage_path')
-      .in('reference_id', inspectionIds);
-
-    if (repError) throw repError;
-
-    // Map report storage paths by inspection id
+    // Reports (PDFs) linked to these inspections, from the rows read in step 1.
+    const inspectionIdSet = new Set(inspectionIds);
     const reportPaths: Record<string, string> = {};
-    for (const r of reports || []) {
-      reportPaths[r.reference_id] = r.storage_path;
+    for (const r of reportRefs) {
+      if (r.storage_path && inspectionIdSet.has(r.reference_id)) {
+        reportPaths[r.reference_id] = r.storage_path;
+      }
     }
 
     // Build result rows

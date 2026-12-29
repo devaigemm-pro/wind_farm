@@ -1,7 +1,27 @@
 import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
-import { Download, Search, ChevronUp, ChevronDown, Loader2, Trash2 } from 'lucide-react';
+import {
+  Download,
+  Search,
+  ChevronUp,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  Trash2,
+  X,
+  FileText,
+  Wrench,
+  Droplets,
+  ShieldCheck,
+  ShieldAlert,
+  TrendingUp,
+  History,
+  FileSpreadsheet,
+  Layers,
+  type LucideIcon,
+} from 'lucide-react';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules';
 import { useAuth } from '@/hooks/useAuth';
@@ -27,6 +47,19 @@ const KIND_ORDER: ReportKind[] = [
   'consolidated',
 ];
 
+/** Visual identity of each report kind (chip + icon), muted palette. */
+const KIND_STYLE: Record<ReportKind, { icon: LucideIcon; bg: string; fg: string }> = {
+  inspection: { icon: FileText, bg: 'rgba(90, 143, 90, 0.10)', fg: '#3F6B3F' },
+  repair: { icon: Wrench, bg: 'rgba(217, 119, 6, 0.10)', fg: '#92400E' },
+  cleaning: { icon: Droplets, bg: 'rgba(14, 116, 144, 0.10)', fg: '#155E75' },
+  hoist_certification: { icon: ShieldCheck, bg: 'rgba(30, 64, 175, 0.08)', fg: '#1E40AF' },
+  hoist_not_certified: { icon: ShieldAlert, bg: 'rgba(185, 28, 28, 0.08)', fg: '#991B1B' },
+  campaign_progress: { icon: TrendingUp, bg: 'rgba(91, 33, 182, 0.08)', fg: '#5B21B6' },
+  repair_history: { icon: History, bg: 'rgba(100, 116, 139, 0.12)', fg: '#334155' },
+  repair_category_xlsx: { icon: FileSpreadsheet, bg: 'rgba(21, 128, 61, 0.10)', fg: '#166534' },
+  consolidated: { icon: Layers, bg: 'rgba(100, 116, 139, 0.12)', fg: '#334155' },
+};
+
 export function Reports() {
   const { role } = useAuth();
   const { data: rows, isLoading } = useAllReports();
@@ -48,6 +81,11 @@ export function Reports() {
   const availableKinds = useMemo(() => {
     const present = new Set((rows ?? []).map((r) => r.kind));
     return KIND_ORDER.filter((k) => present.has(k));
+  }, [rows]);
+  const kindCounts = useMemo(() => {
+    const counts = new Map<ReportKind, number>();
+    for (const r of rows ?? []) counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1);
+    return counts;
   }, [rows]);
 
   // Filter
@@ -268,27 +306,13 @@ export function Reports() {
     <div style={styles.page}>
       {/* Toolbar */}
       <div style={styles.toolbar}>
-        <h1 style={styles.title}>{t('page.reports')}</h1>
+        <h1 style={styles.title}>
+          {t('page.reports')}
+          <span style={styles.countBadge}>{(rows ?? []).length}</span>
+        </h1>
         <div style={styles.toolbarRight}>
-          <select
-            value={kindFilter}
-            onChange={(e) => {
-              setKindFilter(e.target.value as ReportKind | 'all');
-              setPage(0);
-            }}
-            style={styles.kindSelect}
-            aria-label={t('reports.registry.filterType')}
-            title={t('reports.registry.filterType')}
-          >
-            <option value="all">{t('reports.registry.allTypes')}</option>
-            {availableKinds.map((k) => (
-              <option key={k} value={k}>
-                {kindLabel(k)}
-              </option>
-            ))}
-          </select>
           <div style={styles.searchContainer}>
-            <Search size={16} style={{ color: 'var(--color-neutral-400)' }} />
+            <Search size={16} style={{ color: 'var(--color-neutral-400)', flexShrink: 0 }} />
             <input
               type="text"
               placeholder={t('reports.searchPlaceholder')}
@@ -300,9 +324,48 @@ export function Reports() {
               style={styles.searchInput}
               aria-label={t('reports.searchReports')}
             />
+            {search && (
+              <button
+                style={styles.clearBtn}
+                onClick={() => {
+                  setSearch('');
+                  setPage(0);
+                }}
+                aria-label="clear"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {/* Type filter chips */}
+      {availableKinds.length > 1 && (
+        <div style={styles.filterBar} role="tablist" aria-label={t('reports.registry.filterType')}>
+          {(['all', ...availableKinds] as (ReportKind | 'all')[]).map((k) => {
+            const active = kindFilter === k;
+            const count = k === 'all' ? (rows ?? []).length : kindCounts.get(k) ?? 0;
+            const Icon = k === 'all' ? null : KIND_STYLE[k].icon;
+            return (
+              <button
+                key={k}
+                role="tab"
+                aria-selected={active}
+                style={active ? styles.filterChipActive : styles.filterChip}
+                onClick={() => {
+                  setKindFilter(k);
+                  setPage(0);
+                }}
+              >
+                {Icon && <Icon size={13} />}
+                <span>{k === 'all' ? t('reports.registry.allTypes') : kindLabel(k)}</span>
+                <span style={active ? styles.filterCountActive : styles.filterCount}>{count}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
 
       {/* Table */}
       <div style={styles.content}>
@@ -353,14 +416,39 @@ export function Reports() {
                         (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
                       }}
                     >
-                      <td style={styles.td}>{formatDate(row.inspectionDate)}</td>
+                      <td style={{ ...styles.td, ...styles.dateText }}>{formatDate(row.inspectionDate)}</td>
                       <td style={styles.td}>
-                        <span style={styles.kindChip}>{kindLabel(row.kind)}</span>
+                        {(() => {
+                          const ks = KIND_STYLE[row.kind];
+                          const Icon = ks.icon;
+                          return (
+                            <span style={{ ...styles.kindChip, backgroundColor: ks.bg, color: ks.fg }}>
+                              <Icon size={12} />
+                              {kindLabel(row.kind)}
+                            </span>
+                          );
+                        })()}
                       </td>
-                      <td style={styles.td}>{row.asset}</td>
-                      <td style={styles.td}>{row.subAsset}</td>
-                      <td style={styles.td}>{row.hasDefects ? row.defectsCount : '—'}</td>
-                      <td style={styles.td}>{row.note || ''}</td>
+                      <td style={{ ...styles.td, ...styles.assetText }}>{row.asset}</td>
+                      <td style={styles.td}>
+                        {row.subAsset && row.subAsset !== '—' ? (
+                          <span style={styles.subAssetChip}>{row.subAsset}</span>
+                        ) : (
+                          <span style={styles.muted}>—</span>
+                        )}
+                      </td>
+                      <td style={styles.td}>
+                        {row.hasDefects ? (
+                          <span style={row.defectsCount > 0 ? styles.defectPillActive : styles.defectPill}>
+                            {row.defectsCount}
+                          </span>
+                        ) : (
+                          <span style={styles.muted}>—</span>
+                        )}
+                      </td>
+                      <td style={{ ...styles.td, ...styles.noteText }} title={row.note || undefined}>
+                        {row.note || <span style={styles.muted}>—</span>}
+                      </td>
                       <td style={styles.td}>
                         <div style={{ display: 'flex', gap: '4px' }}>
                           <button
@@ -432,7 +520,7 @@ export function Reports() {
                 disabled={page === 0}
                 aria-label={t('general.previous')}
               >
-                ‹
+                <ChevronLeft size={16} />
               </button>
               <button
                 style={styles.pageBtn}
@@ -440,7 +528,7 @@ export function Reports() {
                 disabled={page >= totalPages - 1}
                 aria-label={t('general.next')}
               >
-                ›
+                <ChevronRight size={16} />
               </button>
             </div>
           </>
@@ -458,6 +546,126 @@ const styles: Record<string, React.CSSProperties> = {
     flexDirection: 'column',
     height: '100%',
     fontFamily: 'var(--font-family-sans)',
+    backgroundColor: 'var(--color-neutral-50)',
+  },
+  countBadge: {
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    color: '#3F6B3F',
+    backgroundColor: 'rgba(90, 143, 90, 0.10)',
+    borderRadius: '12px',
+    padding: '2px 10px',
+  },
+  clearBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    border: 'none',
+    background: 'transparent',
+    color: 'var(--color-neutral-400)',
+    cursor: 'pointer',
+    padding: 0,
+  },
+  filterBar: {
+    display: 'flex',
+    gap: 'var(--space-2)',
+    flexWrap: 'wrap',
+    padding: 'var(--space-3) var(--space-5) 0',
+    flexShrink: 0,
+  },
+  filterChip: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '6px 12px',
+    borderRadius: '20px',
+    border: '1px solid var(--color-neutral-200)',
+    backgroundColor: 'var(--color-neutral-0)',
+    color: 'var(--color-neutral-600)',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 500,
+    fontFamily: 'var(--font-family-sans)',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  },
+  filterChipActive: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    padding: '6px 12px',
+    borderRadius: '20px',
+    border: '1px solid #5A8F5A',
+    backgroundColor: 'rgba(90, 143, 90, 0.08)',
+    color: '#3F6B3F',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    fontFamily: 'var(--font-family-sans)',
+    cursor: 'pointer',
+    whiteSpace: 'nowrap',
+  },
+  filterCount: {
+    fontSize: '10px',
+    fontWeight: 600,
+    padding: '0 6px',
+    borderRadius: '10px',
+    backgroundColor: 'var(--color-neutral-100)',
+    color: 'var(--color-neutral-500)',
+  },
+  filterCountActive: {
+    fontSize: '10px',
+    fontWeight: 600,
+    padding: '0 6px',
+    borderRadius: '10px',
+    backgroundColor: 'rgba(90, 143, 90, 0.16)',
+    color: '#3F6B3F',
+  },
+  dateText: {
+    fontVariantNumeric: 'tabular-nums',
+    color: 'var(--color-neutral-600)',
+  },
+  assetText: {
+    fontWeight: 600,
+    color: '#111827',
+  },
+  subAssetChip: {
+    display: 'inline-block',
+    padding: '2px 8px',
+    borderRadius: '6px',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 500,
+    backgroundColor: 'var(--color-neutral-100)',
+    color: 'var(--color-neutral-700)',
+  },
+  defectPill: {
+    display: 'inline-block',
+    minWidth: '24px',
+    textAlign: 'center',
+    padding: '2px 8px',
+    borderRadius: '12px',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    backgroundColor: 'var(--color-neutral-100)',
+    color: 'var(--color-neutral-500)',
+  },
+  defectPillActive: {
+    display: 'inline-block',
+    minWidth: '24px',
+    textAlign: 'center',
+    padding: '2px 8px',
+    borderRadius: '12px',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    backgroundColor: 'rgba(217, 119, 6, 0.10)',
+    color: '#92400E',
+  },
+  noteText: {
+    color: 'var(--color-neutral-600)',
+    maxWidth: '340px',
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+  },
+  muted: {
+    color: 'var(--color-neutral-400)',
   },
   toolbar: {
     display: 'flex',
@@ -494,11 +702,14 @@ const styles: Record<string, React.CSSProperties> = {
     cursor: 'pointer',
   },
   kindChip: {
-    display: 'inline-block',
-    padding: '2px 10px',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '5px',
+    padding: '3px 10px',
     borderRadius: '12px',
     fontSize: 'var(--text-xs)',
     fontWeight: 600,
+    whiteSpace: 'nowrap',
     backgroundColor: 'rgba(90, 143, 90, 0.10)',
     color: '#3F6B3F',
   },
@@ -524,10 +735,15 @@ const styles: Record<string, React.CSSProperties> = {
   content: {
     flex: 1,
     overflow: 'auto',
-    padding: '0',
+    padding: 'var(--space-4) var(--space-5) var(--space-5)',
   },
   tableWrapper: {
     overflowX: 'auto',
+    backgroundColor: 'var(--color-neutral-0)',
+    border: '1px solid var(--color-neutral-200)',
+    borderRadius: 'var(--radius-lg) var(--radius-lg) 0 0',
+    borderBottom: 'none',
+    boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
   },
   table: {
     width: '100%',
@@ -537,10 +753,13 @@ const styles: Record<string, React.CSSProperties> = {
   th: {
     textAlign: 'left',
     padding: 'var(--space-3) var(--space-4)',
-    fontSize: 'var(--text-xs)',
+    fontSize: '11px',
     fontWeight: 600,
-    color: 'var(--color-neutral-600)',
-    borderBottom: '2px solid var(--color-neutral-200)',
+    color: 'var(--color-neutral-500)',
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    backgroundColor: 'var(--color-neutral-50)',
+    borderBottom: '1px solid var(--color-neutral-200)',
     cursor: 'pointer',
     userSelect: 'none',
     whiteSpace: 'nowrap',
@@ -578,7 +797,10 @@ const styles: Record<string, React.CSSProperties> = {
     justifyContent: 'flex-end',
     gap: 'var(--space-3)',
     padding: 'var(--space-3) var(--space-4)',
+    backgroundColor: 'var(--color-neutral-0)',
+    border: '1px solid var(--color-neutral-200)',
     borderTop: '1px solid var(--color-neutral-100)',
+    borderRadius: '0 0 var(--radius-lg) var(--radius-lg)',
     fontSize: 'var(--text-sm)',
     color: 'var(--color-neutral-600)',
   },

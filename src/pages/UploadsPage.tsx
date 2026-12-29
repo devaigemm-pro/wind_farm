@@ -10,6 +10,11 @@ import {
   ExternalLink,
   Download,
   Loader2,
+  Camera,
+  Images,
+  History,
+  Wind,
+  type LucideIcon,
 } from 'lucide-react';
 import { Button, Badge, Skeleton } from '@/components/atoms';
 import { EmptyState, TabBar } from '@/components/molecules';
@@ -56,14 +61,15 @@ const pageStyle: React.CSSProperties = {
   flexDirection: 'column',
   height: '100%',
   fontFamily: 'var(--font-family-sans)',
+  backgroundColor: 'var(--color-neutral-50)',
 };
 
 const headerStyle: React.CSSProperties = {
   display: 'flex',
-  alignItems: 'center',
-  justifyContent: 'space-between',
-  padding: 'var(--space-4)',
-  borderBottom: '1px solid var(--color-neutral-100)',
+  flexDirection: 'column',
+  gap: 'var(--space-1)',
+  padding: 'var(--space-4) var(--space-5) var(--space-2)',
+  backgroundColor: 'var(--color-neutral-0)',
   flexShrink: 0,
 };
 
@@ -77,14 +83,56 @@ const headerTitleStyle: React.CSSProperties = {
 };
 
 const tabBarWrapperStyle: React.CSSProperties = {
-  padding: '0 var(--space-4)',
+  padding: '0 var(--space-5)',
+  backgroundColor: 'var(--color-neutral-0)',
+  borderBottom: '1px solid var(--color-neutral-200)',
   flexShrink: 0,
 };
 
+/** Scrollable tab body. */
 const tableContainerStyle: React.CSSProperties = {
   flex: 1,
   overflow: 'auto',
+  padding: 'var(--space-5)',
+};
+
+/** Action panel on the left, results on the right; stacks on narrow screens. */
+const twoColStyle: React.CSSProperties = {
+  display: 'flex',
+  flexWrap: 'wrap',
+  alignItems: 'flex-start',
+  gap: 'var(--space-4)',
+};
+
+const sideColStyle: React.CSSProperties = {
+  flex: '0 1 360px',
+  minWidth: '300px',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-4)',
+};
+
+const mainColStyle: React.CSSProperties = {
+  flex: '1 1 560px',
+  minWidth: 0,
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-4)',
+};
+
+const cardStyle: React.CSSProperties = {
+  backgroundColor: 'var(--color-neutral-0)',
+  border: '1px solid var(--color-neutral-200)',
+  borderRadius: 'var(--radius-lg)',
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
+  overflow: 'hidden',
+};
+
+const cardBodyStyle: React.CSSProperties = {
   padding: 'var(--space-4)',
+  display: 'flex',
+  flexDirection: 'column',
+  gap: 'var(--space-4)',
 };
 
 const tableStyle: React.CSSProperties = {
@@ -96,16 +144,20 @@ const tableStyle: React.CSSProperties = {
 const thStyle: React.CSSProperties = {
   textAlign: 'left',
   padding: 'var(--space-3) var(--space-4)',
+  fontSize: '11px',
   fontWeight: 600,
-  color: 'var(--color-neutral-600)',
-  borderBottom: '2px solid var(--color-neutral-200)',
+  color: 'var(--color-neutral-500)',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
+  backgroundColor: 'var(--color-neutral-50)',
+  borderBottom: '1px solid var(--color-neutral-200)',
   userSelect: 'none',
   whiteSpace: 'nowrap',
 };
 
 const tdStyle: React.CSSProperties = {
   padding: 'var(--space-3) var(--space-4)',
-  color: 'var(--color-neutral-800)',
+  color: 'var(--color-neutral-700)',
   borderBottom: '1px solid var(--color-neutral-100)',
 };
 
@@ -114,12 +166,21 @@ const rowStyle: React.CSSProperties = {
   transition: `background-color var(--duration-fast) var(--easing-default)`,
 };
 
+const rowHover = {
+  onMouseEnter: (e: React.MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.backgroundColor = 'rgba(90, 143, 90, 0.04)';
+  },
+  onMouseLeave: (e: React.MouseEvent<HTMLElement>) => {
+    e.currentTarget.style.backgroundColor = '';
+  },
+};
+
 const paginationStyle: React.CSSProperties = {
   display: 'flex',
   alignItems: 'center',
-  justifyContent: 'center',
+  justifyContent: 'flex-end',
   gap: 'var(--space-3)',
-  padding: 'var(--space-4)',
+  padding: 'var(--space-3) var(--space-4)',
   borderTop: '1px solid var(--color-neutral-100)',
   flexShrink: 0,
 };
@@ -130,6 +191,7 @@ const pageIndicatorStyle: React.CSSProperties = {
 };
 
 const selectStyle: React.CSSProperties = {
+  width: '100%',
   padding: 'var(--space-2) var(--space-3)',
   fontSize: 'var(--text-sm)',
   fontFamily: 'var(--font-family-sans)',
@@ -137,15 +199,15 @@ const selectStyle: React.CSSProperties = {
   borderRadius: 'var(--radius-md)',
   backgroundColor: 'var(--color-neutral-0, #fff)',
   color: 'var(--color-neutral-800)',
-  minWidth: '180px',
 };
 
 const dropZoneStyle: React.CSSProperties = {
   display: 'flex',
   flexDirection: 'column',
   alignItems: 'center',
-  gap: 'var(--space-3)',
-  padding: 'var(--space-6)',
+  textAlign: 'center',
+  gap: 'var(--space-2)',
+  padding: 'var(--space-6) var(--space-4)',
   border: '2px dashed var(--color-neutral-200)',
   borderRadius: 'var(--radius-lg)',
   backgroundColor: 'var(--color-neutral-50)',
@@ -153,9 +215,171 @@ const dropZoneStyle: React.CSSProperties = {
 };
 
 const dropZoneActiveStyle: React.CSSProperties = {
-  borderColor: 'var(--color-primary-400)',
-  backgroundColor: 'var(--color-primary-50)',
+  borderColor: '#5A8F5A',
+  backgroundColor: 'rgba(90, 143, 90, 0.06)',
 };
+
+const dropIconStyle: React.CSSProperties = {
+  width: '48px',
+  height: '48px',
+  borderRadius: '50%',
+  backgroundColor: 'rgba(90, 143, 90, 0.12)',
+  color: '#3F6B3F',
+  display: 'inline-flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+};
+
+const hintStyle: React.CSSProperties = {
+  margin: 0,
+  fontSize: 'var(--text-xs)',
+  color: 'var(--color-neutral-500)',
+  lineHeight: 1.5,
+};
+
+const optionChip: React.CSSProperties = {
+  padding: '6px 12px',
+  borderRadius: '20px',
+  border: '1px solid var(--color-neutral-200)',
+  backgroundColor: 'var(--color-neutral-0)',
+  color: 'var(--color-neutral-600)',
+  fontSize: 'var(--text-xs)',
+  fontWeight: 500,
+  fontFamily: 'var(--font-family-sans)',
+  cursor: 'pointer',
+  whiteSpace: 'nowrap',
+};
+
+const optionChipActive: React.CSSProperties = {
+  ...optionChip,
+  border: '1px solid #5A8F5A',
+  backgroundColor: 'rgba(90, 143, 90, 0.08)',
+  color: '#3F6B3F',
+  fontWeight: 600,
+};
+
+const countBadgeStyle: React.CSSProperties = {
+  fontSize: 'var(--text-xs)',
+  fontWeight: 600,
+  color: '#3F6B3F',
+  backgroundColor: 'rgba(90, 143, 90, 0.10)',
+  borderRadius: '12px',
+  padding: '2px 10px',
+};
+
+const pillStyle: React.CSSProperties = {
+  display: 'inline-block',
+  minWidth: '28px',
+  textAlign: 'center',
+  padding: '2px 8px',
+  borderRadius: '12px',
+  fontSize: 'var(--text-xs)',
+  fontWeight: 600,
+  backgroundColor: 'var(--color-neutral-100)',
+  color: 'var(--color-neutral-600)',
+  fontVariantNumeric: 'tabular-nums',
+};
+
+const primaryBtnStyle: React.CSSProperties = {
+  backgroundColor: '#5A8F5A',
+  color: '#ffffff',
+  border: 'none',
+};
+
+// ─── Small layout helpers ───────────────────────────────────────────────────
+
+function CardHeader({
+  icon: Icon,
+  title,
+  subtitle,
+  count,
+  action,
+}: {
+  icon: LucideIcon;
+  title: string;
+  subtitle?: string;
+  count?: number;
+  action?: React.ReactNode;
+}) {
+  return (
+    <div
+      style={{
+        display: 'flex',
+        alignItems: 'center',
+        gap: 'var(--space-3)',
+        padding: 'var(--space-3) var(--space-4)',
+        borderBottom: '1px solid var(--color-neutral-100)',
+      }}
+    >
+      <span
+        style={{
+          width: '32px',
+          height: '32px',
+          borderRadius: '8px',
+          backgroundColor: 'rgba(90, 143, 90, 0.12)',
+          color: '#3F6B3F',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <Icon size={16} />
+      </span>
+      <div style={{ flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <h2 style={{ margin: 0, fontSize: 'var(--text-sm)', fontWeight: 700, color: '#111827' }}>
+            {title}
+          </h2>
+          {count != null && <span style={countBadgeStyle}>{count}</span>}
+        </div>
+        {subtitle && <p style={{ ...hintStyle, marginTop: '2px' }}>{subtitle}</p>}
+      </div>
+      {action}
+    </div>
+  );
+}
+
+/** Numbered step label: "1  Campaña". */
+function StepField({
+  n,
+  label,
+  done,
+  children,
+}: {
+  n: number;
+  label: string;
+  done?: boolean;
+  children: React.ReactNode;
+}) {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
+      <span style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+        <span
+          style={{
+            width: '20px',
+            height: '20px',
+            borderRadius: '50%',
+            fontSize: '11px',
+            fontWeight: 700,
+            display: 'inline-flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: done ? '#5A8F5A' : 'var(--color-neutral-100)',
+            color: done ? '#ffffff' : 'var(--color-neutral-500)',
+            flexShrink: 0,
+          }}
+        >
+          {n}
+        </span>
+        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 600, color: 'var(--color-neutral-700)' }}>
+          {label}
+        </span>
+      </span>
+      {children}
+    </div>
+  );
+}
 
 // ═══════════════════════════════════════════════════════════════════════════
 // UploadsPage — two tabs: inspection photos & defect spreadsheet
@@ -186,6 +410,7 @@ export function UploadsPage() {
       {/* Header */}
       <div style={headerStyle}>
         <h1 style={headerTitleStyle}>{t('page.uploads')}</h1>
+        <p style={{ ...hintStyle, paddingLeft: '16px' }}>{t('uploads.pageSubtitle')}</p>
       </div>
 
       {/* Tabs */}
@@ -262,96 +487,113 @@ function PhotosTab({ records, isLoading }: PhotosTabProps) {
   }
 
   return (
-    <>
-      {/* Photo upload panel */}
-      <PhotoUploadPanel records={records} />
+    <div style={tableContainerStyle}>
+      <div style={twoColStyle}>
+        {/* Left: upload action */}
+        <div style={sideColStyle}>
+          <PhotoUploadPanel records={records} />
+        </div>
 
-      {records.length === 0 ? (
-        <EmptyState
-          icon={Upload}
-          title={t('uploads.noFound')}
-          description={t('uploads.noFoundDesc')}
-        />
-      ) : (
-        <>
-          <div style={tableContainerStyle}>
-            <table style={tableStyle} role="grid" aria-label="Uploads list">
-              <thead>
-                <tr>
-                  <th style={thStyle}>{t('uploads.campaign')}</th>
-                  <th style={thStyle}>{t('uploads.turbine')}</th>
-                  <th style={thStyle}>{t('uploads.farm')}</th>
-                  <th style={thStyle}>{t('uploads.photos')}</th>
-                  <th style={thStyle}>{t('uploads.uploadedBy')}</th>
-                  <th style={thStyle}>{t('uploads.date')}</th>
-                  <th style={thStyle}>{t('uploads.status')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pagedRecords.map((record) => {
-                  const state = syncStateFor(record.status);
-                  return (
-                    <tr
-                      key={record.campaignId}
-                      style={rowStyle}
-                      onClick={() => handleRowClick(record.campaignId)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' || e.key === ' ') {
-                          e.preventDefault();
-                          handleRowClick(record.campaignId);
-                        }
-                      }}
-                      tabIndex={0}
-                      role="row"
-                      aria-label={`Upload ${record.campaignName}`}
-                    >
-                      <td style={tdStyle}>{record.campaignName || '—'}</td>
-                      <td style={tdStyle}>{turbineLabel(record.turbineNames)}</td>
-                      <td style={tdStyle}>{record.windFarmName ?? '—'}</td>
-                      <td style={tdStyle}>{record.photoCount}</td>
-                      <td style={tdStyle}>{record.uploadedBy ?? '—'}</td>
-                      <td style={tdStyle}>
-                        {record.uploadedAt
-                          ? new Date(record.uploadedAt).toLocaleDateString()
-                          : '—'}
-                      </td>
-                      <td style={tdStyle}>
-                        <Badge variant={SYNC_STATE_BADGE_MAP[state]}>
-                          {SYNC_STATE_LABELS[state]}
-                        </Badge>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          </div>
+        {/* Right: uploads list */}
+        <div style={mainColStyle}>
+          <div style={cardStyle}>
+            <CardHeader icon={Images} title={t('uploads.recentUploads')} count={totalCount} />
+            {records.length === 0 ? (
+              <EmptyState
+                icon={Upload}
+                title={t('uploads.noFound')}
+                description={t('uploads.noFoundDesc')}
+              />
+            ) : (
+              <>
+                <div style={{ overflowX: 'auto' }}>
+                  <table style={tableStyle} role="grid" aria-label="Uploads list">
+                    <thead>
+                      <tr>
+                        <th style={thStyle}>{t('uploads.campaign')}</th>
+                        <th style={thStyle}>{t('uploads.turbine')}</th>
+                        <th style={thStyle}>{t('uploads.farm')}</th>
+                        <th style={{ ...thStyle, textAlign: 'center' }}>{t('uploads.photos')}</th>
+                        <th style={thStyle}>{t('uploads.uploadedBy')}</th>
+                        <th style={thStyle}>{t('uploads.date')}</th>
+                        <th style={thStyle}>{t('uploads.status')}</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {pagedRecords.map((record) => {
+                        const state = syncStateFor(record.status);
+                        return (
+                          <tr
+                            key={record.campaignId}
+                            style={rowStyle}
+                            {...rowHover}
+                            onClick={() => handleRowClick(record.campaignId)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                handleRowClick(record.campaignId);
+                              }
+                            }}
+                            tabIndex={0}
+                            role="row"
+                            aria-label={`Upload ${record.campaignName}`}
+                          >
+                            <td style={{ ...tdStyle, fontWeight: 600, color: '#111827' }}>
+                              {record.campaignName || '—'}
+                            </td>
+                            <td style={tdStyle}>{turbineLabel(record.turbineNames)}</td>
+                            <td style={tdStyle}>{record.windFarmName ?? '—'}</td>
+                            <td style={{ ...tdStyle, textAlign: 'center' }}>
+                              <span style={pillStyle}>{record.photoCount}</span>
+                            </td>
+                            <td style={tdStyle}>{record.uploadedBy ?? '—'}</td>
+                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                              {record.uploadedAt
+                                ? new Date(record.uploadedAt).toLocaleDateString()
+                                : '—'}
+                            </td>
+                            <td style={tdStyle}>
+                              <Badge variant={SYNC_STATE_BADGE_MAP[state]}>
+                                {SYNC_STATE_LABELS[state]}
+                              </Badge>
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
 
-          {/* Pagination */}
-          <div style={paginationStyle}>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={ChevronLeft}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-              aria-label={t('general.previous')}
-            />
-            <span style={pageIndicatorStyle}>
-              {t('inspections.page')} {page} {t('general.of')} {totalPages || 1}
-            </span>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={ChevronRight}
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-              aria-label={t('general.next')}
-            />
+                {/* Pagination */}
+                {totalPages > 1 && (
+                  <div style={paginationStyle}>
+                    <span style={pageIndicatorStyle}>
+                      {t('inspections.page')} {page} {t('general.of')} {totalPages}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={ChevronLeft}
+                      onClick={() => setPage((p) => Math.max(1, p - 1))}
+                      disabled={page <= 1}
+                      aria-label={t('general.previous')}
+                    />
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={ChevronRight}
+                      onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                      disabled={page >= totalPages}
+                      aria-label={t('general.next')}
+                    />
+                  </div>
+                )}
+              </>
+            )}
           </div>
-        </>
-      )}
-    </>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -468,98 +710,72 @@ function PhotoUploadPanel({ records }: PhotoUploadPanelProps) {
   );
 
   return (
-    <div style={{ padding: 'var(--space-4)', paddingBottom: 0 }}>
-      <div
-        style={{
-          border: '1px solid var(--color-neutral-100)',
-          borderRadius: 'var(--radius-lg)',
-          padding: 'var(--space-4)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 'var(--space-4)',
-        }}
-      >
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 'var(--text-md)',
-            fontWeight: 600,
-            color: '#111827',
-          }}
-        >
-          {t('uploads.uploadPhotosTitle')}
-        </h2>
+    <div style={cardStyle}>
+      <CardHeader icon={Camera} title={t('uploads.uploadPhotosTitle')} subtitle={t('uploads.photosPanelHint')} />
+      <div style={cardBodyStyle}>
+        <StepField n={1} label={t('uploads.campaign')} done={!!campaignId}>
+          <select
+            style={selectStyle}
+            value={campaignId}
+            onChange={(e) => {
+              setCampaignId(e.target.value);
+              setBladeId('');
+            }}
+            aria-label={t('uploads.selectCampaign')}
+          >
+            <option value="">{t('uploads.selectCampaign')}</option>
+            {records.map((r) => (
+              <option key={r.campaignId} value={r.campaignId}>
+                {r.campaignName || r.campaignId}
+              </option>
+            ))}
+          </select>
+        </StepField>
 
-        {/* Selects */}
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-500)' }}>
-              {t('uploads.campaign')}
-            </span>
-            <select
-              style={selectStyle}
-              value={campaignId}
-              onChange={(e) => {
-                setCampaignId(e.target.value);
-                setBladeId('');
-              }}
-              aria-label={t('uploads.selectCampaign')}
-            >
-              <option value="">{t('uploads.selectCampaign')}</option>
-              {records.map((r) => (
-                <option key={r.campaignId} value={r.campaignId}>
-                  {r.campaignName || r.campaignId}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-500)' }}>
-              {t('uploads.blade')}
-            </span>
-            <select
-              style={selectStyle}
-              value={bladeId}
-              onChange={(e) => setBladeId(e.target.value)}
-              disabled={!campaignId || blades.length === 0}
-              aria-label={t('uploads.selectBlade')}
-            >
-              <option value="">{t('uploads.selectBlade')}</option>
+        <StepField n={2} label={t('uploads.blade')} done={!!bladeId}>
+          {!campaignId ? (
+            <p style={hintStyle}>{t('uploads.pickCampaignFirst')}</p>
+          ) : blades.length === 0 ? (
+            <p style={hintStyle}>{t('uploads.noBlades')}</p>
+          ) : (
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }} role="radiogroup" aria-label={t('uploads.selectBlade')}>
               {blades.map((b) => (
-                <option key={b.id} value={b.id}>
+                <button
+                  key={b.id}
+                  type="button"
+                  role="radio"
+                  aria-checked={bladeId === b.id}
+                  style={bladeId === b.id ? optionChipActive : optionChip}
+                  onClick={() => setBladeId(b.id)}
+                >
                   {t('uploads.bladePosition').replace('{n}', String(b.position))}
-                </option>
+                </button>
               ))}
-            </select>
-          </label>
+            </div>
+          )}
+        </StepField>
 
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-500)' }}>
-              {t('uploads.face')}
-            </span>
-            <select
-              style={selectStyle}
-              value={face}
-              onChange={(e) => setFace(e.target.value as BladeFace)}
-              disabled={!campaignId}
-              aria-label={t('uploads.selectFace')}
-            >
-              <option value="">{t('uploads.selectFace')}</option>
-              {faces.map((f) => (
-                <option key={f} value={f}>
-                  {BLADE_FACE_LABELS[f]}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        {campaignId && blades.length === 0 && (
-          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-500)' }}>
-            {t('uploads.noBlades')}
-          </p>
-        )}
+        <StepField n={3} label={t('uploads.face')} done={!!face}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-2)' }} role="radiogroup" aria-label={t('uploads.selectFace')}>
+            {faces.map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="radio"
+                aria-checked={face === f}
+                disabled={!campaignId}
+                style={{
+                  ...(face === f ? optionChipActive : optionChip),
+                  opacity: campaignId ? 1 : 0.5,
+                  cursor: campaignId ? 'pointer' : 'not-allowed',
+                }}
+                onClick={() => setFace(f)}
+              >
+                {BLADE_FACE_LABELS[f]}
+              </button>
+            ))}
+          </div>
+        </StepField>
 
         {/* Dropzone */}
         <div
@@ -574,10 +790,13 @@ function PhotoUploadPanel({ records }: PhotoUploadPanelProps) {
           role="region"
           aria-label={t('uploads.uploadPhotosTitle')}
         >
-          <Upload size={24} style={{ color: 'var(--color-neutral-400)' }} aria-hidden="true" />
-          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-500)' }}>
+          <span style={dropIconStyle}>
+            <UploadCloud size={22} aria-hidden="true" />
+          </span>
+          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-600)' }}>
             {isDragOver ? t('uploads.dropHere') : t('uploads.dragAndDrop')}
           </p>
+          <p style={hintStyle}>JPG · PNG</p>
           <Button
             variant="secondary"
             size="sm"
@@ -585,6 +804,7 @@ function PhotoUploadPanel({ records }: PhotoUploadPanelProps) {
             onClick={() => fileInputRef.current?.click()}
             disabled={!canUpload}
             loading={isUploading}
+            style={canUpload ? primaryBtnStyle : undefined}
           >
             {isUploading ? t('uploads.uploadingPhotos') : t('uploads.addPhotos')}
           </Button>
@@ -679,473 +899,395 @@ function DefectsTab() {
 
   const statCardStyle: React.CSSProperties = {
     flex: 1,
-    minWidth: '140px',
-    padding: 'var(--space-4)',
+    minWidth: '120px',
+    padding: 'var(--space-3) var(--space-4)',
+    backgroundColor: 'var(--color-neutral-50)',
     border: '1px solid var(--color-neutral-100)',
-    borderRadius: 'var(--radius-lg)',
+    borderRadius: 'var(--radius-md)',
     display: 'flex',
     flexDirection: 'column',
-    gap: 'var(--space-1)',
+    gap: '2px',
   };
 
   const statValueStyle: React.CSSProperties = {
-    fontSize: 'var(--text-2xl, 1.5rem)',
+    fontSize: 'var(--text-xl)',
     fontWeight: 700,
     color: '#111827',
+    fontVariantNumeric: 'tabular-nums',
   };
 
   const statLabelStyle: React.CSSProperties = {
-    fontSize: 'var(--text-sm)',
+    fontSize: 'var(--text-xs)',
     color: 'var(--color-neutral-500)',
   };
 
+  const canImport = !!windFarmId && !!turbineId && !importRepair.isPending;
+
   return (
-    <div style={{ ...tableContainerStyle, display: 'flex', flexDirection: 'column', gap: 'var(--space-4)' }}>
-      {/* Import action */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--space-3)' }}>
-          {/* Park select */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-500)' }}>
-              {t('uploads.farm')}
-            </span>
-            <select
-              style={selectStyle}
-              value={windFarmId}
-              onChange={(e) => {
-                setWindFarmId(e.target.value);
-                setTurbineId('');
-              }}
-              aria-label={t('uploads.selectFarm')}
-            >
-              <option value="">{t('uploads.selectFarm')}</option>
-              {(windFarms ?? []).map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
+    <div style={tableContainerStyle}>
+      <div style={twoColStyle}>
+        {/* Left: import action */}
+        <div style={sideColStyle}>
+          <div style={cardStyle}>
+            <CardHeader icon={FileSpreadsheet} title={t('uploads.tabDefects')} subtitle={t('uploads.noImportYet')} />
+            <div style={cardBodyStyle}>
+              <StepField n={1} label={t('uploads.farm')} done={!!windFarmId}>
+                <select
+                  style={selectStyle}
+                  value={windFarmId}
+                  onChange={(e) => {
+                    setWindFarmId(e.target.value);
+                    setTurbineId('');
+                  }}
+                  aria-label={t('uploads.selectFarm')}
+                >
+                  <option value="">{t('uploads.selectFarm')}</option>
+                  {(windFarms ?? []).map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </StepField>
 
-          {/* Turbine select — depends on the selected park */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-500)' }}>
-              {t('uploads.turbineLabel')}
-            </span>
-            <select
-              style={selectStyle}
-              value={turbineId}
-              onChange={(e) => setTurbineId(e.target.value)}
-              disabled={!windFarmId}
-              aria-label={t('uploads.selectTurbine')}
-            >
-              <option value="">{t('uploads.selectTurbine')}</option>
-              {(turbines ?? []).map((tb) => (
-                <option key={tb.id} value={tb.id}>
-                  {tb.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              {/* Turbine select — depends on the selected park */}
+              <StepField n={2} label={t('uploads.turbineLabel')} done={!!turbineId}>
+                <select
+                  style={selectStyle}
+                  value={turbineId}
+                  onChange={(e) => setTurbineId(e.target.value)}
+                  disabled={!windFarmId}
+                  aria-label={t('uploads.selectTurbine')}
+                >
+                  <option value="">{t('uploads.selectTurbine')}</option>
+                  {(turbines ?? []).map((tb) => (
+                    <option key={tb.id} value={tb.id}>
+                      {tb.name}
+                    </option>
+                  ))}
+                </select>
+              </StepField>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx"
-            onChange={handleFileSelected}
-            style={{ display: 'none' }}
-            aria-hidden="true"
-          />
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={Download}
-            onClick={() => void downloadDefectTemplate()}
-            title={t('uploads.downloadTemplateHint')}
-            style={{ backgroundColor: '#5A8F5A', color: '#ffffff', border: 'none' }}
-          >
-            {t('uploads.downloadTemplate')}
-          </Button>
-        </div>
+              <StepField n={3} label={t('uploads.importRepair')}>
+                <div style={{ ...dropZoneStyle, opacity: canImport ? 1 : 0.6 }}>
+                  <span style={dropIconStyle}>
+                    {importRepair.isPending ? (
+                      <Loader2 size={22} style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />
+                    ) : (
+                      <UploadCloud size={22} aria-hidden="true" />
+                    )}
+                  </span>
+                  <p style={hintStyle}>
+                    {windFarmId && turbineId ? t('uploads.importRepairHint') : t('uploads.pickFarmTurbineFirst')}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={Upload}
+                    onClick={handleImportClick}
+                    disabled={importRepair.isPending}
+                    loading={importRepair.isPending}
+                    title={t('uploads.importRepairHint')}
+                    style={canImport ? primaryBtnStyle : undefined}
+                  >
+                    {t('uploads.selectXlsx')}
+                  </Button>
+                </div>
+              </StepField>
 
-        {(!windFarmId || !turbineId) && (
-          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-500)' }}>
-            {t('uploads.pickFarmTurbineFirst')}
-          </p>
-        )}
-      </div>
-
-      {!summary && (
-        <div
-          style={{
-            display: 'flex',
-            flexDirection: 'column',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: 'var(--space-12) var(--space-6)',
-            textAlign: 'center',
-            fontFamily: 'var(--font-family-sans)',
-          }}
-          role="status"
-        >
-          <button
-            type="button"
-            onClick={handleImportClick}
-            disabled={importRepair.isPending}
-            aria-label={t('uploads.importRepair')}
-            title={t('uploads.importRepairHint')}
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              width: '64px',
-              height: '64px',
-              borderRadius: 'var(--radius-full)',
-              backgroundColor: '#5A8F5A',
-              color: '#ffffff',
-              marginBottom: 'var(--space-4)',
-              border: 'none',
-              padding: 0,
-              cursor: importRepair.isPending ? 'wait' : 'pointer',
-              opacity: importRepair.isPending ? 0.6 : 1,
-              transition: 'all var(--duration-normal) var(--easing-default)',
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.backgroundColor = '#4A7A4A';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.backgroundColor = '#5A8F5A';
-            }}
-          >
-            {importRepair.isPending ? (
-              <Loader2
-                size={28}
-                style={{ animation: 'spin 1s linear infinite' }}
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx"
+                onChange={handleFileSelected}
+                style={{ display: 'none' }}
                 aria-hidden="true"
               />
-            ) : (
-              <UploadCloud size={28} aria-hidden="true" />
-            )}
-          </button>
-          <h3
-            style={{
-              fontSize: 'var(--text-lg)',
-              fontWeight: 600,
-              color: 'var(--color-neutral-900)',
-              margin: 0,
-              marginBottom: 'var(--space-2)',
-            }}
-          >
-            {t('uploads.tabDefects')}
-          </h3>
-          <p
-            style={{
-              fontSize: 'var(--text-sm)',
-              color: 'var(--color-neutral-500)',
-              margin: 0,
-              maxWidth: '320px',
-              lineHeight: 1.5,
-            }}
-          >
-            {t('uploads.noImportYet')}
-          </p>
-        </div>
-      )}
-
-      {summary && (
-        <>
-          {/* Summary stats */}
-          <div>
-            <h2
-              style={{
-                margin: '0 0 var(--space-3) 0',
-                fontSize: 'var(--text-md)',
-                fontWeight: 600,
-                color: '#111827',
-              }}
-            >
-              {t('uploads.importSummaryTitle')}
-            </h2>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
-              <div style={statCardStyle}>
-                <span style={statValueStyle}>{summary.total}</span>
-                <span style={statLabelStyle}>{t('uploads.summaryTotal')}</span>
-              </div>
-              <div style={statCardStyle}>
-                <span style={{ ...statValueStyle, color: 'var(--color-success-600, #16a34a)' }}>
-                  {summary.ok}
-                </span>
-                <span style={statLabelStyle}>{t('uploads.summaryOk')}</span>
-              </div>
-              <div style={statCardStyle}>
-                <span
-                  style={{
-                    ...statValueStyle,
-                    color:
-                      summary.errores.length > 0
-                        ? 'var(--color-danger-500, #ef4444)'
-                        : '#111827',
-                  }}
-                >
-                  {summary.errores.length}
-                </span>
-                <span style={statLabelStyle}>{t('uploads.summaryErrors')}</span>
-              </div>
-            </div>
-          </div>
-
-          {/* Affected repair campaigns */}
-          {summary.campanias.length > 0 && (
-            <div>
-              <h3
-                style={{
-                  margin: '0 0 var(--space-2) 0',
-                  fontSize: 'var(--text-sm)',
-                  fontWeight: 600,
-                  color: 'var(--color-neutral-700)',
-                }}
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={Download}
+                onClick={() => void downloadDefectTemplate()}
+                title={t('uploads.downloadTemplateHint')}
               >
-                {t('uploads.affectedCampaigns')} ({summary.campanias.length})
-              </h3>
-              <table style={tableStyle} role="grid" aria-label="Affected repair campaigns">
-                <thead>
-                  <tr>
-                    <th style={thStyle}>{t('uploads.turbine')}</th>
-                    <th style={thStyle}>{t('uploads.campaign')}</th>
-                    <th style={thStyle} />
-                  </tr>
-                </thead>
-                <tbody>
-                  {summary.campanias.map((c) => (
-                    <tr key={c.campaignId} style={rowStyle}>
-                      <td style={tdStyle}>{c.turbina || '—'}</td>
-                      <td style={tdStyle}>{c.nombre || c.campaignId}</td>
-                      <td style={{ ...tdStyle, textAlign: 'right' }}>
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          icon={ExternalLink}
-                          onClick={() => navigate(`/repairs/${c.campaignId}`)}
-                        >
-                          {t('uploads.viewRepair')}
-                        </Button>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
+                {t('uploads.downloadTemplate')}
+              </Button>
             </div>
-          )}
-
-          {/* Row-level errors */}
-          {summary.errores.length > 0 && (
-            <div
-              style={{
-                padding: 'var(--space-3) var(--space-4)',
-                border: '1px solid var(--color-danger-500)',
-                borderRadius: 'var(--radius-md)',
-                backgroundColor: 'var(--color-danger-50, #fef2f2)',
-                fontSize: 'var(--text-sm)',
-                color: 'var(--color-neutral-800)',
-              }}
-              role="alert"
-            >
-              <div style={{ fontWeight: 600, marginBottom: 'var(--space-2)' }}>
-                {t('uploads.importErrors')} ({summary.errores.length})
-              </div>
-              <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
-                {summary.errores.map((err) => (
-                  <li key={err.fila}>
-                    {t('uploads.importRow')} {err.fila}: {err.motivo}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </>
-      )}
-
-      {/* Persistent import history (all users) */}
-      {selectedImportId ? (
-        <div>
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 'var(--space-3)',
-            }}
-          >
-            <h2
-              style={{
-                margin: 0,
-                fontSize: 'var(--text-md)',
-                fontWeight: 600,
-                color: '#111827',
-              }}
-            >
-              {t('uploads.importDetailTitle')}
-            </h2>
-            <Button
-              variant="secondary"
-              size="sm"
-              icon={ChevronLeft}
-              onClick={() => setSelectedImportId(null)}
-            >
-              {t('uploads.backToHistory')}
-            </Button>
           </div>
+        </div>
 
-          {isLoadingRows ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} variant="rect" height="40px" />
-              ))}
-            </div>
-          ) : (importRows ?? []).length === 0 ? (
-            <EmptyState
-              icon={FileSpreadsheet}
-              title={t('uploads.importDetailTitle')}
-              description={t('uploads.importRowsEmpty')}
-            />
-          ) : (
-            <table style={tableStyle} role="grid" aria-label="Import detail rows">
-              <thead>
-                <tr>
-                  <th style={thStyle}>{t('uploads.rowNumber')}</th>
-                  <th style={thStyle}>{t('uploads.turbine')}</th>
-                  <th style={thStyle}>{t('uploads.farm')}</th>
-                  <th style={thStyle}>{t('uploads.rowLocation')}</th>
-                  <th style={thStyle}>{t('uploads.rowIdentifier')}</th>
-                  <th style={thStyle}>{t('uploads.rowSerial')}</th>
-                  <th style={thStyle}>{t('uploads.rowSide')}</th>
-                  <th style={thStyle}>{t('uploads.rowType')}</th>
-                  <th style={thStyle}>{t('uploads.rowStatus')}</th>
-                  <th style={thStyle}>{t('uploads.rowReason')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(importRows ?? []).map((r) => {
-                  const isError = r.status === 'error';
-                  return (
-                    <tr
-                      key={r.id}
+        {/* Right: result of the last import + history */}
+        <div style={mainColStyle}>
+          {summary && (
+            <div style={cardStyle}>
+              <CardHeader icon={FileSpreadsheet} title={t('uploads.importSummaryTitle')} />
+              <div style={cardBodyStyle}>
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-3)' }}>
+                  <div style={statCardStyle}>
+                    <span style={statValueStyle}>{summary.total}</span>
+                    <span style={statLabelStyle}>{t('uploads.summaryTotal')}</span>
+                  </div>
+                  <div style={statCardStyle}>
+                    <span style={{ ...statValueStyle, color: '#3F6B3F' }}>{summary.ok}</span>
+                    <span style={statLabelStyle}>{t('uploads.summaryOk')}</span>
+                  </div>
+                  <div style={statCardStyle}>
+                    <span
                       style={{
-                        backgroundColor: isError
-                          ? 'var(--color-danger-50, #fef2f2)'
-                          : undefined,
+                        ...statValueStyle,
+                        color: summary.errores.length > 0 ? 'var(--color-danger-500, #ef4444)' : '#111827',
                       }}
                     >
-                      <td style={tdStyle}>{r.fila ?? '—'}</td>
-                      <td style={tdStyle}>{r.turbina || '—'}</td>
-                      <td style={tdStyle}>{r.parque || '—'}</td>
-                      <td style={tdStyle}>{r.ubicacionDanio || '—'}</td>
-                      <td style={tdStyle}>{r.defectIdentifier || '—'}</td>
-                      <td style={tdStyle}>{r.serialPala || '—'}</td>
-                      <td style={tdStyle}>{r.lado || '—'}</td>
-                      <td style={tdStyle}>{r.tipo || '—'}</td>
-                      <td style={tdStyle}>
-                        <Badge variant={isError ? 'danger' : 'success'}>
-                          {isError ? t('uploads.statusError') : t('uploads.statusOk')}
-                        </Badge>
-                      </td>
-                      <td
-                        style={{
-                          ...tdStyle,
-                          color: isError
-                            ? 'var(--color-danger-500, #ef4444)'
-                            : 'var(--color-neutral-500)',
-                        }}
-                      >
-                        {r.motivo || '—'}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-          )}
-        </div>
-      ) : (
-        <div>
-          <h2
-            style={{
-              margin: '0 0 var(--space-3) 0',
-              fontSize: 'var(--text-md)',
-              fontWeight: 600,
-              color: '#111827',
-            }}
-          >
-            {t('uploads.importHistory')}
-          </h2>
+                      {summary.errores.length}
+                    </span>
+                    <span style={statLabelStyle}>{t('uploads.summaryErrors')}</span>
+                  </div>
+                </div>
 
-          {isLoadingImports ? (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <Skeleton key={i} variant="rect" height="40px" />
-              ))}
-            </div>
-          ) : (imports ?? []).length === 0 ? (
-            <EmptyState
-              icon={FileSpreadsheet}
-              title={t('uploads.importHistory')}
-              description={t('uploads.importHistoryEmpty')}
-            />
-          ) : (
-            <table style={tableStyle} role="grid" aria-label="Defect import history">
-              <thead>
-                <tr>
-                  <th style={thStyle}>{t('uploads.histFile')}</th>
-                  <th style={thStyle}>{t('uploads.histUploadedBy')}</th>
-                  <th style={thStyle}>{t('uploads.histTotal')}</th>
-                  <th style={thStyle}>{t('uploads.histOk')}</th>
-                  <th style={thStyle}>{t('uploads.histErrors')}</th>
-                  <th style={thStyle}>{t('uploads.histDate')}</th>
-                </tr>
-              </thead>
-              <tbody>
-                {(imports ?? []).map((imp) => (
-                  <tr
-                    key={imp.id}
-                    style={rowStyle}
-                    onClick={() => setSelectedImportId(imp.id)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' || e.key === ' ') {
-                        e.preventDefault();
-                        setSelectedImportId(imp.id);
-                      }
+                {/* Affected repair campaigns */}
+                {summary.campanias.length > 0 && (
+                  <div>
+                    <h3
+                      style={{
+                        margin: '0 0 var(--space-2) 0',
+                        fontSize: 'var(--text-xs)',
+                        fontWeight: 600,
+                        color: 'var(--color-neutral-700)',
+                      }}
+                    >
+                      {t('uploads.affectedCampaigns')} ({summary.campanias.length})
+                    </h3>
+                    <table style={tableStyle} role="grid" aria-label="Affected repair campaigns">
+                      <thead>
+                        <tr>
+                          <th style={thStyle}>{t('uploads.turbine')}</th>
+                          <th style={thStyle}>{t('uploads.campaign')}</th>
+                          <th style={thStyle} />
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {summary.campanias.map((c) => (
+                          <tr key={c.campaignId}>
+                            <td style={tdStyle}>{c.turbina || '—'}</td>
+                            <td style={{ ...tdStyle, fontWeight: 600, color: '#111827' }}>{c.nombre || c.campaignId}</td>
+                            <td style={{ ...tdStyle, textAlign: 'right' }}>
+                              <Button
+                                variant="secondary"
+                                size="sm"
+                                icon={ExternalLink}
+                                onClick={() => navigate(`/repairs/${c.campaignId}`)}
+                              >
+                                {t('uploads.viewRepair')}
+                              </Button>
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+
+                {/* Row-level errors */}
+                {summary.errores.length > 0 && (
+                  <div
+                    style={{
+                      padding: 'var(--space-3) var(--space-4)',
+                      border: '1px solid rgba(239, 68, 68, 0.4)',
+                      borderRadius: 'var(--radius-md)',
+                      backgroundColor: 'var(--color-danger-50, #fef2f2)',
+                      fontSize: 'var(--text-sm)',
+                      color: 'var(--color-neutral-800)',
                     }}
-                    tabIndex={0}
-                    role="row"
-                    aria-label={`Import ${imp.fileName ?? imp.id}`}
+                    role="alert"
                   >
-                    <td style={tdStyle}>{imp.fileName || '—'}</td>
-                    <td style={tdStyle}>{imp.uploadedByName || '—'}</td>
-                    <td style={tdStyle}>{imp.total}</td>
-                    <td style={{ ...tdStyle, color: 'var(--color-success-600, #16a34a)' }}>
-                      {imp.okCount}
-                    </td>
-                    <td
-                      style={{
-                        ...tdStyle,
-                        color:
-                          imp.errorCount > 0
-                            ? 'var(--color-danger-500, #ef4444)'
-                            : 'var(--color-neutral-800)',
-                      }}
-                    >
-                      {imp.errorCount}
-                    </td>
-                    <td style={tdStyle}>
-                      {imp.createdAt ? new Date(imp.createdAt).toLocaleString() : '—'}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+                    <div style={{ fontWeight: 600, marginBottom: 'var(--space-2)' }}>
+                      {t('uploads.importErrors')} ({summary.errores.length})
+                    </div>
+                    <ul style={{ margin: 0, paddingLeft: '1.25rem' }}>
+                      {summary.errores.map((err) => (
+                        <li key={err.fila}>
+                          {t('uploads.importRow')} {err.fila}: {err.motivo}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </div>
+            </div>
           )}
+
+          {/* Persistent import history (all users) */}
+          <div style={cardStyle}>
+            {selectedImportId ? (
+              <>
+                <CardHeader
+                  icon={FileSpreadsheet}
+                  title={t('uploads.importDetailTitle')}
+                  count={importRows?.length}
+                  action={
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      icon={ChevronLeft}
+                      onClick={() => setSelectedImportId(null)}
+                    >
+                      {t('uploads.backToHistory')}
+                    </Button>
+                  }
+                />
+                {isLoadingRows ? (
+                  <div style={{ ...cardBodyStyle, gap: 'var(--space-2)' }}>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} variant="rect" height="40px" />
+                    ))}
+                  </div>
+                ) : (importRows ?? []).length === 0 ? (
+                  <EmptyState
+                    icon={FileSpreadsheet}
+                    title={t('uploads.importDetailTitle')}
+                    description={t('uploads.importRowsEmpty')}
+                  />
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={tableStyle} role="grid" aria-label="Import detail rows">
+                      <thead>
+                        <tr>
+                          <th style={thStyle}>{t('uploads.rowNumber')}</th>
+                          <th style={thStyle}>{t('uploads.turbine')}</th>
+                          <th style={thStyle}>{t('uploads.farm')}</th>
+                          <th style={thStyle}>{t('uploads.rowLocation')}</th>
+                          <th style={thStyle}>{t('uploads.rowIdentifier')}</th>
+                          <th style={thStyle}>{t('uploads.rowSerial')}</th>
+                          <th style={thStyle}>{t('uploads.rowSide')}</th>
+                          <th style={thStyle}>{t('uploads.rowType')}</th>
+                          <th style={thStyle}>{t('uploads.rowStatus')}</th>
+                          <th style={thStyle}>{t('uploads.rowReason')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(importRows ?? []).map((r) => {
+                          const isError = r.status === 'error';
+                          return (
+                            <tr
+                              key={r.id}
+                              style={{
+                                backgroundColor: isError ? 'var(--color-danger-50, #fef2f2)' : undefined,
+                              }}
+                            >
+                              <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums' }}>{r.fila ?? '—'}</td>
+                              <td style={tdStyle}>{r.turbina || '—'}</td>
+                              <td style={tdStyle}>{r.parque || '—'}</td>
+                              <td style={tdStyle}>{r.ubicacionDanio || '—'}</td>
+                              <td style={tdStyle}>{r.defectIdentifier || '—'}</td>
+                              <td style={tdStyle}>{r.serialPala || '—'}</td>
+                              <td style={tdStyle}>{r.lado || '—'}</td>
+                              <td style={tdStyle}>{r.tipo || '—'}</td>
+                              <td style={tdStyle}>
+                                <Badge variant={isError ? 'danger' : 'success'}>
+                                  {isError ? t('uploads.statusError') : t('uploads.statusOk')}
+                                </Badge>
+                              </td>
+                              <td
+                                style={{
+                                  ...tdStyle,
+                                  color: isError ? 'var(--color-danger-500, #ef4444)' : 'var(--color-neutral-500)',
+                                }}
+                              >
+                                {r.motivo || '—'}
+                              </td>
+                            </tr>
+                          );
+                        })}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                <CardHeader icon={History} title={t('uploads.importHistory')} count={imports?.length} />
+                {isLoadingImports ? (
+                  <div style={{ ...cardBodyStyle, gap: 'var(--space-2)' }}>
+                    {Array.from({ length: 5 }).map((_, i) => (
+                      <Skeleton key={i} variant="rect" height="40px" />
+                    ))}
+                  </div>
+                ) : (imports ?? []).length === 0 ? (
+                  <EmptyState
+                    icon={FileSpreadsheet}
+                    title={t('uploads.importHistory')}
+                    description={t('uploads.importHistoryEmpty')}
+                  />
+                ) : (
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={tableStyle} role="grid" aria-label="Defect import history">
+                      <thead>
+                        <tr>
+                          <th style={thStyle}>{t('uploads.histFile')}</th>
+                          <th style={thStyle}>{t('uploads.histUploadedBy')}</th>
+                          <th style={{ ...thStyle, textAlign: 'center' }}>{t('uploads.histTotal')}</th>
+                          <th style={{ ...thStyle, textAlign: 'center' }}>{t('uploads.histOk')}</th>
+                          <th style={{ ...thStyle, textAlign: 'center' }}>{t('uploads.histErrors')}</th>
+                          <th style={thStyle}>{t('uploads.histDate')}</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {(imports ?? []).map((imp) => (
+                          <tr
+                            key={imp.id}
+                            style={rowStyle}
+                            {...rowHover}
+                            onClick={() => setSelectedImportId(imp.id)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setSelectedImportId(imp.id);
+                              }
+                            }}
+                            tabIndex={0}
+                            role="row"
+                            aria-label={`Import ${imp.fileName ?? imp.id}`}
+                          >
+                            <td style={{ ...tdStyle, fontWeight: 600, color: '#111827' }}>
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+                                <FileSpreadsheet size={14} color="#5A8F5A" />
+                                {imp.fileName || '—'}
+                              </span>
+                            </td>
+                            <td style={tdStyle}>{imp.uploadedByName || '—'}</td>
+                            <td style={{ ...tdStyle, textAlign: 'center' }}>
+                              <span style={pillStyle}>{imp.total}</span>
+                            </td>
+                            <td style={{ ...tdStyle, textAlign: 'center' }}>
+                              <span style={{ ...pillStyle, backgroundColor: 'rgba(90, 143, 90, 0.10)', color: '#3F6B3F' }}>
+                                {imp.okCount}
+                              </span>
+                            </td>
+                            <td style={{ ...tdStyle, textAlign: 'center' }}>
+                              <span
+                                style={
+                                  imp.errorCount > 0
+                                    ? { ...pillStyle, backgroundColor: 'rgba(239, 68, 68, 0.10)', color: '#B91C1C' }
+                                    : pillStyle
+                                }
+                              >
+                                {imp.errorCount}
+                              </span>
+                            </td>
+                            <td style={{ ...tdStyle, fontVariantNumeric: 'tabular-nums', whiteSpace: 'nowrap' }}>
+                              {imp.createdAt ? new Date(imp.createdAt).toLocaleString() : '—'}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </>
+            )}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }
@@ -1206,145 +1348,80 @@ function TurbinesTab() {
     [importTurbines, toast, t, windFarmId],
   );
 
+  const canImport = !!windFarmId && !importTurbines.isPending;
+
   return (
-    <div
-      style={{
-        ...tableContainerStyle,
-        display: 'flex',
-        flexDirection: 'column',
-        gap: 'var(--space-4)',
-      }}
-    >
-      {/* Import action */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-2)' }}>
-        <h2
-          style={{
-            margin: 0,
-            fontSize: 'var(--text-md)',
-            fontWeight: 600,
-            color: '#111827',
-          }}
-        >
-          {t('uploads.turbinesImportTitle')}
-        </h2>
-        <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-500)' }}>
-          {t('uploads.turbinesImportHint')}
-        </p>
+    <div style={tableContainerStyle}>
+      <div style={twoColStyle}>
+        <div style={sideColStyle}>
+          <div style={cardStyle}>
+            <CardHeader icon={Wind} title={t('uploads.turbinesImportTitle')} subtitle={t('uploads.turbinesImportHint')} />
+            <div style={cardBodyStyle}>
+              <StepField n={1} label={t('uploads.farm')} done={!!windFarmId}>
+                <select
+                  style={selectStyle}
+                  value={windFarmId}
+                  onChange={(e) => setWindFarmId(e.target.value)}
+                  aria-label={t('uploads.selectFarm')}
+                >
+                  <option value="">{t('uploads.selectFarm')}</option>
+                  {(windFarms ?? []).map((f) => (
+                    <option key={f.id} value={f.id}>
+                      {f.name}
+                    </option>
+                  ))}
+                </select>
+              </StepField>
 
-        <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'flex-end', gap: 'var(--space-3)' }}>
-          {/* Park select */}
-          <label style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-1)' }}>
-            <span style={{ fontSize: 'var(--text-xs)', color: 'var(--color-neutral-500)' }}>
-              {t('uploads.farm')}
-            </span>
-            <select
-              style={selectStyle}
-              value={windFarmId}
-              onChange={(e) => setWindFarmId(e.target.value)}
-              aria-label={t('uploads.selectFarm')}
-            >
-              <option value="">{t('uploads.selectFarm')}</option>
-              {(windFarms ?? []).map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.name}
-                </option>
-              ))}
-            </select>
-          </label>
+              <StepField n={2} label={t('uploads.importTurbines')}>
+                <div style={{ ...dropZoneStyle, opacity: canImport ? 1 : 0.6 }}>
+                  <span style={dropIconStyle}>
+                    {importTurbines.isPending ? (
+                      <Loader2 size={22} style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />
+                    ) : (
+                      <UploadCloud size={22} aria-hidden="true" />
+                    )}
+                  </span>
+                  <p style={hintStyle}>
+                    {windFarmId ? t('uploads.turbinesImportHint') : t('uploads.pickFarmFirst')}
+                  </p>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={Upload}
+                    onClick={handleImportClick}
+                    disabled={!canImport}
+                    loading={importTurbines.isPending}
+                    title={t('uploads.turbinesImportHint')}
+                    style={canImport ? primaryBtnStyle : undefined}
+                  >
+                    {t('uploads.selectXlsx')}
+                  </Button>
+                </div>
+              </StepField>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".xlsx"
-            onChange={handleFileSelected}
-            style={{ display: 'none' }}
-            aria-hidden="true"
-          />
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept=".xlsx"
+                onChange={handleFileSelected}
+                style={{ display: 'none' }}
+                aria-hidden="true"
+              />
 
-          {/* Download template — always enabled */}
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={Download}
-            onClick={() => void downloadTurbineTemplate()}
-            title={t('uploads.downloadTemplateHint')}
-            style={{ backgroundColor: '#5A8F5A', color: '#ffffff', border: 'none' }}
-          >
-            {t('uploads.downloadTemplate')}
-          </Button>
+              {/* Download template — always enabled */}
+              <Button
+                variant="secondary"
+                size="sm"
+                icon={Download}
+                onClick={() => void downloadTurbineTemplate()}
+                title={t('uploads.downloadTemplateHint')}
+              >
+                {t('uploads.downloadTemplate')}
+              </Button>
+            </div>
+          </div>
         </div>
-
-        {!windFarmId && (
-          <p style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--color-neutral-500)' }}>
-            {t('uploads.pickFarmFirst')}
-          </p>
-        )}
-      </div>
-
-      {/* Empty-state guidance */}
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: 'var(--space-12) var(--space-6)',
-          textAlign: 'center',
-          fontFamily: 'var(--font-family-sans)',
-        }}
-        role="status"
-      >
-        <button
-          type="button"
-          onClick={handleImportClick}
-          disabled={!windFarmId || importTurbines.isPending}
-          aria-label={t('uploads.importTurbines')}
-          title={t('uploads.turbinesImportHint')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            width: '64px',
-            height: '64px',
-            borderRadius: 'var(--radius-full)',
-            backgroundColor: '#5A8F5A',
-            color: '#ffffff',
-            marginBottom: 'var(--space-4)',
-            border: 'none',
-            padding: 0,
-            cursor: !windFarmId || importTurbines.isPending ? 'not-allowed' : 'pointer',
-            opacity: !windFarmId || importTurbines.isPending ? 0.6 : 1,
-            transition: 'all var(--duration-normal) var(--easing-default)',
-          }}
-        >
-          {importTurbines.isPending ? (
-            <Loader2 size={28} style={{ animation: 'spin 1s linear infinite' }} aria-hidden="true" />
-          ) : (
-            <UploadCloud size={28} aria-hidden="true" />
-          )}
-        </button>
-        <h3
-          style={{
-            fontSize: 'var(--text-lg)',
-            fontWeight: 600,
-            color: 'var(--color-neutral-900)',
-            margin: 0,
-            marginBottom: 'var(--space-2)',
-          }}
-        >
-          {t('uploads.tabTurbines')}
-        </h3>
-        <p
-          style={{
-            fontSize: 'var(--text-sm)',
-            color: 'var(--color-neutral-500)',
-            margin: 0,
-            maxWidth: '320px',
-            lineHeight: 1.5,
-          }}
-        >
-          {t('uploads.turbinesImportHint')}
-        </p>
       </div>
     </div>
   );
