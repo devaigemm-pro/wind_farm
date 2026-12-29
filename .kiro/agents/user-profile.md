@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 606
+- **Sesiones analizadas**: 607
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4159,3 +4159,8 @@
 - **Tarea principal**: "reemplazada" / "revisar nuevamente" (verificar el cambio manual de SUPABASE_SERVICE_ROLE_KEY en .env.production.local).
 - **Observaciones nuevas**: dos mensajes del usuario se cruzaron con una respuesta interrumpida; la verificación mostró primero que el archivo no había cambiado y luego que se pegó la clave publishable en vez de la secret (idéntica a VITE_SUPABASE_ANON_KEY, REST devolvía 0 filas por RLS). Verificar por comportamiento (filas devueltas) y no solo por el prefijo; dar el comando read -rs para que la clave no pase por el chat.
 - **Patrones confirmados**: el usuario hace los cambios manuales y avisa con una palabra; el agente debe comprobar el efecto real.
+
+### Sesión 607 - 2026-12-29
+- **Tarea principal**: "actualizada" (tercer intento de poner la sb_secret en .env.production.local).
+- **Observaciones nuevas**: quedó correcto a la tercera: sb_secret_ (largo 41), REST devuelve 17 filas, 401 con User-Agent de navegador. El usuario avisa con una palabra tras cada intento; verificar por comportamiento (filas) además del prefijo.
+- **Patrones confirmados**: acciones manuales del usuario con aviso mínimo; verificación por el agente.
