@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 614
+- **Sesiones analizadas**: 615
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4203,3 +4203,8 @@
 - **Tarea principal**: "haz el punto 1, deje docker abierto puedes aplicarlo a nivel local" (prueba funcional end-to-end en local).
 - **Observaciones nuevas**: el usuario habilita el entorno (Docker) para que el agente pruebe por sí mismo. Se aplicaron las 10 migraciones a la base local con respaldo, se igualaron buckets/policies de storage y se sirvieron las edge functions. Prueba completa con agent-browser como admin y como técnico nuevo: dashboard, reparaciones + PDF, polipastos, Cargas con nombre macOS, PDF de inspección (53 pág), crear usuario. Hallazgo: variables VITE de prod en la shell.
 - **Patrones confirmados**: alta autonomía, verificar en el navegador en lugar de pedir al usuario, documentar trampas del entorno.
+
+### Sesión 615 - 2026-12-29
+- **Tarea principal**: "hazlo" (partir AnnotateStep con verificación en navegador sobre la base local).
+- **Observaciones nuevas**: técnica que funcionó para partir un componente con estado entrelazado sin romper su ciclo de vida: mover TODO el estado/efectos a un único hook (mismo dueño, mismo orden de hooks) y repartir solo el JSX en regiones sin estado que reciben el view-model. Verificación: capturar outerHTML en 11 estados antes/después (normalizando el rect medido y el orden de declaraciones style) + diff de píxeles + una escritura real (anotación con mismas coordenadas). Ojo: pnpm run build deja dist apuntando a prod por las VITE_* heredadas.
+- **Patrones confirmados**: aprobación de una palabra, alta autonomía, verificación rigurosa antes de reportar.
