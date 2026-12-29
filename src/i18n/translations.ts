@@ -312,6 +312,15 @@ export const translations: TranslationMap = {
   'ongoing.actionReports': { en: 'Reports', es: 'Reportes' },
   'ongoing.viewed': { en: 'viewed', es: 'visto' },
   'ongoing.noFound': { en: 'No ongoing inspections found', es: 'No se encontraron inspecciones en curso' },
+  'ongoing.kindInspection': { en: 'Inspections', es: 'Inspecciones' },
+  'ongoing.kindRepair': { en: 'Repairs', es: 'Reparaciones' },
+  'ongoing.kindCleaning': { en: 'Cleaning', es: 'Limpiezas' },
+  'ongoing.kindHoist': { en: 'Hoist certification', es: 'Certificación polipastos' },
+  'ongoing.colCampaign': { en: 'Campaign', es: 'Campaña' },
+  'ongoing.colStatus': { en: 'Status', es: 'Estado' },
+  'ongoing.noCampaigns': { en: 'No campaigns found', es: 'No se encontraron campañas' },
+  'ongoing.campaignDetails': { en: 'Campaign details', es: 'Detalles de la campaña' },
+  'ongoing.turbinesCertified': { en: 'Turbines certified', es: 'Turbinas certificadas' },
 
   // ─── Inspection Workflow ────────────────────────────────────────────────────
   'workflow.step1': { en: '1. INSPECT', es: '1. INSPECCIONAR' },
