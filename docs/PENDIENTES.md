@@ -33,6 +33,7 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 ### S1. Clave `service_role` de producción commiteada en el repo — ROTAR
 - `scripts/generate-thumbnails.mjs` tenía hardcodeada la clave `service_role` del proyecto `esphlzrzwmzeozjmyvqm` (JWT con vencimiento 2099). Esa clave salta toda la RLS. Está en el historial de git (commit `f96f669`) y en `origin/main` de GitHub (`devaigemm-pro/wind_farm`; no pude comprobar si el repo es privado). Reescribir el historial no basta si ya fue visible: hay que ROTAR la clave.
 - Hecho: el script ahora lee `SUPABASE_SERVICE_ROLE_KEY` del entorno; CI tiene un escaneo de secretos que falla si aparece un JWT o `sb_secret_` en archivos versionados.
+- **Plan verificado y paso a paso: `docs/ROTACION-CLAVES.md`** (el front y la app móvil de producción ya usan la clave publishable; solo las edge functions y tu `.env` dependen de la legacy; código de las funciones listo, falta desplegar y desactivar las legacy).
 - Pendiente (tuyo): en el dashboard de Supabase (Settings → API / JWT Keys) rotar la clave. OJO con el impacto: rotar el JWT secret legacy invalida también la clave `anon` que usan el front (variables de Vercel `VITE_SUPABASE_ANON_KEY`) y la app móvil; hay que actualizar ambas y redeplegar. La alternativa es migrar a las nuevas claves `sb_publishable_` / `sb_secret_` y desactivar las legacy. Después actualizar `.env.production.local` y los secrets de las edge functions si las usan.
 
 ### S2. Credenciales de desarrollo en el código

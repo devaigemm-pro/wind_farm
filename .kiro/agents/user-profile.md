@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 600
+- **Sesiones analizadas**: 601
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4129,3 +4129,8 @@
 - **Tarea principal**: "si, es lo que quiero. favor continuar" (aprobación de S3 y seguir con pendientes).
 - **Observaciones nuevas**: respondió la pregunta de producto (dashboards limitados a parques asignados = deseado). Se aplicó S3 y se continuó con S4 (guardas de rol en RPC definer, invoker en RPC de lectura) probando con usuarios reales y roles sintéticos en ROLLBACK. "continuar" tras una aprobación se interpreta como seguir con el siguiente pendiente del mismo tema.
 - **Patrones confirmados**: delegación alta, prod con aprobación explícita, tono cortés ("favor").
+
+### Sesión 601 - 2026-12-29
+- **Tarea principal**: "sigue con lo pendiente" (P3 calidad).
+- **Observaciones nuevas**: al revisar los avisos set-state-in-effect se decidió NO reescribirlos en bloque (efectos legítimos, riesgo de regresión sin poder probar pantallas) y documentarlo; en su lugar se amplió la cobertura de tests (41) y se eliminó código duplicado. Criterio: no tocar lógica que funciona solo por silenciar un linter.
+- **Patrones confirmados**: delegación con frase mínima, prefiere cambios verificables y mínimos.
