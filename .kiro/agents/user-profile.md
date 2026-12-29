@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 601
+- **Sesiones analizadas**: 602
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4134,3 +4134,8 @@
 - **Tarea principal**: "sigue con lo pendiente" (P3 calidad).
 - **Observaciones nuevas**: al revisar los avisos set-state-in-effect se decidió NO reescribirlos en bloque (efectos legítimos, riesgo de regresión sin poder probar pantallas) y documentarlo; en su lugar se amplió la cobertura de tests (41) y se eliminó código duplicado. Criterio: no tocar lógica que funciona solo por silenciar un linter.
 - **Patrones confirmados**: delegación con frase mínima, prefiere cambios verificables y mínimos.
+
+### Sesión 602 - 2026-12-29
+- **Tarea principal**: "continuar con lo que puedas" (S1 rotación de clave service_role).
+- **Observaciones nuevas**: ante un pendiente que depende del usuario, preparar todo lo previo y reversible (runbook verificado con docs oficiales + estado real vía Management API sin mostrar valores + código listo) en vez de esperar. Hallazgo: front y app móvil de prod ya usan sb_publishable; solo edge functions y .env dependen de la legacy.
+- **Patrones confirmados**: delegación con frase mínima, acciones irreversibles (desactivar claves) solo con aprobación.
