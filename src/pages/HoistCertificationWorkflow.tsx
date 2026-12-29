@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Star,  X, Download, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Loader2, Star, X, Download, RotateCcw } from 'lucide-react';
 import { ConfirmDialog } from '@/components/organisms/ConfirmDialog';
 import { useLanguage } from '@/components/design-system';
 import { useToast } from '@/store/toastStore';

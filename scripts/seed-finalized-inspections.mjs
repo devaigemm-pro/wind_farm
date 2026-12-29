@@ -25,7 +25,7 @@ if (!supabaseUrl || !supabaseKey) {
 const supabase = createClient(supabaseUrl, supabaseKey);
 
 const AUTH_EMAIL = 'admin@windfarm.dev';
-const AUTH_PASSWORD = 'password123';
+const AUTH_PASSWORD = process.env.DEV_ADMIN_PASSWORD;
 
 const FACES = ['leading_edge', 'trailing_edge', 'suction_side', 'pressure_side'];
 const POSITIONS_PER_FACE = 5;

@@ -9,14 +9,14 @@ async function run() {
   // Sign in as inspector (who owns the inspections)
   const { data: authData, error: authError } = await client.auth.signInWithPassword({
     email: 'inspector@windfarm.dev',
-    password: 'password123',
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (authError) {
     console.error('Inspector login failed, trying admin:', authError.message);
     // Fallback to admin
     const { data: adminAuth, error: adminErr } = await client.auth.signInWithPassword({
       email: 'admin@windfarm.dev',
-      password: 'password123',
+      password: process.env.DEV_ADMIN_PASSWORD,
     });
     if (adminErr) { console.error('Admin login also failed'); process.exit(1); }
     console.log('Signed in as admin (will try to insert via RLS bypass)');

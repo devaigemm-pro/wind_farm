@@ -5,7 +5,7 @@ import { useSetHoistReportText, useSetHoistDetails, useHoistLabelPhoto } from '@
 import { readHoistLabel, hoistLabelScore } from '@/utils/hoistLabel';
 import { hoistCondition } from '@/services/hoistCertification.service';
 import type { HoistDetails } from '@/services/hoistCertification.service';
-import {  detailsPanel, detailsHeader, detailsGrid, detailInput, reportTextLabel, reportTextArea, reopenBtn } from '../HoistCertificationWorkflow.styles';
+import { detailsPanel, detailsHeader, detailsGrid, detailInput, reportTextLabel, reportTextArea, reopenBtn } from '../HoistCertificationWorkflow.styles';
 import { CONDITION_KEY, HoistCampaignIdContext, toIsoDate } from './helpers';
 
 /**

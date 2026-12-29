@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
-import { Check, ChevronDown, ChevronRight, Download, Loader2, Lock, LockOpen, Pencil, Trash2,  X } from 'lucide-react';
+import { Check, ChevronDown, ChevronRight, Download, Loader2, Lock, LockOpen, Pencil, Trash2, X } from 'lucide-react';
 import type { RepairDefectNode, RepairPhoto, Technician } from '@/services/repair.service';
-import {    defectCard, defectHeader, defectIndex, defectTitle, defectRadius, defectMeta, defectCount, defectPdfBtn, defectPdfIconBtn, defectDeleteBtn, defectEditBtn, defectLockBtn, defectLockBtnLocked, defectLockBtnNotRepairedOpen, defectLockBtnNotRepaired, defectCardNotRepaired, defectHeaderNotRepaired, defectCardLocked, defectHeaderLocked, editForm, editFieldsRow, editField, editLabel, editInput, editSelect, editActions, progressBlock, editSaveBtn, editCancelBtn } from '../RepairWorkflow.styles';
+import { defectCard, defectHeader, defectIndex, defectTitle, defectRadius, defectMeta, defectCount, defectPdfBtn, defectPdfIconBtn, defectDeleteBtn, defectEditBtn, defectLockBtn, defectLockBtnLocked, defectLockBtnNotRepairedOpen, defectLockBtnNotRepaired, defectCardNotRepaired, defectHeaderNotRepaired, defectCardLocked, defectHeaderLocked, editForm, editFieldsRow, editField, editLabel, editInput, editSelect, editActions, progressBlock, editSaveBtn, editCancelBtn } from '../RepairWorkflow.styles';
 import { BLADE_LABELS, formatDefectType } from './helpers';
 import { StagesList } from './StagesList';
 

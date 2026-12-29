@@ -1,6 +1,8 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createWorker } from 'https://esm.sh/tesseract.js@6'
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { withCors } from '../_shared/cors.ts'
+import { getPublicKey } from '../_shared/adminKey.ts'
 
 // OCR of the "Coating Method" line off a Vestas blade label.
 //
@@ -47,6 +49,19 @@ serve(
         )
       }
 
+      // The header must carry a real, valid user session (not just any string).
+      const supabaseUser = createClient(
+        Deno.env.get('SUPABASE_URL') ?? '',
+        getPublicKey(),
+        { global: { headers: { Authorization: authHeader } } },
+      )
+      const { data: { user }, error: userError } = await supabaseUser.auth.getUser()
+      if (userError || !user) {
+        return new Response(
+          JSON.stringify({ error: 'Invalid or expired token' }),
+          { status: 401, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
       // Parse the request body.
       const { imageUrl } = await req.json()
       if (!imageUrl || typeof imageUrl !== 'string') {
@@ -56,6 +71,19 @@ serve(
         )
       }
 
+      // SSRF guard: only images served by this project's own Storage may be fetched.
+      let host = ''
+      try {
+        const u = new URL(imageUrl)
+        host = u.protocol === 'https:' ? u.host : ''
+      } catch { /* invalid URL */ }
+      const allowedHost = new URL(Deno.env.get('SUPABASE_URL') ?? 'https://invalid.local').host
+      if (!host || host !== allowedHost) {
+        return new Response(
+          JSON.stringify({ error: 'imageUrl must be an https URL of this project storage' }),
+          { status: 400, headers: { 'Content-Type': 'application/json' } },
+        )
+      }
       // Run OCR. tesseract.js accepts the image URL directly.
       const worker = await createWorker('eng')
       let rawText = ''

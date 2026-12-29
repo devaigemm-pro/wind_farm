@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 596
+- **Sesiones analizadas**: 611
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -139,6 +139,8 @@
 - **"stop" durante un deploy** — si una acción interrumpida ya alcanzó a aplicarse (merge/push/vercel), decirlo de inmediato y ofrecer revertir.
 - **mensajes en ráfaga** — el usuario manda una instrucción partida en varios mensajes cortos ("abajo del nombre", "en gris", "letra más pequeña"): juntar todos antes de implementar.
 - **reportes leen del mismo origen que la UI** — "Categoría de inicio" sale de defect.severity, técnico de assigned_technician_id + lista de técnicos; distance_from_root está en metros y se muestra en mm (x1000).
+
+- **"¿no puedes hacerlo tú?" = mi justificación no convenció** — si digo que algo "requiere X antes" (tests, verificación), construir yo mismo X y ejecutar la tarea; dejar pendiente solo lo que de verdad no se puede verificar (p. ej. sin acceso al navegador), explicando qué haría falta. Ejemplo: partir archivos grandes con test dorado byte a byte del PDF y tests de API pública.
 
 ## 8. Historial de Observaciones por Sesión
 
@@ -4109,3 +4111,78 @@
 - **Tarea principal**: "aplicala" (migración 000020 de policies por rol en prod).
 - **Observaciones nuevas**: aprobación de una palabra tras tener migración probada con ROLLBACK; aplicada, registrada y verificada con rls-write-check, snapshot de lecturas y advisors.
 - **Patrones confirmados**: prod solo con aprobación explícita, comunicación mínima, alta autonomía.
+
+### Sesión 597 - 2026-12-29
+- **Tarea principal**: "pasa a prod lo pendiente por liberar" (deploy del front tras la auditoría).
+- **Observaciones nuevas**: frase de aprobación = liberar. Flujo: gates → commit → rebase origin/main → merge --no-ff → push → vercel --prod. Dos hallazgos en el deploy: (1) packageManager pnpm@11.13.0 es release rota en Vercel (fijar 11.29.1); (2) el dominio real de prod es insight.core-tec.cl y mi allowlist de CORS no lo incluía: corregido en caliente. Lección: antes de restringir CORS/allowlists listar TODOS los alias reales (vercel alias ls).
+- **Patrones confirmados**: prod solo con aprobación explícita, verificar el chunk servido, comunicación mínima.
+
+### Sesión 598 - 2026-12-29
+- **Tarea principal**: "seguir con tareas de pendientes.md" (P3a tests de render, P3b lint).
+- **Observaciones nuevas**: al revisar un warning de lint apareció un hallazgo crítico: clave service_role de prod hardcodeada en scripts/generate-thumbnails.mjs (en git/GitHub) y credenciales admin@windfarm.dev/Password123! embebidas en SharedResults.tsx. Se removieron del código, se añadió escaneo de secretos en CI y se documentó S1 (rotación pendiente del usuario). Regla: antes de arreglar un warning, leer el código alrededor; puede esconder algo más grave.
+- **Patrones confirmados**: instrucción mínima delegando el roadmap, alta autonomía, prod/acciones irreversibles con aprobación.
+
+### Sesión 599 - 2026-12-29
+- **Tarea principal**: "continuar con lo pendiente" (S2 scripts sin credenciales, P2c migraciones paralelas, auditoría P6).
+- **Observaciones nuevas**: la auditoría de funciones SECURITY DEFINER midió una fuga real (RPC de dashboard devuelven todos los parques a usuarios con acceso a uno). Fix preparado y probado con ROLLBACK, pendiente de aprobación porque cambia lo que ve cada usuario.
+- **Patrones confirmados**: delegación con frase mínima, prod con aprobación explícita, medir con datos reales antes de proponer.
+
+### Sesión 600 - 2026-12-29
+- **Tarea principal**: "si, es lo que quiero. favor continuar" (aprobación de S3 y seguir con pendientes).
+- **Observaciones nuevas**: respondió la pregunta de producto (dashboards limitados a parques asignados = deseado). Se aplicó S3 y se continuó con S4 (guardas de rol en RPC definer, invoker en RPC de lectura) probando con usuarios reales y roles sintéticos en ROLLBACK. "continuar" tras una aprobación se interpreta como seguir con el siguiente pendiente del mismo tema.
+- **Patrones confirmados**: delegación alta, prod con aprobación explícita, tono cortés ("favor").
+
+### Sesión 601 - 2026-12-29
+- **Tarea principal**: "sigue con lo pendiente" (P3 calidad).
+- **Observaciones nuevas**: al revisar los avisos set-state-in-effect se decidió NO reescribirlos en bloque (efectos legítimos, riesgo de regresión sin poder probar pantallas) y documentarlo; en su lugar se amplió la cobertura de tests (41) y se eliminó código duplicado. Criterio: no tocar lógica que funciona solo por silenciar un linter.
+- **Patrones confirmados**: delegación con frase mínima, prefiere cambios verificables y mínimos.
+
+### Sesión 602 - 2026-12-29
+- **Tarea principal**: "continuar con lo que puedas" (S1 rotación de clave service_role).
+- **Observaciones nuevas**: ante un pendiente que depende del usuario, preparar todo lo previo y reversible (runbook verificado con docs oficiales + estado real vía Management API sin mostrar valores + código listo) en vez de esperar. Hallazgo: front y app móvil de prod ya usan sb_publishable; solo edge functions y .env dependen de la legacy.
+- **Patrones confirmados**: delegación con frase mínima, acciones irreversibles (desactivar claves) solo con aprobación.
+
+### Sesión 603 - 2026-12-29
+- **Tarea principal**: "despliega las funciones" (edge functions con clave secret/publishable nuevas).
+- **Observaciones nuevas**: al desplegar y probar sin sesión salió un hallazgo: ocr-coating-method aceptaba cualquier Authorization y descargaba cualquier URL (SSRF); y las funciones usaban SUPABASE_ANON_KEY legacy para getUser, lo que habría roto todo al desactivar las legacy. Corregido y redeployado. Probar siempre los 401/CORS tras un deploy y buscar dependencias ocultas de la clave a retirar.
+- **Patrones confirmados**: aprobación de una frase para acciones en prod, comunicación mínima.
+
+### Sesión 604 - 2026-12-29
+- **Tarea principal**: "he desactivado la clave legacy" (cierre de S1).
+- **Observaciones nuevas**: el usuario ejecuta él mismo las acciones irreversibles que se le documentan y avisa con una frase; el agente debe verificar de inmediato el efecto real (clave filtrada rechazada en REST y Storage, publishable intacta, funciones vivas) en vez de asumirlo.
+- **Patrones confirmados**: acciones irreversibles las hace el usuario; comunicación mínima; verificación posterior obligatoria.
+
+### Sesión 605 - 2026-12-29
+- **Tarea principal**: "he reemplazado .env.production.local" (cambio manual de la service role por sb_secret).
+- **Observaciones nuevas**: el aviso del usuario no coincidía con el estado real del archivo (mtime antiguo, clave aún JWT legacy). Regla: verificar siempre lo que el usuario dice haber hecho (tipo de clave, mtime, prueba REST) sin mostrar secretos, y avisar con precisión si no se aplicó.
+- **Patrones confirmados**: el usuario ejecuta acciones manuales y avisa con una frase; el agente verifica el efecto real.
+
+### Sesión 606 - 2026-12-29
+- **Tarea principal**: "reemplazada" / "revisar nuevamente" (verificar el cambio manual de SUPABASE_SERVICE_ROLE_KEY en .env.production.local).
+- **Observaciones nuevas**: dos mensajes del usuario se cruzaron con una respuesta interrumpida; la verificación mostró primero que el archivo no había cambiado y luego que se pegó la clave publishable en vez de la secret (idéntica a VITE_SUPABASE_ANON_KEY, REST devolvía 0 filas por RLS). Verificar por comportamiento (filas devueltas) y no solo por el prefijo; dar el comando read -rs para que la clave no pase por el chat.
+- **Patrones confirmados**: el usuario hace los cambios manuales y avisa con una palabra; el agente debe comprobar el efecto real.
+
+### Sesión 607 - 2026-12-29
+- **Tarea principal**: "actualizada" (tercer intento de poner la sb_secret en .env.production.local).
+- **Observaciones nuevas**: quedó correcto a la tercera: sb_secret_ (largo 41), REST devuelve 17 filas, 401 con User-Agent de navegador. El usuario avisa con una palabra tras cada intento; verificar por comportamiento (filas) además del prefijo.
+- **Patrones confirmados**: acciones manuales del usuario con aviso mínimo; verificación por el agente.
+
+### Sesión 608 - 2026-12-29
+- **Tarea principal**: "que mas queda pendiente de los pendientes.md?" (consulta de estado).
+- **Observaciones nuevas**: al leer el documento de traspaso estaba desordenado y contradictorio tras muchas actualizaciones incrementales; se reescribió consolidado (resuelto / requiere al usuario / puedo hacer yo / decidido). Regla: un documento de pendientes debe reescribirse cuando acumula parches, no seguir apilando secciones.
+- **Patrones confirmados**: consulta corta de estado → respuesta con lista priorizada y separando lo que depende del usuario.
+
+### Sesión 609 - 2026-12-29
+- **Tarea principal**: "sigamos con tu recomendacion" (verificar y corregir get_user_role() en policies).
+- **Observaciones nuevas**: "mi recomendación" = ejecutar el siguiente paso del orden que propuse sin pedir confirmación adicional, incluida la migración probada. Bug latente demostrado con roles múltiples simulados; no cambia el acceso de usuarios reales hoy. Para las 15 advertencias de policies solapadas se decidió no eliminar capas que podrían recortar accesos.
+- **Patrones confirmados**: delega el orden de trabajo al agente, aprueba por referencia a mi recomendación, prod con verificación antes/después.
+
+### Sesión 610 - 2026-12-29
+- **Tarea principal**: "sigue con lo pendiente" (residuales de S4 y tests de regresión).
+- **Observaciones nuevas**: se cerraron lo pendiente que no depende del usuario: guarda de rol en get_*_photo_uploaders (migración 000041, verificada antes/después por rol, sin rol = 0 filas) y tests de regresión de los bugs de Cargas (orden único y nombre del parámetro del RPC). Regla ya registrada: cada bug corregido lleva su test.
+- **Patrones confirmados**: frase mínima de continuación = avanzar solo con lo que no requiere aprobación nueva.
+
+### Sesión 611 - 2026-12-29
+- **Tarea principal**: "no puedes partir los archivos tu?" + "continuar" (partir los archivos grandes).
+- **Observaciones nuevas**: la pregunta retadora indica que mi justificación ("requiere tests de render") le pareció una excusa: esperaba que lo hiciera yo. Respuesta correcta: construir la red de seguridad que faltaba (test dorado byte a byte del PDF, tests de API pública, verificación de contenido idéntico en traducciones) y partir. Solo dejar pendiente lo que de verdad no se puede verificar sin navegador (AnnotateStep), diciendo por qué. Hubo una interrupción a mitad de comando: retomar verificando el estado real antes de seguir.
+- **Patrones confirmados**: alta autonomía, no aceptar limitaciones sin intentar resolverlas, verificación rigurosa.

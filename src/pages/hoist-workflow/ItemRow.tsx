@@ -3,7 +3,7 @@ import { Loader2, Plus, Star, Upload, Check, Ruler, Camera } from 'lucide-react'
 import { getHoistLabel, HOIST_CERT_BY_CODE } from '@/constants/hoist-certification-steps';
 import { byReportOrder } from '@/utils/reportOrder';
 import type { HoistPhoto, HoistItemNode } from '@/services/hoistCertification.service';
-import { C,   itemCard, itemDropActiveStyle, itemRowHeader, itemTypeChip, itemRowTitle, itemRowCount, emptyItem, columns, col, colDropActive, colTitle, grid, colEmpty, dropPlaceholder, itemAddBtn, itemDropHint, itemDropHintActive } from '../HoistCertificationWorkflow.styles';
+import { C, itemCard, itemDropActiveStyle, itemRowHeader, itemTypeChip, itemRowTitle, itemRowCount, emptyItem, columns, col, colDropActive, colTitle, grid, colEmpty, dropPlaceholder, itemAddBtn, itemDropHint, itemDropHintActive } from '../HoistCertificationWorkflow.styles';
 import { ITEM_MIME, dragState, isFileDrag, type UploadToItem } from './helpers';
 import { CheckBadge, EditableCheck, EditableValue, MeasurementBadge } from './badges';
 import { PhotoCard } from './PhotoCard';

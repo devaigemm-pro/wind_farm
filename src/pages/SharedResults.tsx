@@ -20,11 +20,8 @@ export function SharedResults() {
     if (!token) { setState('expired'); return; }
 
     (async () => {
-      // Auto-login silently
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
-      }
+      // No credentials in the client: the token lookup below runs with the current session
+      // (anonymous visitors are denied by RLS until this page moves to an edge function/RPC).
 
       // Step 1: Find the token in report where storage_path = token, type = consolidated, filename starts with "share:"
       const { data: tokenData } = await supabase

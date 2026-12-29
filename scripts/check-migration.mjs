@@ -8,7 +8,7 @@ const supabase = createClient(
 async function run() {
   const { data: auth, error: authErr } = await supabase.auth.signInWithPassword({
     email: 'admin@windfarm.dev',
-    password: 'password123',
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (authErr) { console.error('Auth failed:', authErr.message); return; }
   console.log('Signed in as admin');

@@ -29,7 +29,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 
 // Auth credentials (inspector user)
 const AUTH_EMAIL = process.env.SEED_EMAIL || 'admin@windfarm.dev';
-const AUTH_PASSWORD = process.env.SEED_PASSWORD || 'password123';
+const AUTH_PASSWORD = process.env.SEED_PASSWORD || process.env.DEV_ADMIN_PASSWORD;
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 

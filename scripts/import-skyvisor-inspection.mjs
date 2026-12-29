@@ -37,8 +37,8 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 async function authenticate() {
   const { data, error } = await supabase.auth.signInWithPassword({
-    email: 'admin@windfarm.dev',
-    password: 'Password123!',
+    email: process.env.DEV_ADMIN_EMAIL,
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (error) throw new Error(`Auth failed: ${error.message}`);
   console.log(`✓ Authenticated as ${data.user.email} (${data.user.id})`);

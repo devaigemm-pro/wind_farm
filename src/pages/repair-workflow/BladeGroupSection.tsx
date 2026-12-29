@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChevronDown, ChevronRight } from 'lucide-react';
 import type { RepairDefectNode, RepairPhoto, Technician } from '@/services/repair.service';
-import {   bladeGroup, bladeGroupHeader, bladeGroupTitle, bladeGroupCount, bladeGroupBody } from '../RepairWorkflow.styles';
+import { bladeGroup, bladeGroupHeader, bladeGroupTitle, bladeGroupCount, bladeGroupBody } from '../RepairWorkflow.styles';
 import { type BladeGroup } from './helpers';
 import { DefectSection } from './DefectSection';
 

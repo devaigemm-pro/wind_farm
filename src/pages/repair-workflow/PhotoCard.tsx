@@ -1,7 +1,7 @@
 import { Loader2, Star, X } from 'lucide-react';
 import { useLanguage } from '@/components/design-system';
 import type { RepairPhoto } from '@/services/repair.service';
-import { C,  photoCardWrap, photoCard, photoUploader, photoImg, photoBroken, photoActionBtn, photoPendingOverlay } from '../RepairWorkflow.styles';
+import { C, photoCardWrap, photoCard, photoUploader, photoImg, photoBroken, photoActionBtn, photoPendingOverlay } from '../RepairWorkflow.styles';
 import { STAGE_MIME, dragState } from './helpers';
 
 export interface PhotoCardProps {

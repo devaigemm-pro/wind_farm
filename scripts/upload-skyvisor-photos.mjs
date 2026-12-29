@@ -20,7 +20,7 @@ async function main() {
   console.log('═══ Upload Skyvisor Photos to Storage ═══\n');
   
   // Auth
-  await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
+  await supabase.auth.signInWithPassword({ email: process.env.DEV_ADMIN_EMAIL, password: process.env.DEV_ADMIN_PASSWORD });
   console.log('✓ Authenticated\n');
   
   // Get all photo records for this campaign

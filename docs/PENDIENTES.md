@@ -1,67 +1,64 @@
-# Pendientes tras la auditoría de ingeniería (2026-12-29)
+# Pendientes de la auditoría de ingeniería (actualizado 2026-12-29, consolidado)
 
-Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/engineering-best-practices.md` (reglas permanentes). Fuentes usadas en la auditoría: React docs (Error Boundaries), TanStack Query (Important Defaults), OWASP Top 10 2021 A01, Supabase Production + Security Checklist.
+Documento de traspaso. Reglas permanentes: `.kiro/steering/engineering-best-practices.md`. Detalle de lo resuelto: `docs/MATRIZ-PERMISOS.md`, `docs/ROTACION-CLAVES.md`. Fuentes de la auditoría: React docs (Error Boundaries), TanStack Query (Important Defaults), OWASP Top 10 2021 A01, Supabase Production/Security Checklist y guía de rotación de claves.
 
-## Estado actual
+## Resuelto y verificado (no requiere acción)
+| Tema | Estado |
+|---|---|
+| Borrado anónimo en `cleaning_photo` / `hoist_cert_photo` (P0) | Migración 000012 aplicada; anon borra 0 filas |
+| 35 policies de escritura con `true` (P1) | Migración 000020 aplicada; `rls-write-check` ALL MATCH en 7 roles; lecturas por rol sin cambios |
+| RPC de dashboard saltaban el acceso por parque (S3) | Migración 000030 aplicada; RPC == RLS en los roles probados |
+| RPC definer sin chequeo de rol (S4) | Migración 000031 aplicada (guardas, invoker, revokes) |
+| Clave `service_role` filtrada (S1) | Claves legacy desactivadas; la filtrada recibe 401 en REST y Storage; `.env.production.local` con `sb_secret_` |
+| Credenciales de dev en front y scripts (S2) | Eliminadas; los scripts leen `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` |
+| `ocr-coating-method` sin auth real + SSRF | Valida sesión y solo acepta URLs del Storage del proyecto; desplegada |
+| Edge functions dependían de las claves legacy | Usan `SUPABASE_SECRET_KEYS` / `SUPABASE_PUBLISHABLE_KEYS` con respaldo; las 7 desplegadas |
+| CORS de edge functions | Allowlist `ALLOWED_ORIGINS` (insight.core-tec.cl, wind-farm-eight, wind-farm-dev-ai2, previews, localhost) |
+| Migraciones paralelas 000001/000002 | Aplicadas en prod y registradas |
+| Front: tipos regenerados, 0 `any`, `select` explícitos, `ErrorBoundary`, archivos divididos, fixes de Cargas | Desplegado el 2026-12-29 |
+| Advisor de seguridad | 0 ERROR; quedan 17 avisos de funciones definer ejecutables por authenticated (RPC de uso legítimo) y 1 de contraseñas filtradas |
 
-**En producción (DB y edge functions):**
-- Migraciones `20261229000010_advisor_hardening` y `20261229000011_revoke_anon_execute` (registradas con `supabase migration repair`).
-- Secret `ALLOWED_ORIGINS` y las 7 edge functions redesplegadas con CORS por allowlist.
-- Advisor de seguridad: 0 ERROR. Restan solo 2 WARN (ver P5 y P6).
+## Pendiente: requiere acción tuya
+1. **Prueba funcional con un usuario real autenticado** (las claves legacy ya están apagadas): crear/editar un usuario (`admin-users`), generar un reporte (`generate-report`), abrir el dashboard (`dashboard-aggregate`), subir fotos en Cargas a la misma pala/cara de CI251 y abrir una campaña. Es lo único que no está verificado tras el cambio de claves.
+2. **App móvil con un técnico** (usuario solo `technician`): subir fotos, mover etapas, borrar una foto, ver el progreso de una campaña de su parque. Desde las migraciones 000020/000031 el progreso y las lecturas respetan el acceso por parque.
+3. **Otros sistemas con la service role legacy** (CI, n8n, otros equipos): ya no funcionan; hay que darles la `sb_secret_`.
+4. **Enlace compartido `/shared/...` para visitantes sin sesión**: no funciona (la RLS de `report` solo deja leer a autenticados; el login automático con credenciales embebidas era un parche y se eliminó). Decidir: construir una edge function/RPC que valide el token y entregue solo lo compartido, o quitar el botón de compartir.
+5. **Opcional, defensa en profundidad:** revocar el secreto JWT legacy (paso 4 de `docs/ROTACION-CLAVES.md`). Puede cerrar sesiones de usuarios; hacerlo fuera de horario.
+6. **Protección de contraseñas filtradas** (advisor): solo se activa en el dashboard de Auth y requiere plan Pro.
+7. **Reporte de errores:** elegir proveedor (p. ej. Sentry) y conectarlo en `ErrorBoundary.componentDidCatch` y los `console.error`.
 
-**Solo en la rama de sesión / preview local (NO en producción del front):** tipos regenerados, `select` explícitos, 0 `any`, `ErrorBoundary`, `SharePopover` sobre supabase-js, `RepairWorkflow` y `HoistCertificationWorkflow` divididos, fix de Cargas (orden de `flight_plan_order` + nombre de archivo saneado), CI bloqueante, zod 4.
+## Pendiente: puedo hacerlo yo
+1. **Pasar la rama a `main`** (merge + push): 11 commits que no están en `main`, entre ellos el escaneo de secretos de CI, los scripts sin credenciales, el helper de claves de las edge functions y el runbook. Requiere tu "mergea" / "libera". El front tiene solo dos cambios menores sin desplegar (`SharedResults` sin credenciales y la deduplicación de `byReportOrder`); el despliegue puede esperar o ir junto.
+2. **15 avisos de policies permisivas múltiples** (advisor de rendimiento): revisados; son sobre todo capas intencionales (p. ej. "Inspectors can create defects in their in-progress inspections" junto a `defect_staff_insert`), y quitarlas podría recortar accesos a usuarios que no tienen un rol interno (propietarios de campañas). Solo un subconjunto es redundante sin riesgo (6 avisos: las policies `ALL` de `cleaning_photo`, `hoist_cert_item`, `hoist_cert_photo`, `repair_photo`, `turbine_model_flight_config` solapadas con su SELECT, y "Users can read photos from their campaigns"). Ganancia pequeña; se deja para cuando haya una razón de rendimiento medida.
+3. **(HECHO 2026-12-29) Funciones `get_*_photo_uploaders`:** migración `20261229000041`: devuelven filas solo a usuarios con un rol de la app (internos o `client`); un usuario sin rol recibe 0. Resultados idénticos para los roles existentes (verificado con ROLLBACK).
+4. **(HECHO 2026-12-29) `get_user_role()` en policies:** devolvía un solo rol (`limit 1` sin orden) aunque el usuario tuviera varios, así que un técnico+inspector podía perder el UPDATE de campañas y un analista+técnico perder el acceso a fotos de limpieza/reparación según el orden de las filas. Migración `20261229000040` reescribe las 6 policies a `user_has_any_role(...)`. Verificado con roles múltiples simulados (antes/después), `rls-write-check` ALL MATCH y lecturas sin cambios. Hoy ningún usuario real cambia de acceso (todos los multi-rol tenían un primer rol suficiente); es una corrección de robustez.
+5. **Archivos grandes: HECHO en su mayoría (2026-12-29).** Divididos sin cambiar comportamiento (tsc, lint, tests de API pública y test dorado):
+   - `UploadsPage` 1442 → 59 líneas (`pages/uploads/`), `TurbineDetail` 1357 → 745 (`pages/turbine-detail/`).
+   - `repair.service` 1534 → 13 (`services/repair/`: types, helpers, queries, photos, defects), `repairReportPdf.service` 1904 → 316 (`services/repair-report/`), `hoistCertification.service` 1148 → 13 (`services/hoist/`).
+   - `translations.ts` 1564 → 18 (`i18n/translations/` por dominio; contenido verificado idéntico, 1242 claves).
+   - `ExportPanel` 1744 → 393; la generación del PDF quedó en `export-panel/generateInspectionPdf.ts` (242) + una página por módulo en `export-panel/pdf-pages/`. Protegido por un test dorado: el PDF generado es idéntico byte a byte al de antes (huella SHA-256 con ID de archivo normalizado).
+   - Pendiente: `AnnotateStep` (1926 líneas, un único componente con estado y efectos entrelazados). Partirlo cambia el ciclo de vida del componente (ver la regla del perfil sobre aislar subcomponentes) y no hay forma de verificarlo sin probar la pantalla en el navegador. Requiere una sesión con acceso a la app (login local o en producción) para comprobar anotar, mover, girar y avanzar de foto.
+6. **Cobertura:** hoy hay 51 tests (utilidades, esquemas zod, subida de fotos, `ErrorBoundary`, `PhotoCard`, badges, carga de módulos). Faltan tests de render de los workflows completos y pruebas de RLS automatizadas en CI (necesitan una base de pruebas; hoy usan producción en modo solo lectura/rollback).
+7. **Caché de datos:** `staleTime` global 2 min; revisar por query si hay datos que requieran más o menos frescura.
 
-**Aplicado en producción (P0, 2026-12-29):** `20261229000012_restrict_public_delete_policies` (registrada con `migration repair`). Verificado: anon borra 0 filas; el snapshot RLS por rol no cambió (`docs/rls-baseline.json` vs después: sin diferencias).
+## Decididos: no se tocan
+- **46 avisos de lint** (33 `set-state-in-effect`, 6 `exhaustive-deps`, 4 `preserve-manual-memoization`, 2 `refs`, 1 `purity`): son efectos legítimos (precarga de formularios, auto-selección, sincronizar con la URL). Reescribirlos sin poder probar cada pantalla arriesga regresiones. Patrón a usar si algún día se quieren eliminar: ajustar estado durante el render o `key`, pantalla por pantalla.
+- **Rol "LEAD"**: es solo una etiqueta del documento de matriz (admin + supervisor), no existe en el sistema.
 
-## Prioridad 0 — Seguridad (APLICADO)
-
-### P0. Borrado anónimo en `cleaning_photo` y `hoist_cert_photo`
-- Hallazgo: las policies `cleaning_photo_delete` y `hoist_photo_delete` son `FOR DELETE TO public USING (true)`. El rol `anon` (la clave publicable que viaja en el front) pudo borrar filas sin iniciar sesión. Se comprobó dentro de una transacción con ROLLBACK; los datos no se tocaron (175 filas en `cleaning_photo`).
-- Fix listo: la migración pasa esas policies, y las tres "techs manage ..." de `public`, a `authenticated`. Probado en producción con ROLLBACK: anon borra 0 filas, un admin autenticado sigue pudiendo borrar.
-- Para aplicar: `set -a; . ./.env.production.local; set +a; supabase db query --linked -f supabase/migrations/20261229000012_restrict_public_delete_policies.sql`, luego `supabase migration repair --status applied 20261229000012 --linked` y `node scripts/rls-snapshot.mjs /tmp/after.json` para comparar con `docs/rls-baseline.json`.
-
-### P1. APLICADO 2026-12-29: policies de escritura con condición `true` (cualquier usuario autenticado)
-- **APLICADO en producción (migración 20261229000020, registrada). Verificado: `rls-write-check` ALL MATCH en 7 roles, lecturas sin cambios, 0 policies de escritura con `true`. Falta solo la prueba manual de la app móvil con un técnico.** Detalle original: `docs/MATRIZ-PERMISOS.md`** y `supabase/migrations/20261229000020_role_based_write_policies.sql`. Para aplicar: `supabase db query --linked -f <migración>`, `supabase migration repair --status applied 20261229000020 --linked`, `node scripts/rls-write-check.mjs` (debe decir ALL MATCH), `node scripts/rls-snapshot.mjs /tmp/after.json` y comparar con `docs/rls-baseline.json`, advisors.
-- Listado (tabla/acción): annotation (INSERT/UPDATE/DELETE), annotation_comment (INSERT/DELETE), asset_document (ALL), campaign (ALL), defect (INSERT/UPDATE x2/DELETE), defect_comment (DELETE), defect_import / defect_import_row (INSERT), inspection (UPDATE x2), inspection_photo (ALL + INSERT), quote / quote_item / work_order (INSERT/UPDATE/DELETE), repair, repair_photo, repair_stage, report (DELETE x2, UPDATE).
-- Varias se llaman "Supervisors and admins can manage ..." pero la condición es `true`: un técnico puede modificarlas. Contra OWASP A01 (deny by default, least privilege).
-- Es decisión de producto: definir qué rol puede qué acción (el helper existente es `get_user_role()` / `user_has_any_role(text[])`). Hay que revisar también la app móvil (`~/Documents/Kiro/wind_farm_drone`) antes de restringir.
-- Método seguro: (1) `node scripts/rls-snapshot.mjs` antes; (2) migración que cambie `true` por la condición de rol; (3) probarla en transacción con ROLLBACK simulando cada rol; (4) snapshot después y `diff`; (5) probar los flujos en la app.
-- Consecuencia: al restringir, las 50 advertencias de "múltiples policies permisivas" (P4) desaparecen casi solas, porque las policies redundantes se eliminan.
-
-## Prioridad 2 — Verificación y paso a producción
-
-- **P2a. Probar en el navegador (no verificado):** Cargas (`/inspections/upload`): subir fotos a la misma pala/cara de CI251 (el orden continúa en 21) y con nombre de screenshot de macOS; estado de subida de una campaña (RPC `get_campaign_upload_progress` corregido a `campaign_id_param`); pantallas de reparaciones y certificación de polipastos (archivos divididos); compartir enlace (`SharePopover`).
-- **P2b. Llevar el front a producción:** requiere aprobación explícita ("mergea" / "libera"). Flujo del proyecto: rebase sobre `origin/main` → merge `--no-ff` a `main` → push → `vercel --prod --yes` → verificar el chunk `index-*.js` servido.
-- **P2c. Migraciones 20261229000001/2 duplicadas:** hay dos migraciones de otra sesión (`report_types_all`, `reports_storage_update_delete`) con versiones que chocan con el historial. Revisar si ya se aplicaron en prod (`supabase migration list --linked`) y registrarlas con `migration repair`.
-
-## Prioridad 3 — Calidad y mantenibilidad
-
-- **P3a. Tests (hoy 26, casi todos de utilidades):** tests de render para los workflows partidos (`pages/repair-workflow/*`, `pages/hoist-workflow/*`), tests de RLS por rol (apoyarse en `scripts/rls-snapshot.mjs`), tests del servicio de subida. Regla: cada bug corregido lleva un test que lo reproduce.
-- **P3b. 46 warnings de lint:** 33 `react-hooks/set-state-in-effect`, 6 `exhaustive-deps`, 4 `preserve-manual-memoization`, 2 `refs`, 1 `purity`. Cada uno cambia cuándo corre un efecto: corregir uno por uno probando en pantalla.
-- **P3c. Archivos grandes (no divisibles de forma mecánica):** `AnnotateStep` (1927 líneas, un solo componente), componente `ExportPanel` (1746), `repairReportPdf.service` (1908), `repair.service` (1534), `UploadsPage` (1428), `TurbineDetail` (1357), `translations.ts` (1564, partir por dominio). Herramientas: `scripts/split-components.py`, `scripts/prune-unused-imports.py`.
-- **P3d. Caché de datos:** `staleTime` global 2 min. Revisar por query si hay datos que requieran más frescura o menos.
-- **P3e. Reporte de errores:** elegir proveedor (p. ej. Sentry) y conectarlo en `ErrorBoundary.componentDidCatch` y en los `console.error`.
-
-## Prioridad 4 — Base de datos (rendimiento)
-
-- **P4. (bajó de 50 a 15) policies permisivas múltiples** (advisor de rendimiento): cleaning_photo 12, hoist_cert_photo 12, hoist_cert_item 6, inspection_photo 4, campaign 3, defect 3, repair 2, repair_photo 2, repair_stage 2, y 1 en asset_document, inspection, report y turbine_model_flight_config. Resolver junto con P1, no antes.
-- **P5. Protección de contraseñas filtradas:** solo se activa en el dashboard de Auth (plan Pro).
-- **P6. 26 funciones `SECURITY DEFINER` ejecutables por `authenticated`:** son RPCs que la app usa a propósito; revisar caso a caso que cada una valide permisos internamente (p. ej. `delete_wind_farm_cascade`, `set_field_campaign_status`).
-
-## Herramientas dejadas en el repo
-
-| Script | Para qué |
+## Herramientas del repo
+| Herramienta | Para qué |
 |---|---|
 | `node scripts/dump-schema.mjs` | Snapshot DDL de producción en `supabase/schema_snapshot.sql` (sin Docker) |
 | `node scripts/rls-write-check.mjs [--with-migration X.sql]` | Prueba UPDATE/DELETE por rol dentro de ROLLBACK contra la matriz; con la opción, verifica una migración antes de aplicarla |
-| `node scripts/rls-snapshot.mjs [out.json]` | Filas visibles por rol y tabla (solo lectura). Baseline: `docs/rls-baseline.json` |
+| `node scripts/rls-snapshot.mjs [out.json]` | Filas visibles por rol y tabla (solo lectura). Línea base: `docs/rls-baseline.json` |
 | `pnpm types:gen` | Regenera `src/types/supabase.ts` desde producción |
 | `python3 scripts/explicit-select.py` | Convierte `select('*')` a columnas explícitas |
 | `python3 scripts/split-components.py` / `prune-unused-imports.py` | Partir componentes grandes y limpiar imports |
 
-Todos los scripts de Supabase requieren `set -a; . ./.env.production.local; set +a` en el mismo comando.
+Todos los scripts que usan Supabase requieren `set -a; . ./.env.production.local; set +a` en el mismo comando.
 
-## Orden recomendado para la próxima sesión
-1. P2a (probar en navegador) y P2b (producción) si todo está bien.
-2. P1 con el método seguro, decidiendo primero la matriz rol-acción con el usuario.
-3. P3a (tests de render) antes de tocar P3c.
+## Notas operativas
+- Dominios de producción: `insight.core-tec.cl`, `wind-farm-eight.vercel.app`, `wind-farm-dev-ai2.vercel.app`. Un dominio nuevo debe agregarse a `ALLOWED_ORIGINS` (`supabase secrets set ALLOWED_ORIGINS=...`, lista completa separada por comas, admite `*`) o las edge functions dejan de responder al navegador.
+- `packageManager` en `package.json` es `pnpm@11.29.1`; la 11.13.0 está rota en Vercel.
+- Deploy del front: rebase sobre `origin/main`, merge `--no-ff` a `main`, push, `vercel --prod --yes`, verificar el chunk servido. El push a `main` no despliega solo.
+- Migraciones aplicadas con `supabase db query -f` se registran con `supabase migration repair --status applied <versión> --linked`.

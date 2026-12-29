@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronLeft, ChevronRight, Download, Loader2, Star,  X } from 'lucide-react';
+import { ArrowLeft, ChevronLeft, ChevronRight, Download, Loader2, Star, X } from 'lucide-react';
 import { useLanguage } from '@/components/design-system';
 import { useToast } from '@/store/toastStore';
 import { useAuth } from '@/hooks/useAuth';
@@ -11,7 +11,7 @@ import { parseCoatingMethod } from '@/utils/coatingMethod';
 import { generateAndDownloadRepairReport, getRepairsWithReport, downloadPersistedRepairReport, persistRepairReport, clearRepairReportCache } from '@/services/repairReportPdf.service';
 import { downloadRepairCategoryHistoryPdf } from '@/services/repairCategoryHistoryPdf.service';
 import type { RepairDefectNode, RepairPhoto } from '@/services/repair.service';
-import { C, page, header, headerRow, backBtn, title, subtitle, hint, defectsWrap,  lightboxOverlay, lightboxImg, lightboxClose, lightboxCaption, lightboxStar, lightboxNav } from './RepairWorkflow.styles';
+import { C, page, header, headerRow, backBtn, title, subtitle, hint, defectsWrap, lightboxOverlay, lightboxImg, lightboxClose, lightboxCaption, lightboxStar, lightboxNav } from './RepairWorkflow.styles';
 import { formatDefectType, groupDefectsByBlade } from './repair-workflow/helpers';
 import { BladeGroupSection } from './repair-workflow/BladeGroupSection';
 

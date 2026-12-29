@@ -1,4 +1,4 @@
-import type { RepairDefectNode, RepairPhoto } from '@/services/repair.service';
+import type { RepairDefectNode } from '@/services/repair.service';
 
 export const BLADE_LABELS: Record<number, string> = { 1: 'A', 2: 'B', 3: 'C' };
 
@@ -80,13 +80,5 @@ export function isFileDrag(e: React.DragEvent): boolean {
   return Array.from(types).includes('Files');
 }
 
-/** Order of the "selected for report" photos: manual drag order first
- *  (metadata.report_order), then the rest by captureOrder. Same rule the PDF uses. */
-export function byReportOrder(a: RepairPhoto, b: RepairPhoto): number {
-  const ao = a.reportOrder;
-  const bo = b.reportOrder;
-  if (ao != null && bo != null && ao !== bo) return ao - bo;
-  if (ao != null && bo == null) return -1;
-  if (ao == null && bo != null) return 1;
-  return a.captureOrder - b.captureOrder;
-}
+// Same rule as the cleaning / hoist screens and every PDF (single implementation).
+export { byReportOrder } from '@/utils/reportOrder';

@@ -17,9 +17,11 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 - Deny by default: toda tabla nueva en `public` nace con `enable row level security` y policies explícitas. Nunca depender solo del front para autorizar.
 - En policies usar `(select auth.uid())`, no `auth.uid()` directo (initplan, rendimiento).
 - Funciones `SECURITY DEFINER` y de trigger: `set search_path = public, pg_temp` y `revoke execute ... from public, anon`; dar `grant` solo a `authenticated`/`service_role`. Vistas: `security_invoker = true`.
+- RPC/funciones `SECURITY DEFINER` NO respetan la RLS: si devuelven o escriben datos, validar el rol dentro (`auth.uid() is not null and not user_has_any_role(...)` → 42501) o usar `SECURITY INVOKER`. Probar comparando filas RPC vs RLS por rol (así se encontró una fuga de parques).
 - Nunca hardcodear ids de usuario, tokens ni fallbacks "de prueba". Si no hay sesión, fallar con error.
 - No leer tokens de `localStorage` a mano: usar el cliente `supabase` de `@/lib/supabase`.
 - Edge functions: CORS por allowlist (`ALLOWED_ORIGINS`, secret de Supabase), nunca `*` en prod; validar el JWT dentro de la función.
+- NUNCA pegar claves en scripts ni código (ni `service_role`, ni contraseñas de prueba): `process.env.*`. CI escanea JWT/`sb_secret_` en archivos versionados y falla. Si una clave llegó a git, rotarla (reescribir historial no basta).
 - Secretos solo en `.env*.local` / secrets; nada de backups, PDFs o `.bak` versionados (ver `.gitignore`).
 - Tras cambiar DB en prod: ejecutar `supabase db advisors --linked --type security` y `--type performance` (con `set -a; . ./.env.production.local; set +a`) y dejar 0 ERROR. Probar la migración antes (PGlite en /tmp) y simular roles reales con `set_config('request.jwt.claims', ...)`.
 - Versión de migración ÚNICA: antes de crear una, `ls supabase/migrations | tail` (hay sesiones paralelas que reutilizan timestamps). Si se aplica con `supabase db query`, registrarla con `supabase migration repair --status applied <versión> --linked`.
@@ -44,7 +46,8 @@ Salen de la auditoría del 2026-12-29, contrastada con React docs, TanStack Quer
 
 ## CI / repo
 - CI (`.github/workflows/ci.yml`) es bloqueante: lint, tsc, tests, build y `pnpm audit --prod`. No volver a poner `continue-on-error` ni `|| true`.
-- `packageManager` fijado en `package.json`; no cambiar la versión de pnpm en workflows.
+- `packageManager` fijado en `package.json` (hoy `pnpm@11.29.1`; la 11.13.0 está rota en Vercel). Antes de cambiarlo, comprobar con `vercel --prod` o `npm view pnpm versions`. No cambiar la versión de pnpm en workflows.
+- Dominios de producción (`insight.core-tec.cl`, `wind-farm-eight.vercel.app`, `wind-farm-dev-ai2.vercel.app`): cualquier dominio nuevo debe agregarse al secret `ALLOWED_ORIGINS` de Supabase, o las edge functions dejan de responder al navegador. Tras un deploy, probar OPTIONS contra una edge function con cada Origin.
 - Prod (deploy, migraciones en prod, secrets) solo con aprobación explícita del usuario, como indica `implementation-checklist.md`.
 
 ## Pendientes

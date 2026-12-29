@@ -14,4 +14,6 @@ for f in d:
     s2=re.sub(r"^import[^;]*?from\s+'[^']+';",fix,s,flags=re.M|re.S)
     # drop empty imports
     s2=re.sub(r"^import (?:type )?\{\s*\} from '[^']+';\n",'',s2,flags=re.M)
+    # normalize spacing left by removed names
+    s2=re.sub(r"^(import (?:type )?\{)([^}\n]*)(\} from )", lambda m: m.group(1)+' '+', '.join(x.strip() for x in m.group(2).split(',') if x.strip())+' '+m.group(3), s2, flags=re.M)
     open(f['filePath'],'w').write(s2)

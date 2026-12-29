@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 const supabase = createClient('https://esphlzrzwmzeozjmyvqm.supabase.co', 'sb_publishable_zzmHc3HfGDfl6cAvgYbO2Q_575YjS0v');
-await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
+await supabase.auth.signInWithPassword({ email: process.env.DEV_ADMIN_EMAIL, password: process.env.DEV_ADMIN_PASSWORD });
 
 const CAMPAIGN_ID = '54e41928-afdf-43cf-984c-acdaf8e1b746';
 const INSPECTION_ID = '07a234d2-2dcf-4305-acbf-ee688104406f';

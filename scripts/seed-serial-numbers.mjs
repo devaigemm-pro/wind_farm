@@ -8,8 +8,8 @@ const client = createClient(
 async function run() {
   // Sign in as admin
   const { data: authData, error: authError } = await client.auth.signInWithPassword({
-    email: 'admin@windfarm.dev',
-    password: 'Password123!',
+    email: process.env.DEV_ADMIN_EMAIL,
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (authError) {
     console.error('Auth Error:', authError.message);

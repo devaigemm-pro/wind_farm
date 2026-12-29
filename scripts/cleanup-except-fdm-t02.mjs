@@ -27,8 +27,8 @@ const DRY_RUN = process.argv.includes('--dry-run');
 async function main() {
   // Authenticate
   const { error: authErr } = await supabase.auth.signInWithPassword({
-    email: 'admin@windfarm.dev',
-    password: 'Password123!',
+    email: process.env.DEV_ADMIN_EMAIL,
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (authErr) { console.error('Auth failed:', authErr.message); process.exit(1); }
   console.log('✓ Authenticated');

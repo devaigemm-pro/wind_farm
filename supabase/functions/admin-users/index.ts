@@ -1,6 +1,7 @@
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts'
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 import { withCors } from '../_shared/cors.ts'
+import { getAdminKey, getPublicKey } from '../_shared/adminKey.ts'
 
 // admin-users: CRUD over auth.users for the admin-only user maintainer.
 // Mirrors the approve-inspection function pattern:
@@ -29,12 +30,12 @@ serve(withCors(async (req) => {
 
     const supabaseAdmin = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? '',
+      getAdminKey(),
     )
 
     const supabaseUser = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_ANON_KEY') ?? '',
+      getPublicKey(),
       { global: { headers: { Authorization: authHeader } } },
     )
 

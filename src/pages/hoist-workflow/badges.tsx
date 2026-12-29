@@ -2,7 +2,7 @@ import { useContext, useEffect, useState } from 'react';
 import { Ruler, CircleCheck, CircleX, CircleDashed } from 'lucide-react';
 import { useToast } from '@/store/toastStore';
 import { useSetHoistItemValue, useSetHoistItemPassed } from '@/hooks/useHoistCertification';
-import { C,  valueInput, stateBadge } from '../HoistCertificationWorkflow.styles';
+import { C, valueInput, stateBadge } from '../HoistCertificationWorkflow.styles';
 import { HoistCampaignIdContext } from './helpers';
 
 /**

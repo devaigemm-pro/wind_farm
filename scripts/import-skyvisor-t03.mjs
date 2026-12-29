@@ -38,7 +38,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 async function main() {
   console.log('═══ Skyvisor Import → FDM-T03 ═══\n');
 
-  await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
+  await supabase.auth.signInWithPassword({ email: process.env.DEV_ADMIN_EMAIL, password: process.env.DEV_ADMIN_PASSWORD });
   console.log('✓ Authenticated');
 
   // Load data

@@ -6,8 +6,8 @@ const supabase = createClient(url, key);
 
 // Auth
 const { error: authError } = await supabase.auth.signInWithPassword({
-  email: 'admin@windfarm.dev',
-  password: 'Password123!',
+  email: process.env.DEV_ADMIN_EMAIL,
+  password: process.env.DEV_ADMIN_PASSWORD,
 });
 if (authError) { console.error('Auth failed:', authError.message); process.exit(1); }
 
