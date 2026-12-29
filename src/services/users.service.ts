@@ -76,6 +76,12 @@ async function invokeAdminUsers<T = any>(body: Record<string, unknown>): Promise
 
 // ─── Service ──────────────────────────────────────────────────────────────────
 
+/** Profile + its roles and assigned wind farm ids. */
+export interface UserWithAssignments extends Profile {
+  roles: UserRole[];
+  farmIds: string[];
+}
+
 export const usersService = {
   /** All profiles, ordered by name. */
   async listUsers(): Promise<Profile[]> {
@@ -85,6 +91,28 @@ export const usersService = {
       .order('name');
     if (error) throw error;
     return data as Profile[];
+  },
+
+  /**
+   * All profiles with their roles and assigned farm ids in ONE request
+   * (embedded through the user_roles / wind_farm_user FKs to profiles).
+   * Replaces the 2 requests per row the maintainer table used to make.
+   */
+  async listUsersWithAssignments(): Promise<UserWithAssignments[]> {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('*, user_roles ( role ), wind_farm_user ( wind_farm_id )')
+      .order('name');
+    if (error) throw error;
+    type Row = Profile & {
+      user_roles?: { role: string }[] | null;
+      wind_farm_user?: { wind_farm_id: string }[] | null;
+    };
+    return ((data ?? []) as unknown as Row[]).map(({ user_roles, wind_farm_user, ...profile }) => ({
+      ...(profile as Profile),
+      roles: (user_roles ?? []).map((r) => r.role as UserRole),
+      farmIds: (wind_farm_user ?? []).map((f) => f.wind_farm_id),
+    }));
   },
 
   /** Roles assigned to a given user (multi-role). */

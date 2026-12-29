@@ -5,11 +5,22 @@ import {
   type UpdateUserInput,
 } from '@/services/users.service';
 
-/** List of all users (admin maintainer). */
+/**
+ * List of all users (admin maintainer) with roles and farm ids, in a single
+ * request. Seeds the per-user caches so the edit modal opens instantly.
+ */
 export function useUsersList() {
+  const queryClient = useQueryClient();
   return useQuery({
     queryKey: ['users'],
-    queryFn: () => usersService.listUsers(),
+    queryFn: async () => {
+      const users = await usersService.listUsersWithAssignments();
+      for (const u of users) {
+        queryClient.setQueryData(['user-roles', u.id], u.roles);
+        queryClient.setQueryData(['user-farms', u.id], u.farmIds);
+      }
+      return users;
+    },
   });
 }
 
@@ -36,6 +47,8 @@ export function useAdminWindFarms() {
   return useQuery({
     queryKey: ['admin-wind-farms'],
     queryFn: () => usersService.getAllWindFarmsForAdmin(),
+    // Catalog changes rarely: avoid re-invoking the Edge Function on every visit.
+    staleTime: 5 * 60 * 1000,
   });
 }
 

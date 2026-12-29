@@ -15,6 +15,7 @@ import {
   useUserFarms,
   useUserRoles,
 } from '@/hooks/useUsers';
+import type { UserWithAssignments } from '@/services/users.service';
 import { validateRut, validatePassword, formatRut } from '@/utils/validation';
 import { USER_ROLES, type Profile, type UserRole } from '@/types';
 
@@ -48,7 +49,7 @@ export const UsersAdmin = () => {
   const toast = useToast();
 
   const { data: users, isLoading } = useUsersList();
-  const { data: farms } = useAdminWindFarms();
+  const { data: farms, isLoading: farmsLoading } = useAdminWindFarms();
   const deleteUser = useDeleteUser();
 
   const [modalOpen, setModalOpen] = useState(false);
@@ -56,6 +57,11 @@ export const UsersAdmin = () => {
   const [toDelete, setToDelete] = useState<Profile | null>(null);
   const [search, setSearch] = useState('');
 
+  const farmNameById = useMemo(() => {
+    const map = new Map<string, string>();
+    (farms ?? []).forEach((f) => map.set(f.id, f.name));
+    return map;
+  }, [farms]);
   const filteredUsers = useMemo(() => {
     const list = users ?? [];
     const q = normalize(search.trim());
@@ -63,19 +69,21 @@ export const UsersAdmin = () => {
     const qRut = compactRut(search.trim());
     return list.filter((u) => {
       const haystack = normalize(
-        [u.name, u.last_name, u.email, u.role ? roleLabel(u.role as UserRole) : '']
+        [
+          u.name,
+          u.last_name,
+          u.email,
+          u.role ? roleLabel(u.role as UserRole) : '',
+          ...u.roles.map((r) => roleLabel(r)),
+          ...u.farmIds.map((id) => farmNameById.get(id) ?? ''),
+        ]
           .filter(Boolean)
           .join(' '),
       );
       return haystack.includes(q) || (!!qRut && !!u.rut && compactRut(u.rut).includes(qRut));
     });
-  }, [users, search]);
+  }, [users, search, farmNameById]);
 
-  const farmNameById = useMemo(() => {
-    const map = new Map<string, string>();
-    (farms ?? []).forEach((f) => map.set(f.id, f.name));
-    return map;
-  }, [farms]);
 
   const handleNew = () => {
     setEditing(null);
@@ -171,6 +179,7 @@ export const UsersAdmin = () => {
                     key={user.id}
                     user={user}
                     farmNameById={farmNameById}
+                    farmsLoading={farmsLoading}
                     onEdit={() => handleEdit(user)}
                     onDelete={() => setToDelete(user)}
                   />
@@ -210,17 +219,18 @@ export const UsersAdmin = () => {
 // ─── Row (loads its assigned farms) ───────────────────────────────────────────
 
 interface UserRowProps {
-  user: Profile;
+  user: UserWithAssignments;
   farmNameById: Map<string, string>;
+  farmsLoading: boolean;
   onEdit: () => void;
   onDelete: () => void;
 }
 
-function UserRow({ user, farmNameById, onEdit, onDelete }: UserRowProps) {
-  const { data: farmIds } = useUserFarms(user.id);
-  const { data: userRoles } = useUserRoles(user.id);
-
-  const farmNames = (farmIds ?? []).map((id) => farmNameById.get(id) ?? '—');
+function UserRow({ user, farmNameById, farmsLoading, onEdit, onDelete }: UserRowProps) {
+  // Roles and farm ids come with the list (single request), no per-row fetch.
+  const farmIds = user.farmIds;
+  const userRoles = user.roles;
+  const farmNames = farmIds.map((id) => farmNameById.get(id) ?? '—');
 
   // Prefer the fetched multi-role set; fall back to the legacy single role.
   const roleNames =
@@ -264,6 +274,8 @@ function UserRow({ user, farmNameById, onEdit, onDelete }: UserRowProps) {
       <td style={{ ...styles.td, whiteSpace: 'normal', maxWidth: '300px' }}>
         {farmNames.length === 0 ? (
           <span style={{ color: 'var(--color-neutral-400)' }}>—</span>
+        ) : farmsLoading ? (
+          <Skeleton variant="rect" width="120px" height="18px" />
         ) : (
           <div style={styles.chips}>
             {farmNames.map((f, i) => (

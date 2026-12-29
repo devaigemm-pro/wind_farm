@@ -1403,7 +1403,7 @@ export const translations: TranslationMap = {
 
   // ─── Users maintainer ─────────────────────────────────────────────────────────
   'users.title': { en: 'Users', es: 'Usuarios' },
-  'users.searchPlaceholder': { en: 'Search by name, RUT, email or role', es: 'Buscar por nombre, RUT, correo o rol' },
+  'users.searchPlaceholder': { en: 'Search by name, RUT, email, role or wind farm', es: 'Buscar por nombre, RUT, correo, rol o parque' },
   'users.noResults': { en: 'No matching users', es: 'Sin resultados' },
   'users.noResultsDesc': { en: 'Try another search term.', es: 'Prueba con otro término de búsqueda.' },
   'users.new': { en: 'New user', es: 'Nuevo usuario' },
