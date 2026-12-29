@@ -924,6 +924,16 @@ export const translations: TranslationMap = {
 
   // ─── Two-tab layout ─────────────────────────────────────────────────────────
   'uploads.tabPhotos': { en: 'Inspection photos', es: 'Fotos a inspección' },
+  'uploads.pageSubtitle': {
+    en: 'Upload inspection photos, defect spreadsheets and turbine lists.',
+    es: 'Sube fotos de inspección, planillas de defectos y listados de turbinas.',
+  },
+  'uploads.recentUploads': { en: 'Uploads', es: 'Cargas' },
+  'uploads.photosPanelHint': {
+    en: 'Choose campaign, blade and face, then drop the photos.',
+    es: 'Elige campaña, pala y cara, y luego suelta las fotos.',
+  },
+  'uploads.selectXlsx': { en: 'Select .xlsx file', es: 'Seleccionar archivo .xlsx' },
   'uploads.tabDefects': { en: 'Defects upload', es: 'Carga de defectos' },
   'uploads.campaign': { en: 'Campaign', es: 'Campaña' },
 
