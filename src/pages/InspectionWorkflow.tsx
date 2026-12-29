@@ -270,20 +270,20 @@ const stepBtnNormal: React.CSSProperties = {
   cursor: 'pointer',
   fontFamily: 'var(--font-family-sans)',
   fontSize: 14,
-  fontWeight: 400,
-  color: '#666',
+  fontWeight: 500,
+  color: '#64748b',
   outline: 'none',
 };
 
 const stepBtnHighlight: React.CSSProperties = {
   padding: '6px 16px',
-  border: '2px solid #222',
-  background: 'transparent',
+  border: '2px solid #5A8F5A',
+  background: 'rgba(90, 158, 90, 0.10)',
   cursor: 'pointer',
   fontFamily: 'var(--font-family-sans)',
   fontSize: 14,
   fontWeight: 700,
-  color: '#222',
+  color: '#3F6B3F',
   borderRadius: 20,
   outline: 'none',
 };

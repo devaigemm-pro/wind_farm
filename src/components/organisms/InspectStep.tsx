@@ -286,33 +286,33 @@ export function InspectStep({ inspection, isLoading }: InspectStepProps) {
 }
 
 // ─── Styles ──────────────────────────────────────────────────────────────────
-const containerStyle: React.CSSProperties = { display: 'flex', gap: 16, padding: 16, height: '100%', overflow: 'hidden', fontFamily: 'Calibri, "Gill Sans", Arial, sans-serif' };
+const containerStyle: React.CSSProperties = { display: 'flex', gap: 16, padding: 16, height: '100%', overflow: 'hidden', fontFamily: 'var(--font-family-sans)', background: '#f8fafc' };
 const leftCol: React.CSSProperties = { flex: '0 0 33%', display: 'flex', flexDirection: 'column', gap: 12, overflowY: 'auto', minWidth: 0 };
 const rightCol: React.CSSProperties = { flex: 1, display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto', minWidth: 0 };
 
-const card: React.CSSProperties = { background: 'var(--color-neutral-0)', borderRadius: 8, boxShadow: '0px 2px 1px -1px rgba(0,0,0,0.2), 0px 1px 1px 0px rgba(0,0,0,0.14), 0px 1px 3px 0px rgba(0,0,0,0.12)', padding: 16 };
-const cardHeader: React.CSSProperties = { fontSize: 16, fontWeight: 700, margin: '0 0 8px', color: '#333' };
-const cardHeaderCenter: React.CSSProperties = { fontSize: 16, fontWeight: 700, margin: '0 0 8px', color: '#333', textAlign: 'center' };
-const divider: React.CSSProperties = { height: 1, background: '#e0e0e0', margin: '0 -16px 12px' };
+const card: React.CSSProperties = { background: 'var(--color-neutral-0)', border: '1px solid #e2e8f0', borderRadius: 12, boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)', padding: 16 };
+const cardHeader: React.CSSProperties = { fontSize: 15, fontWeight: 700, margin: '0 0 8px', color: '#111827' };
+const cardHeaderCenter: React.CSSProperties = { fontSize: 15, fontWeight: 700, margin: '0 0 8px', color: '#111827', textAlign: 'center' };
+const divider: React.CSSProperties = { height: 1, background: '#e2e8f0', margin: '0 -16px 12px' };
 
 const tableStyle: React.CSSProperties = { width: '100%', borderCollapse: 'collapse', fontSize: 13 };
-const cellLabel: React.CSSProperties = { padding: '6px 8px 6px 0', color: '#555', fontWeight: 400, verticalAlign: 'top' };
-const cellValue: React.CSSProperties = { padding: '6px 0', color: '#222', fontWeight: 500, textAlign: 'right', verticalAlign: 'top' };
+const cellLabel: React.CSSProperties = { padding: '6px 8px 6px 0', color: '#64748b', fontWeight: 400, verticalAlign: 'top' };
+const cellValue: React.CSSProperties = { padding: '6px 0', color: '#111827', fontWeight: 600, textAlign: 'right', verticalAlign: 'top' };
 
-const docHeaderRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 };
-const docTitle: React.CSSProperties = { fontSize: 14, fontWeight: 700, color: '#333', margin: 0 };
-const addDocBtn: React.CSSProperties = { background: '#5A8F5A', color: '#fff', border: 'none', borderRadius: 4, padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer' };
+const docHeaderRow: React.CSSProperties = { display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, gap: 8 };
+const docTitle: React.CSSProperties = { fontSize: 14, minWidth: 0, fontWeight: 700, color: '#111827', margin: 0 };
+const addDocBtn: React.CSSProperties = { background: '#5A8F5A', color: '#fff', border: 'none', borderRadius: 8, padding: '6px 14px', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap', flexShrink: 0 };
 const docBody: React.CSSProperties = { textAlign: 'center', padding: '16px 0' };
 
 const mapContainer: React.CSSProperties = { flex: 1, minHeight: 260, position: 'relative' };
-const mapEl: React.CSSProperties = { width: '100%', height: '100%', minHeight: 260, borderRadius: 8, overflow: 'hidden' };
+const mapEl: React.CSSProperties = { width: '100%', height: '100%', minHeight: 260, borderRadius: 12, border: '1px solid #e2e8f0', overflow: 'hidden' };
 const mapTypeBtn: React.CSSProperties = { position: 'absolute', top: 12, left: 12, zIndex: 10, background: 'var(--color-neutral-0)', border: '1px solid #ccc', borderRadius: 4, width: 32, height: 32, display: 'flex', alignItems: 'center', justifyContent: 'center', cursor: 'pointer', boxShadow: '0 1px 4px rgba(0,0,0,0.2)', color: '#555' };
 
-const stepperContainer: React.CSSProperties = { background: 'var(--color-neutral-50)', borderRadius: 8, padding: '20px 32px' };
+const stepperContainer: React.CSSProperties = { background: 'var(--color-neutral-0)', border: '1px solid #e2e8f0', borderRadius: 12, boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)', padding: '20px 32px' };
 const stepperBar: React.CSSProperties = { display: 'flex', alignItems: 'center', justifyContent: 'center' };
 const stepItem: React.CSSProperties = { display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 };
 const stepLine: React.CSSProperties = { flex: 1, height: 4, background: '#5A8F5A', margin: '0 12px', borderRadius: 2, minWidth: 80, maxWidth: 300, alignSelf: 'flex-start', marginTop: 10 };
-const stepLabelSt: React.CSSProperties = { fontSize: 12, color: '#555', fontWeight: 500 };
+const stepLabelSt: React.CSSProperties = { fontSize: 12, color: '#64748b', fontWeight: 500 };
 
 const cardsRow: React.CSSProperties = { display: 'flex', gap: 16 };
 

@@ -203,23 +203,26 @@ const containerStyle: React.CSSProperties = {
 const headerStyle: React.CSSProperties = {
   background: C.bg,
   padding: '12px 16px',
-  borderRadius: 8,
-  boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
+  borderRadius: 12,
+  border: '1px solid #e2e8f0',
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
 };
 
 const diagramContainerStyle: React.CSSProperties = {
   flex: 1,
   background: C.bg,
-  borderRadius: 8,
-  boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
+  borderRadius: 12,
+  border: '1px solid #e2e8f0',
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
   overflow: 'hidden',
   minHeight: 300,
 };
 
 const tableContainerStyle: React.CSSProperties = {
   background: C.bg,
-  borderRadius: 8,
-  boxShadow: '0 2px 6px rgba(0,0,0,0.08)',
+  borderRadius: 12,
+  border: '1px solid #e2e8f0',
+  boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
   padding: 16,
   maxHeight: 200,
   overflowY: 'auto',

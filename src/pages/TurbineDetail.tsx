@@ -522,7 +522,7 @@ export function TurbineDetail({ shared = false, embedded = false, embeddedTurbin
         </div>
         <div style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button
-            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 6, border: '1.5px solid #5A8F5A', background: 'transparent', color: '#5A8F5A', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
+            style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 8, border: '1.5px solid #5A8F5A', background: 'transparent', color: '#5A8F5A', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
             onClick={(e) => setExportAnchorEl(e.currentTarget)}
           >
             <FileDown size={14} />
@@ -530,7 +530,7 @@ export function TurbineDetail({ shared = false, embedded = false, embeddedTurbin
           </button>
           {!isSharedView && (
             <button
-              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 6, border: 'none', background: '#5A8F5A', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
+              style={{ display: 'flex', alignItems: 'center', gap: 6, padding: '6px 14px', borderRadius: 8, border: 'none', background: '#5A8F5A', color: '#fff', fontSize: 12, fontWeight: 600, cursor: 'pointer', whiteSpace: 'nowrap' }}
               onClick={(e) => setShareAnchor(e.currentTarget)}
             >
               <Share2 size={14} />
