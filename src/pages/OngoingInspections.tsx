@@ -2,7 +2,12 @@ import { useState, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Plus, Upload, FileText, Wind, ExternalLink, ChevronDown, ChevronRight, Info, List, Columns3 } from 'lucide-react';
 import { Skeleton } from '@/components/atoms';
-import { useOngoingInspections } from '@/hooks/useOngoingInspections';
+import { useOngoingInspections, useOngoingCampaigns } from '@/hooks/useOngoingInspections';
+import {
+  CAMPAIGN_STATUS_COLUMNS,
+  type OngoingCampaignKind,
+  type OngoingCampaignItem,
+} from '@/services/ongoingCampaigns.service';
 import { useLanguage } from '@/components/design-system';
 import type { OngoingInspectionItem } from '@/services/ongoing.service';
 
@@ -24,6 +29,40 @@ const COLUMNS: ColumnConfig[] = [
   { stage: 'report', title: 'ongoing.colReport', actionIcon: <FileText size={14} />, actionLabel: 'ongoing.actionReports', actionRoute: '/inspections/reports' },
 ];
 
+// ─── Campaign kinds (tabs) ──────────────────────────────────────────────────
+
+type BoardKind = 'inspection' | OngoingCampaignKind;
+
+const KIND_TABS: { kind: BoardKind; label: string }[] = [
+  { kind: 'inspection', label: 'ongoing.kindInspection' },
+  { kind: 'repair', label: 'ongoing.kindRepair' },
+  { kind: 'cleaning', label: 'ongoing.kindCleaning' },
+  { kind: 'hoist', label: 'ongoing.kindHoist' },
+];
+
+/** i18n prefix of each kind's status labels (same keys used in CampaignAccordion). */
+const STATUS_I18N_PREFIX: Record<OngoingCampaignKind, string> = {
+  repair: 'repair',
+  cleaning: 'cleaning',
+  hoist: 'hoist',
+};
+
+/** Same colors as the status badges of CampaignAccordion. */
+function campaignStatusColors(status: string): { bg: string; fg: string } {
+  if (status.endsWith('_done')) return { bg: '#DEF7EC', fg: '#03543F' };
+  if (status.endsWith('_in_progress')) return { bg: '#DBEAFE', fg: '#1E40AF' };
+  return { bg: '#FEF9C3', fg: '#854D0E' };
+}
+
+function campaignStatusKey(kind: OngoingCampaignKind, status: string): string {
+  const suffix = status.endsWith('_done')
+    ? 'statusDone'
+    : status.endsWith('_in_progress')
+      ? 'statusInProgress'
+      : 'statusOpen';
+  return `${STATUS_I18N_PREFIX[kind]}.${suffix}`;
+}
+
 // ─── Component ──────────────────────────────────────────────────────────────
 
 export function OngoingInspections() {
@@ -31,6 +70,38 @@ export function OngoingInspections() {
   const { data, isLoading } = useOngoingInspections();
   const { t } = useLanguage();
   const [viewMode, setViewMode] = useState<'status' | 'list'>('status');
+  const [kind, setKind] = useState<BoardKind>('inspection');
+  const { data: campaignBoard, isLoading: campaignsLoading } = useOngoingCampaigns();
+
+  const kindCount = (k: BoardKind): number => {
+    if (k === 'inspection') {
+      return Object.values(data ?? {}).reduce(
+        (sum, groups) => sum + groups.reduce((s2, g) => s2 + g.items.length, 0),
+        0,
+      );
+    }
+    return Object.values(campaignBoard?.[k] ?? {}).reduce(
+      (sum, groups) => sum + groups.reduce((s2, g) => s2 + g.items.length, 0),
+      0,
+    );
+  };
+
+  const campaignListItems = useMemo(() => {
+    if (kind === 'inspection' || !campaignBoard) return [];
+    const items: (OngoingCampaignItem & { windFarmName: string })[] = [];
+    for (const status of CAMPAIGN_STATUS_COLUMNS[kind]) {
+      for (const group of campaignBoard[kind][status] ?? []) {
+        for (const item of group.items) items.push({ ...item, windFarmName: group.windFarmName });
+      }
+    }
+    return items;
+  }, [kind, campaignBoard]);
+
+  const formatDate = (d: string | null) =>
+    d ? new Date(d).toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' }) : '—';
+
+  const campaignStat = (item: OngoingCampaignItem): string =>
+    item.turbinesTotal != null ? `${item.turbinesDone ?? 0}/${item.turbinesTotal}` : '';
   const [collapsedFarms, setCollapsedFarms] = useState<Set<string>>(new Set());
 
   // Auto-expand all farms when data loads (Skyvisor behavior: expanded by default)
@@ -137,8 +208,175 @@ export function OngoingInspections() {
         </div>
       </div>
 
+      {/* ─── Campaign kind tabs ──────────────────────────────────── */}
+      <div style={kindTabsBar}>
+        {KIND_TABS.map((tab) => {
+          const count = kindCount(tab.kind);
+          const active = kind === tab.kind;
+          return (
+            <button
+              key={tab.kind}
+              style={active ? kindTabActive : kindTab}
+              onClick={() => setKind(tab.kind)}
+            >
+              <span>{t(tab.label)}</span>
+              <span style={active ? kindTabCountActive : kindTabCount}>{count}</span>
+            </button>
+          );
+        })}
+      </div>
+
+      {/* ─── Campaign boards (repair / cleaning / hoist) ─────────── */}
+      {kind !== 'inspection' && campaignsLoading && (
+        <div style={{ ...columnsContainer, gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          {[1, 2, 3].map((i) => (
+            <div key={i} style={columnStyle}>
+              <Skeleton variant="rect" width="100%" height="40px" />
+              <Skeleton variant="rect" width="100%" height="120px" />
+            </div>
+          ))}
+        </div>
+      )}
+
+      {kind !== 'inspection' && !campaignsLoading && viewMode === 'status' && (
+        <div style={{ ...columnsContainer, gridTemplateColumns: 'repeat(3, 1fr)' }}>
+          {CAMPAIGN_STATUS_COLUMNS[kind].map((status) => {
+            const groups = campaignBoard?.[kind]?.[status] ?? [];
+            const totalItems = groups.reduce((sum, g) => sum + g.items.length, 0);
+            const colors = campaignStatusColors(status);
+            return (
+              <div key={status} style={columnStyle}>
+                <div style={columnHeader}>
+                  <div style={columnHeaderLeft}>
+                    <span style={{ ...statusDot, backgroundColor: colors.fg }} />
+                    <span style={columnTitle}>{t(campaignStatusKey(kind, status))}</span>
+                    <span style={columnCount}>
+                      {totalItems > 0 ? `${totalItems} ${totalItems === 1 ? t('general.item') : t('general.items')}` : ''}
+                    </span>
+                  </div>
+                </div>
+                <div style={columnContent}>
+                  {groups.length === 0 ? (
+                    <div style={emptyColumn} />
+                  ) : (
+                    groups.map((group) => {
+                      const key = `${kind}-${status}-${group.windFarmId}`;
+                      const isExpanded = isFarmExpanded(key);
+                      return (
+                        <div key={key} style={farmCard}>
+                          <div
+                            style={farmHeader}
+                            onClick={() => toggleFarm(key)}
+                            role="button"
+                            tabIndex={0}
+                            onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') toggleFarm(key); }}
+                          >
+                            <div style={farmHeaderTop}>
+                              <div style={farmTitleRow}>
+                                <span style={farmName}>{group.windFarmName}</span>
+                                {group.windFarmId !== 'unknown' && (
+                                  <a
+                                    href={`/assets-wind/${group.windFarmId}`}
+                                    onClick={(e) => e.stopPropagation()}
+                                    style={farmLink}
+                                    title={t('ongoing.goToWindFarm')}
+                                  >
+                                    <ExternalLink size={12} />
+                                  </a>
+                                )}
+                              </div>
+                            </div>
+                            <div style={farmHeaderMeta}>
+                              <span style={farmItemCount}>{group.items.length} {group.items.length !== 1 ? t('general.items') : t('general.item')}</span>
+                              {isExpanded
+                                ? <ChevronDown size={16} color="#64748b" />
+                                : <ChevronRight size={16} color="#64748b" />
+                              }
+                            </div>
+                          </div>
+                          {isExpanded && (
+                            <div style={farmContent}>
+                              {group.items.map((item) => (
+                                <div key={item.id} style={inspectionRow}>
+                                  <div style={inspectionLeft}>
+                                    <Wind size={16} color="#64748b" style={{ flexShrink: 0 }} />
+                                    <span style={campaignNameCol} title={item.name}>
+                                      <span style={turbineName}>{item.turbineName ?? item.name}</span>
+                                      {item.turbineName && item.name && (
+                                        <span style={campaignSubName}>{item.name}</span>
+                                      )}
+                                    </span>
+                                  </div>
+                                  <button
+                                    style={infoBtn}
+                                    onClick={() => navigate(item.link)}
+                                    title={t('ongoing.campaignDetails')}
+                                  >
+                                    <Info size={13} />
+                                  </button>
+                                  <span style={inspectionDate}>{formatDate(item.createdAt)}</span>
+                                  <span style={inspectionStat} title={item.turbinesTotal != null ? t('ongoing.turbinesCertified') : undefined}>
+                                    {campaignStat(item)}
+                                  </span>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {kind !== 'inspection' && !campaignsLoading && viewMode === 'list' && (
+        <div style={listContainer}>
+          <table style={tableStyle}>
+            <thead>
+              <tr>
+                <th style={thStyle}>{t('table.asset')}</th>
+                <th style={thStyle}>{t('table.turbine')}</th>
+                <th style={thStyle}>{t('ongoing.colCampaign')}</th>
+                <th style={thStyle}>{t('ongoing.colStatus')}</th>
+                <th style={thStyle}>{t('table.date')}</th>
+                <th style={thStyle}>{t('table.progress')}</th>
+              </tr>
+            </thead>
+            <tbody>
+              {campaignListItems.length === 0 ? (
+                <tr>
+                  <td colSpan={6} style={emptyTd}>{t('ongoing.noCampaigns')}</td>
+                </tr>
+              ) : (
+                campaignListItems.map((item) => {
+                  const colors = campaignStatusColors(item.status);
+                  return (
+                    <tr key={item.id} style={trStyle} onClick={() => navigate(item.link)}>
+                      <td style={tdStyle}>{item.windFarmName}</td>
+                      <td style={tdStyle}>{item.turbineName ?? '—'}</td>
+                      <td style={tdStyle}>{item.name || '—'}</td>
+                      <td style={tdStyle}>
+                        <span style={{ ...stageBadgeStyle(''), backgroundColor: colors.bg, color: colors.fg, textTransform: 'none' }}>
+                          {t(campaignStatusKey(item.kind, item.status))}
+                        </span>
+                      </td>
+                      <td style={tdStyle}>{formatDate(item.createdAt)}</td>
+                      <td style={tdStyle}>{campaignStat(item) || '—'}</td>
+                    </tr>
+                  );
+                })
+              )}
+            </tbody>
+          </table>
+        </div>
+      )}
+
       {/* ─── Kanban View (by Stage) ──────────────────────────────── */}
-      {viewMode === 'status' && (
+      {kind === 'inspection' && viewMode === 'status' && (
         <div style={columnsContainer}>
           {COLUMNS.map((col) => {
             const groups = data?.[col.stage] ?? [];
@@ -250,7 +488,7 @@ export function OngoingInspections() {
       )}
 
       {/* ─── List View ───────────────────────────────────────────── */}
-      {viewMode === 'list' && (
+      {kind === 'inspection' && viewMode === 'list' && (
         <div style={listContainer}>
           <table style={tableStyle}>
             <thead>
@@ -384,6 +622,77 @@ const toggleBtnActive: React.CSSProperties = {
   backgroundColor: 'var(--color-neutral-0, #ffffff)',
   color: 'var(--color-primary-500, #1B4B7A)',
   boxShadow: '0 1px 3px rgba(0,0,0,0.08)',
+};
+
+// ─── Campaign kind tabs ─────────────────────────────────────────────────────
+
+const kindTabsBar: React.CSSProperties = {
+  display: 'flex',
+  gap: '4px',
+  padding: '0 var(--space-5, 1.25rem)',
+  backgroundColor: 'var(--color-neutral-0, #ffffff)',
+  borderBottom: '1px solid var(--color-neutral-200, #e2e8f0)',
+  flexShrink: 0,
+  overflowX: 'auto',
+};
+
+const kindTab: React.CSSProperties = {
+  display: 'flex',
+  alignItems: 'center',
+  gap: '6px',
+  padding: '10px 12px',
+  border: 'none',
+  borderBottom: '2px solid transparent',
+  background: 'transparent',
+  color: 'var(--color-neutral-500, #64748b)',
+  fontSize: '0.8rem',
+  fontWeight: 500,
+  cursor: 'pointer',
+  fontFamily: 'var(--font-family-sans)',
+  whiteSpace: 'nowrap',
+};
+
+const kindTabActive: React.CSSProperties = {
+  ...kindTab,
+  color: '#3F6B3F',
+  fontWeight: 600,
+  borderBottom: '2px solid #5A8F5A',
+};
+
+const kindTabCount: React.CSSProperties = {
+  fontSize: '0.68rem',
+  fontWeight: 600,
+  padding: '1px 7px',
+  borderRadius: '10px',
+  backgroundColor: 'var(--color-neutral-100, #f1f5f9)',
+  color: 'var(--color-neutral-500, #64748b)',
+};
+
+const kindTabCountActive: React.CSSProperties = {
+  ...kindTabCount,
+  backgroundColor: 'rgba(90, 143, 90, 0.12)',
+  color: '#3F6B3F',
+};
+
+const statusDot: React.CSSProperties = {
+  width: '8px',
+  height: '8px',
+  borderRadius: '50%',
+  flexShrink: 0,
+};
+
+const campaignNameCol: React.CSSProperties = {
+  display: 'flex',
+  flexDirection: 'column',
+  minWidth: 0,
+};
+
+const campaignSubName: React.CSSProperties = {
+  fontSize: '0.68rem',
+  color: 'var(--color-neutral-500, #64748b)',
+  overflow: 'hidden',
+  textOverflow: 'ellipsis',
+  whiteSpace: 'nowrap',
 };
 
 // ─── Columns (Kanban) ───────────────────────────────────────────────────────

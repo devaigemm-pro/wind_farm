@@ -8,6 +8,18 @@ export function useReports() {
   });
 }
 
+/**
+ * Every report of the registry (inspections + repair, cleaning, hoist, ...).
+ * Refetched on every visit so a report generated on another screen shows up.
+ */
+export function useAllReports() {
+  return useQuery({
+    queryKey: ['reports-registry'],
+    queryFn: () => reportsService.listAllReports(),
+    staleTime: 0,
+  });
+}
+
 export function useFinalizedInspections() {
   return useQuery({
     queryKey: ['finalized-inspections'],

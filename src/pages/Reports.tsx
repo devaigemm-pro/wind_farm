@@ -5,42 +5,68 @@ import { Download, Search, ChevronUp, ChevronDown, Loader2, Trash2 } from 'lucid
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules';
 import { useAuth } from '@/hooks/useAuth';
-import { useFinalizedInspections } from '@/hooks/useReports';
+import { useAllReports } from '@/hooks/useReports';
 import { useLanguage } from '@/components/design-system';
 import { getPdfBlob, downloadBlob } from '@/utils/pdfStorage';
 import { supabase } from '@/lib/supabase';
-import type { InspectionReportRow, ReportSortField } from '@/types';
+import { reportsService } from '@/services/reports.service';
+import type { ReportKind, ReportListRow, ReportSortField } from '@/types';
 
 type SortDir = 'asc' | 'desc';
 
+/** Filter options, in display order. */
+const KIND_ORDER: ReportKind[] = [
+  'inspection',
+  'repair',
+  'cleaning',
+  'hoist_certification',
+  'hoist_not_certified',
+  'campaign_progress',
+  'repair_history',
+  'repair_category_xlsx',
+  'consolidated',
+];
+
 export function Reports() {
   const { role } = useAuth();
-  const { data: rows, isLoading } = useFinalizedInspections();
+  const { data: rows, isLoading } = useAllReports();
   const navigate = useNavigate();
   const { t } = useLanguage();
   const queryClient = useQueryClient();
 
   // State
   const [search, setSearch] = useState('');
+  const [kindFilter, setKindFilter] = useState<ReportKind | 'all'>('all');
   const [sortField, setSortField] = useState<ReportSortField>('inspectionDate');
   const [sortDir, setSortDir] = useState<SortDir>('desc');
   const [page, setPage] = useState(0);
   const [rowsPerPage, setRowsPerPage] = useState(10);
 
+  const kindLabel = (kind: ReportKind) => t(`reports.kind.${kind}`);
+
+  // Only the kinds that actually have reports are offered in the filter.
+  const availableKinds = useMemo(() => {
+    const present = new Set((rows ?? []).map((r) => r.kind));
+    return KIND_ORDER.filter((k) => present.has(k));
+  }, [rows]);
+
   // Filter
   const filtered = useMemo(() => {
     if (!rows) return [];
-    if (!search.trim()) return rows;
+    const byKind = kindFilter === 'all' ? rows : rows.filter((r) => r.kind === kindFilter);
+    if (!search.trim()) return byKind;
     const q = search.toLowerCase();
-    return rows.filter(
+    return byKind.filter(
       (r) =>
         r.asset.toLowerCase().includes(q) ||
         r.subAsset.toLowerCase().includes(q) ||
-        r.type.toLowerCase().includes(q) ||
+        kindLabel(r.kind).toLowerCase().includes(q) ||
         (r.note && r.note.toLowerCase().includes(q)) ||
+        (r.filename && r.filename.toLowerCase().includes(q)) ||
         r.inspectionDate.includes(q),
     );
-  }, [rows, search]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rows, search, kindFilter, t]);
 
   // Sort
   const sorted = useMemo(() => {
@@ -58,10 +84,10 @@ export function Reports() {
           cmp = a.subAsset.localeCompare(b.subAsset);
           break;
         case 'type':
-          cmp = a.type.localeCompare(b.type);
+          cmp = kindLabel(a.kind).localeCompare(kindLabel(b.kind));
           break;
         case 'defectsCount':
-          cmp = a.defectsCount - b.defectsCount;
+          cmp = (a.hasDefects ? a.defectsCount : -1) - (b.hasDefects ? b.defectsCount : -1);
           break;
         case 'note':
           cmp = (a.note || '').localeCompare(b.note || '');
@@ -73,7 +99,8 @@ export function Reports() {
       return sortDir === 'asc' ? cmp : -cmp;
     });
     return data;
-  }, [filtered, sortField, sortDir]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filtered, sortField, sortDir, t]);
 
   // Paginate
   const paginated = useMemo(() => {
@@ -94,32 +121,73 @@ export function Reports() {
     setPage(0);
   };
 
-  const handleRowClick = (row: InspectionReportRow) => {
-    navigate(`/inspections/${row.id}/workflow?step=4`);
+  const handleRowClick = (row: ReportListRow) => {
+    if (row.link) navigate(row.link);
   };
 
   const [downloadingId, setDownloadingId] = useState<string | null>(null);
 
-  const handleDownload = async (e: React.MouseEvent, row: InspectionReportRow) => {
+  /** Download a persisted file of the private `reports` bucket (signed URL). */
+  const downloadFromStorage = async (storagePath: string, filename: string | null): Promise<boolean> => {
+    const { data } = await supabase.storage
+      .from('reports')
+      .createSignedUrl(storagePath, 3600, { download: filename || true });
+    if (!data?.signedUrl) return false;
+    const a = document.createElement('a');
+    a.href = data.signedUrl;
+    a.rel = 'noopener';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    return true;
+  };
+
+  const handleDownload = async (e: React.MouseEvent, row: ReportListRow) => {
     e.stopPropagation();
-    setDownloadingId(row.id);
+    setDownloadingId(row.key);
     try {
-      const blob = await getPdfBlob(row.id);
-      if (blob) {
-        const filename = `Inspection_${row.asset}_${row.subAsset}.pdf`;
-        downloadBlob(blob, filename.replace(/\s+/g, '_'));
-      } else {
-        alert('No se encontró el PDF generado. Por favor genera el reporte desde la vista de Resultados (Step 4).');
+      if (row.kind === 'inspection') {
+        // Same as before: the PDF kept by the Results step (step 4). When it is
+        // not available on this device, fall back to the persisted file.
+        const blob = await getPdfBlob(row.id);
+        if (blob) {
+          const filename = `Inspection_${row.asset}_${row.subAsset}.pdf`;
+          downloadBlob(blob, filename.replace(/\s+/g, '_'));
+        } else if (!row.pdfStoragePath || !(await downloadFromStorage(row.pdfStoragePath, null))) {
+          alert('No se encontró el PDF generado. Por favor genera el reporte desde la vista de Resultados (Step 4).');
+        }
+        return;
+      }
+      if (!row.pdfStoragePath || !(await downloadFromStorage(row.pdfStoragePath, row.filename))) {
+        alert(t('reports.registry.fileNotFound'));
       }
     } catch {
-      alert('Error al descargar el reporte.');
+      alert(t('reports.registry.downloadError'));
     } finally {
       setDownloadingId(null);
     }
   };
 
-  const handleRemove = async (e: React.MouseEvent, row: InspectionReportRow) => {
+  const refreshLists = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['reports-registry'] }),
+      queryClient.invalidateQueries({ queryKey: ['finalized-inspections'] }),
+    ]);
+
+  const handleRemove = async (e: React.MouseEvent, row: ReportListRow) => {
     e.stopPropagation();
+    if (row.kind !== 'inspection') {
+      // Only the registry entry goes away (file + report row); the campaign,
+      // repair or wind farm data is not touched.
+      if (!row.reportId || !window.confirm(t('reports.registry.deleteConfirm'))) return;
+      try {
+        await reportsService.deleteRegisteredReport(row.reportId, row.pdfStoragePath);
+        await refreshLists();
+      } catch {
+        alert(t('reports.registry.deleteError'));
+      }
+      return;
+    }
     try {
       // 1. Fetch the report rows linked to this inspection so we can clean up
       //    their PDFs from storage before deleting the DB records.
@@ -148,23 +216,24 @@ export function Reports() {
 
       // 5. Refresh the list by invalidating the react-query cache instead of
       //    reloading the whole page.
-      await queryClient.invalidateQueries({ queryKey: ['finalized-inspections'] });
+      await refreshLists();
     } catch {
       // Silent: the user prefers a frictionless flow.
     }
   };
 
   const formatDate = (dateStr: string) => {
+    if (!dateStr) return '—';
     const d = new Date(dateStr);
     return `${d.getMonth() + 1}/${d.getDate()}/${d.getFullYear()}`;
   };
 
   // Column definitions
   const columns: { field: ReportSortField; label: string; width?: string }[] = [
-    { field: 'inspectionDate', label: t('reports.colInspectionDate'), width: '130px' },
+    { field: 'inspectionDate', label: t('reports.registry.colDate'), width: '130px' },
+    { field: 'type', label: t('reports.colType'), width: '170px' },
     { field: 'asset', label: t('reports.colAsset') },
     { field: 'subAsset', label: t('reports.colSubAsset'), width: '100px' },
-    { field: 'type', label: t('reports.colType'), width: '90px' },
     { field: 'defectsCount', label: t('reports.colDefects'), width: '80px' },
     { field: 'note', label: t('reports.colNote') },
     { field: 'pdfReport', label: t('reports.colPdf'), width: '130px' },
@@ -200,21 +269,39 @@ export function Reports() {
       {/* Toolbar */}
       <div style={styles.toolbar}>
         <h1 style={styles.title}>{t('page.reports')}</h1>
-        <div style={styles.searchContainer}>
-          <Search size={16} style={{ color: 'var(--color-neutral-400)' }} />
-          <input
-            type="text"
-            placeholder={t('reports.searchPlaceholder')}
-            value={search}
+        <div style={styles.toolbarRight}>
+          <select
+            value={kindFilter}
             onChange={(e) => {
-              setSearch(e.target.value);
+              setKindFilter(e.target.value as ReportKind | 'all');
               setPage(0);
             }}
-            style={styles.searchInput}
-            aria-label={t('reports.searchReports')}
-          />
+            style={styles.kindSelect}
+            aria-label={t('reports.registry.filterType')}
+            title={t('reports.registry.filterType')}
+          >
+            <option value="all">{t('reports.registry.allTypes')}</option>
+            {availableKinds.map((k) => (
+              <option key={k} value={k}>
+                {kindLabel(k)}
+              </option>
+            ))}
+          </select>
+          <div style={styles.searchContainer}>
+            <Search size={16} style={{ color: 'var(--color-neutral-400)' }} />
+            <input
+              type="text"
+              placeholder={t('reports.searchPlaceholder')}
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(0);
+              }}
+              style={styles.searchInput}
+              aria-label={t('reports.searchReports')}
+            />
+          </div>
         </div>
-        <div style={{ width: '100px' }} />
       </div>
 
       {/* Table */}
@@ -255,8 +342,8 @@ export function Reports() {
                 <tbody>
                   {paginated.map((row) => (
                     <tr
-                      key={row.id}
-                      style={styles.row}
+                      key={row.key}
+                      style={{ ...styles.row, cursor: row.link ? 'pointer' : 'default' }}
                       onClick={() => handleRowClick(row)}
                       onMouseEnter={(e) => {
                         (e.currentTarget as HTMLElement).style.backgroundColor =
@@ -267,30 +354,43 @@ export function Reports() {
                       }}
                     >
                       <td style={styles.td}>{formatDate(row.inspectionDate)}</td>
+                      <td style={styles.td}>
+                        <span style={styles.kindChip}>{kindLabel(row.kind)}</span>
+                      </td>
                       <td style={styles.td}>{row.asset}</td>
                       <td style={styles.td}>{row.subAsset}</td>
-                      <td style={styles.td}>{row.type}</td>
-                      <td style={styles.td}>{row.defectsCount}</td>
+                      <td style={styles.td}>{row.hasDefects ? row.defectsCount : '—'}</td>
                       <td style={styles.td}>{row.note || ''}</td>
                       <td style={styles.td}>
                         <div style={{ display: 'flex', gap: '4px' }}>
                           <button
                             style={styles.downloadIcon}
                             onClick={(e) => handleDownload(e, row)}
-                            disabled={downloadingId === row.id}
+                            disabled={
+                              downloadingId === row.key ||
+                              (row.kind !== 'inspection' && !row.pdfStoragePath)
+                            }
                             aria-label={t('reports.downloadReport')}
+                            title={
+                              row.kind !== 'inspection' && !row.pdfStoragePath
+                                ? t('reports.registry.fileNotFound')
+                                : (row.filename ?? undefined)
+                            }
                           >
-                            {downloadingId === row.id ? (
+                            {downloadingId === row.key ? (
                               <Loader2 size={18} style={{ animation: 'spin 1s linear infinite', color: '#5A8F5A' }} />
                             ) : (
-                              <Download size={18} color="#5A8F5A" />
+                              <Download
+                                size={18}
+                                color={row.kind !== 'inspection' && !row.pdfStoragePath ? '#ccc' : '#5A8F5A'}
+                              />
                             )}
                           </button>
                           {role !== 'supervisor' && (
                           <button
                             style={styles.downloadIcon}
                             onClick={(e) => handleRemove(e, row)}
-                            aria-label="Remove from reports"
+                            aria-label={t('reports.registry.remove')}
                           >
                             <Trash2 size={16} color="#999" />
                           </button>
@@ -366,6 +466,14 @@ const styles: Record<string, React.CSSProperties> = {
     padding: 'var(--space-4) var(--space-5)',
     borderBottom: '1px solid var(--color-neutral-100)',
     flexShrink: 0,
+    gap: 'var(--space-3)',
+    flexWrap: 'wrap',
+  },
+  toolbarRight: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-3)',
+    flexWrap: 'wrap',
   },
   title: {
     margin: 0,
@@ -374,6 +482,25 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#111827',
     borderLeft: '4px solid #5A8F5A',
     paddingLeft: '12px',
+  },
+  kindSelect: {
+    padding: 'var(--space-2) var(--space-4)',
+    fontSize: 'var(--text-sm)',
+    fontFamily: 'var(--font-family-sans)',
+    border: '1px solid var(--color-neutral-200)',
+    borderRadius: '20px',
+    backgroundColor: 'var(--color-neutral-0)',
+    color: 'var(--color-neutral-800)',
+    cursor: 'pointer',
+  },
+  kindChip: {
+    display: 'inline-block',
+    padding: '2px 10px',
+    borderRadius: '12px',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    backgroundColor: 'rgba(90, 143, 90, 0.10)',
+    color: '#3F6B3F',
   },
   searchContainer: {
     display: 'flex',

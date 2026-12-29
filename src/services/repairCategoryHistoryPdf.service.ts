@@ -2,6 +2,7 @@ import { jsPDF } from 'jspdf';
 import autoTable, { type CellHookData } from 'jspdf-autotable';
 import { supabase } from '@/lib/supabase';
 import { repairService, type RepairTree } from '@/services/repair.service';
+import { registerReportInBackground } from '@/services/reportRegistry.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -360,5 +361,10 @@ export async function downloadRepairCategoryHistoryPdf(opts: {
     x += w;
   }
 
-  doc.save(`reporte-historico-palas_${safe(windFarmName)}_${new Date().toISOString().slice(0, 10)}.pdf`);
+  const filename = `reporte-historico-palas_${safe(windFarmName)}_${new Date().toISOString().slice(0, 10)}.pdf`;
+  // Capture the blob before saving so the same file goes to the registry.
+  const blob = doc.output('blob') as Blob;
+  doc.save(filename);
+  // Keep a copy in the report registry (/inspections/reports). Best-effort.
+  registerReportInBackground({ type: 'repair_history', referenceId: windFarmId, blob, filename });
 }

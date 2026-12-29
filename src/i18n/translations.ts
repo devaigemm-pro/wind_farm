@@ -5,6 +5,24 @@ type TranslationMap = Record<string, Record<Locale, string>>;
 export const translations: TranslationMap = {
   // ─── Sidebar ────────────────────────────────────────────────────────────────
   'sidebar.overview': { en: 'Overview', es: 'Resumen' },
+  // ─── Reports registry (all report types) ────────────────────────────────────
+  'reports.kind.inspection': { en: 'Inspection', es: 'Inspección' },
+  'reports.kind.consolidated': { en: 'Consolidated', es: 'Consolidado' },
+  'reports.kind.repair': { en: 'Repair', es: 'Reparación' },
+  'reports.kind.cleaning': { en: 'Cleaning', es: 'Limpieza' },
+  'reports.kind.hoist_certification': { en: 'Hoist certification', es: 'Certificación polipasto' },
+  'reports.kind.hoist_not_certified': { en: 'Hoist – not certified (Annex II)', es: 'Polipasto no certificado (Anexo II)' },
+  'reports.kind.campaign_progress': { en: 'Campaign progress', es: 'Avance de campañas' },
+  'reports.kind.repair_history': { en: 'Blade history', es: 'Histórico de palas' },
+  'reports.kind.repair_category_xlsx': { en: 'Repair categories (Excel)', es: 'Categorías de reparación (Excel)' },
+  'reports.registry.colDate': { en: 'Date', es: 'Fecha' },
+  'reports.registry.filterType': { en: 'Report type', es: 'Tipo de reporte' },
+  'reports.registry.allTypes': { en: 'All types', es: 'Todos los tipos' },
+  'reports.registry.fileNotFound': { en: 'The report file was not found.', es: 'No se encontró el archivo del reporte.' },
+  'reports.registry.downloadError': { en: 'Could not download the report.', es: 'Error al descargar el reporte.' },
+  'reports.registry.deleteConfirm': { en: 'Remove this report from the registry? The file is deleted; the campaign data is kept.', es: '¿Eliminar este reporte del registro? Se borra el archivo; los datos de la campaña se mantienen.' },
+  'reports.registry.deleteError': { en: 'Could not remove the report.', es: 'No se pudo eliminar el reporte.' },
+  'reports.registry.remove': { en: 'Remove from reports', es: 'Eliminar de reportes' },
   // ─── Wind farm campaigns tab ────────────────────────────────────────────────
   'windFarmDetail.tabCampaigns': { en: 'Campaigns', es: 'Campañas' },
   'campaignCards.title': { en: 'Campaign types', es: 'Tipos de campaña' },
@@ -294,6 +312,15 @@ export const translations: TranslationMap = {
   'ongoing.actionReports': { en: 'Reports', es: 'Reportes' },
   'ongoing.viewed': { en: 'viewed', es: 'visto' },
   'ongoing.noFound': { en: 'No ongoing inspections found', es: 'No se encontraron inspecciones en curso' },
+  'ongoing.kindInspection': { en: 'Inspections', es: 'Inspecciones' },
+  'ongoing.kindRepair': { en: 'Repairs', es: 'Reparaciones' },
+  'ongoing.kindCleaning': { en: 'Cleaning', es: 'Limpiezas' },
+  'ongoing.kindHoist': { en: 'Hoist certification', es: 'Certificación polipastos' },
+  'ongoing.colCampaign': { en: 'Campaign', es: 'Campaña' },
+  'ongoing.colStatus': { en: 'Status', es: 'Estado' },
+  'ongoing.noCampaigns': { en: 'No campaigns found', es: 'No se encontraron campañas' },
+  'ongoing.campaignDetails': { en: 'Campaign details', es: 'Detalles de la campaña' },
+  'ongoing.turbinesCertified': { en: 'Turbines certified', es: 'Turbinas certificadas' },
 
   // ─── Inspection Workflow ────────────────────────────────────────────────────
   'workflow.step1': { en: '1. INSPECT', es: '1. INSPECCIONAR' },
@@ -1376,6 +1403,9 @@ export const translations: TranslationMap = {
 
   // ─── Users maintainer ─────────────────────────────────────────────────────────
   'users.title': { en: 'Users', es: 'Usuarios' },
+  'users.searchPlaceholder': { en: 'Search by name, RUT, email or role', es: 'Buscar por nombre, RUT, correo o rol' },
+  'users.noResults': { en: 'No matching users', es: 'Sin resultados' },
+  'users.noResultsDesc': { en: 'Try another search term.', es: 'Prueba con otro término de búsqueda.' },
   'users.new': { en: 'New user', es: 'Nuevo usuario' },
   'users.name': { en: 'Name', es: 'Nombre' },
   'users.lastName': { en: 'Last name', es: 'Apellidos' },

@@ -11,6 +11,7 @@ import {
   type ProgressKind,
   type ProgressRange,
 } from '@/services/campaignProgress.service';
+import { registerReportInBackground } from '@/services/reportRegistry.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -428,6 +429,8 @@ function addFooters(doc: jsPDF, farmName: string, coverPages: number[]) {
  */
 export async function exportCampaignProgressPdf(params: {
   farmName: string;
+  /** Wind farm id → reference_id in the report registry (skipped when absent). */
+  windFarmId?: string;
   data: Record<ProgressKind, ProgressCampaign[]>;
   kinds: ProgressKind[];
   range: ProgressRange;
@@ -443,10 +446,22 @@ export async function exportCampaignProgressPdf(params: {
   addFooters(doc, params.farmName, coverPages);
   const kindName = kinds.length === 1 ? KIND_INFO[kinds[0]!].title : 'Campañas';
   const filename = `Avance_${kindName}_${params.farmName}_${fmtDay(dayKey(new Date()))}.pdf`.replace(/[\s/\\]+/g, '_');
-  const url = URL.createObjectURL(doc.output('blob') as Blob);
+  const blob = doc.output('blob') as Blob;
+  const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
   a.download = filename;
   a.click();
   URL.revokeObjectURL(url);
+  // Keep a copy in the report registry (/inspections/reports). Best-effort.
+  // Dated snapshots: only the same file (same day + same types) is replaced.
+  if (params.windFarmId) {
+    registerReportInBackground({
+      type: 'campaign_progress',
+      referenceId: params.windFarmId,
+      blob,
+      filename,
+      replace: 'filename',
+    });
+  }
 }

@@ -17,6 +17,7 @@ import { byReportOrder } from '@/utils/reportOrder';
 import { documentManagerSignatureService } from '@/services/document-manager-signature.service';
 import { renderManagerSignaturePage } from '@/services/reportSignaturePage';
 import { createImageSession, type ImageSession } from './pdfImageSession';
+import { registerReportInBackground } from './reportRegistry.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -43,6 +44,12 @@ export interface HoistReportData {
    * failed). Default: not_certified when every turbine is no certificado.
    */
   variant?: HoistReportVariant;
+  /**
+   * Parent campaign id (type 'hoist_certification_group') when the report is
+   * built from the campaign screen. Used as reference_id in the report registry;
+   * a single-turbine report uses its own campaign id.
+   */
+  groupId?: string;
 }
 
 export type HoistReportVariant = 'certified' | 'not_certified';
@@ -917,7 +924,20 @@ export async function generateAndDownloadHoistCertificationReport(
 ): Promise<{ blob: Blob; filename: string }> {
   imageSession = createImageSession(loadImageAsBase64Raw);
   try {
-    return await generateAndDownloadHoistCertificationReportInner(data);
+    const result = await generateAndDownloadHoistCertificationReportInner(data);
+    // Keep a copy in the report registry (/inspections/reports). Best-effort.
+    // Anexo I and Anexo II are separate types so one never replaces the other.
+    const referenceId =
+      data.groupId ?? (data.campaignIds.length === 1 ? data.campaignIds[0] : undefined);
+    if (referenceId) {
+      registerReportInBackground({
+        type: result.filename.startsWith('Anexo_II') ? 'hoist_not_certified' : 'hoist_certification',
+        referenceId,
+        blob: result.blob,
+        filename: result.filename,
+      });
+    }
+    return result;
   } finally {
     imageSession = null;
   }

@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { Plus, Pencil, Trash2 } from 'lucide-react';
+import { Plus, Pencil, Trash2, Search, X } from 'lucide-react';
 import { Button } from '@/components/atoms';
 import { Skeleton } from '@/components/atoms/Skeleton';
 import { EmptyState } from '@/components/molecules';
@@ -33,6 +33,16 @@ const ROLE_LABELS: Partial<Record<UserRole, string>> = {
 
 const roleLabel = (r: UserRole): string => ROLE_LABELS[r] ?? r;
 
+// Lowercase + strip accents so "maria" matches "María".
+const normalize = (v: string): string =>
+  v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
+// RUT without dots/hyphen so "12345678" matches "12.345.678-5".
+const compactRut = (v: string): string => v.replace(/[.\-\s]/g, '').toLowerCase();
+
+const initials = (user: Profile): string =>
+  `${user.name?.[0] ?? ''}${user.last_name?.[0] ?? ''}`.toUpperCase() || '?';
+
 export const UsersAdmin = () => {
   const { t } = useLanguage();
   const toast = useToast();
@@ -44,6 +54,22 @@ export const UsersAdmin = () => {
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Profile | null>(null);
   const [toDelete, setToDelete] = useState<Profile | null>(null);
+  const [search, setSearch] = useState('');
+
+  const filteredUsers = useMemo(() => {
+    const list = users ?? [];
+    const q = normalize(search.trim());
+    if (!q) return list;
+    const qRut = compactRut(search.trim());
+    return list.filter((u) => {
+      const haystack = normalize(
+        [u.name, u.last_name, u.email, u.role ? roleLabel(u.role as UserRole) : '']
+          .filter(Boolean)
+          .join(' '),
+      );
+      return haystack.includes(q) || (!!qRut && !!u.rut && compactRut(u.rut).includes(qRut));
+    });
+  }, [users, search]);
 
   const farmNameById = useMemo(() => {
     const map = new Map<string, string>();
@@ -93,23 +119,45 @@ export const UsersAdmin = () => {
     <div style={styles.page}>
       {/* Toolbar */}
       <div style={styles.toolbar}>
-        <h1 style={styles.title}>{t('users.title')}</h1>
-        <Button variant="primary" icon={Plus} onClick={handleNew} style={{ backgroundColor: '#5A8F5A' }}>
-          {t('users.new')}
-        </Button>
+        <h1 style={styles.title}>
+          {t('users.title')}
+          <span style={styles.countBadge}>{(users ?? []).length}</span>
+        </h1>
+        <div style={styles.toolbarRight}>
+          <div style={styles.searchContainer}>
+            <Search size={16} style={{ color: 'var(--color-neutral-400)', flexShrink: 0 }} />
+            <input
+              type="text"
+              placeholder={t('users.searchPlaceholder')}
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              style={styles.searchInput}
+              aria-label={t('users.searchPlaceholder')}
+            />
+            {search && (
+              <button style={styles.clearBtn} onClick={() => setSearch('')} aria-label="clear">
+                <X size={14} />
+              </button>
+            )}
+          </div>
+          <Button variant="primary" icon={Plus} onClick={handleNew} style={{ backgroundColor: '#5A8F5A' }}>
+            {t('users.new')}
+          </Button>
+        </div>
       </div>
 
       {/* Table */}
       <div style={styles.content}>
         {(users ?? []).length === 0 ? (
           <EmptyState title={t('users.empty')} description={t('users.emptyDesc')} />
+        ) : filteredUsers.length === 0 ? (
+          <EmptyState title={t('users.noResults')} description={t('users.noResultsDesc')} />
         ) : (
           <div style={styles.tableWrapper}>
             <table style={styles.table}>
               <thead>
                 <tr>
                   <th style={styles.th}>{t('users.name')}</th>
-                  <th style={styles.th}>{t('users.lastName')}</th>
                   <th style={styles.th}>{t('users.rut')}</th>
                   <th style={styles.th}>{t('users.email')}</th>
                   <th style={styles.th}>{t('users.roles')}</th>
@@ -118,7 +166,7 @@ export const UsersAdmin = () => {
                 </tr>
               </thead>
               <tbody>
-                {(users ?? []).map((user) => (
+                {filteredUsers.map((user) => (
                   <UserRow
                     key={user.id}
                     user={user}
@@ -129,6 +177,11 @@ export const UsersAdmin = () => {
                 ))}
               </tbody>
             </table>
+            {search.trim() && (
+              <div style={styles.footerInfo}>
+                {filteredUsers.length} / {(users ?? []).length} {t('users.title').toLowerCase()}
+              </div>
+            )}
           </div>
         )}
       </div>
@@ -167,27 +220,58 @@ function UserRow({ user, farmNameById, onEdit, onDelete }: UserRowProps) {
   const { data: farmIds } = useUserFarms(user.id);
   const { data: userRoles } = useUserRoles(user.id);
 
-  const farmsLabel =
-    farmIds && farmIds.length > 0
-      ? farmIds.map((id) => farmNameById.get(id) ?? '—').join(', ')
-      : '—';
+  const farmNames = (farmIds ?? []).map((id) => farmNameById.get(id) ?? '—');
 
   // Prefer the fetched multi-role set; fall back to the legacy single role.
-  const rolesLabel =
+  const roleNames =
     userRoles && userRoles.length > 0
-      ? userRoles.map((r) => roleLabel(r)).join(', ')
+      ? userRoles.map((r) => roleLabel(r))
       : user.role
-        ? roleLabel(user.role as UserRole)
-        : '—';
+        ? [roleLabel(user.role as UserRole)]
+        : [];
+
+  const fullName = [user.name, user.last_name].filter(Boolean).join(' ');
 
   return (
-    <tr style={styles.row}>
-      <td style={styles.td}>{user.name}</td>
-      <td style={styles.td}>{user.last_name ?? '—'}</td>
-      <td style={styles.td}>{user.rut ?? '—'}</td>
-      <td style={styles.td}>{user.email}</td>
-      <td style={styles.td}>{rolesLabel}</td>
-      <td style={{ ...styles.td, whiteSpace: 'normal', maxWidth: '260px' }}>{farmsLabel}</td>
+    <tr
+      style={styles.row}
+      onMouseEnter={(e) => {
+        (e.currentTarget as HTMLElement).style.backgroundColor = 'rgba(90, 143, 90, 0.04)';
+      }}
+      onMouseLeave={(e) => {
+        (e.currentTarget as HTMLElement).style.backgroundColor = 'transparent';
+      }}
+    >
+      <td style={styles.td}>
+        <div style={styles.nameCell}>
+          <span style={styles.avatar}>{initials(user)}</span>
+          <span style={styles.nameText}>{fullName || '—'}</span>
+        </div>
+      </td>
+      <td style={{ ...styles.td, ...styles.rutText }}>{user.rut ?? '—'}</td>
+      <td style={{ ...styles.td, color: 'var(--color-neutral-600)' }}>{user.email}</td>
+      <td style={styles.td}>
+        {roleNames.length === 0 ? (
+          '—'
+        ) : (
+          <div style={styles.chips}>
+            {roleNames.map((r) => (
+              <span key={r} style={styles.roleChip}>{r}</span>
+            ))}
+          </div>
+        )}
+      </td>
+      <td style={{ ...styles.td, whiteSpace: 'normal', maxWidth: '300px' }}>
+        {farmNames.length === 0 ? (
+          <span style={{ color: 'var(--color-neutral-400)' }}>—</span>
+        ) : (
+          <div style={styles.chips}>
+            {farmNames.map((f, i) => (
+              <span key={`${f}-${i}`} style={styles.farmChip}>{f}</span>
+            ))}
+          </div>
+        )}
+      </td>
       <td style={styles.td}>
         <div style={{ display: 'flex', gap: '4px' }}>
           <button style={styles.iconBtn} onClick={onEdit} aria-label="edit">
@@ -487,14 +571,123 @@ const styles: Record<string, React.CSSProperties> = {
     color: '#111827',
     borderLeft: '4px solid #5A8F5A',
     paddingLeft: '12px',
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-2)',
+  },
+  countBadge: {
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    color: '#3F6B3F',
+    backgroundColor: 'rgba(90, 143, 90, 0.10)',
+    borderRadius: '12px',
+    padding: '2px 10px',
+  },
+  toolbarRight: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-3)',
+    flexWrap: 'wrap',
+  },
+  searchContainer: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-2)',
+    padding: 'var(--space-2) var(--space-4)',
+    borderRadius: '20px',
+    border: '1px solid var(--color-neutral-200)',
+    backgroundColor: 'var(--color-neutral-0)',
+    minWidth: '280px',
+  },
+  searchInput: {
+    border: 'none',
+    outline: 'none',
+    fontSize: 'var(--text-sm)',
+    fontFamily: 'var(--font-family-sans)',
+    flex: 1,
+    color: 'var(--color-neutral-800)',
+    backgroundColor: 'transparent',
+  },
+  clearBtn: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    border: 'none',
+    background: 'transparent',
+    color: 'var(--color-neutral-400)',
+    cursor: 'pointer',
+    padding: 0,
   },
   content: {
     flex: 1,
     overflow: 'auto',
-    padding: '0',
+    padding: 'var(--space-5)',
+    backgroundColor: 'var(--color-neutral-50)',
   },
   tableWrapper: {
     overflowX: 'auto',
+    backgroundColor: 'var(--color-neutral-0)',
+    border: '1px solid var(--color-neutral-200)',
+    borderRadius: 'var(--radius-lg)',
+    boxShadow: '0 1px 2px rgba(16, 24, 40, 0.05)',
+  },
+  footerInfo: {
+    padding: 'var(--space-3) var(--space-4)',
+    borderTop: '1px solid var(--color-neutral-100)',
+    fontSize: 'var(--text-xs)',
+    color: 'var(--color-neutral-500)',
+    textAlign: 'right',
+  },
+  nameCell: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: 'var(--space-3)',
+  },
+  avatar: {
+    width: '32px',
+    height: '32px',
+    borderRadius: '50%',
+    backgroundColor: 'rgba(90, 143, 90, 0.14)',
+    color: '#3F6B3F',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 700,
+    display: 'inline-flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+  },
+  nameText: {
+    fontWeight: 600,
+    color: '#111827',
+  },
+  rutText: {
+    fontVariantNumeric: 'tabular-nums',
+    color: 'var(--color-neutral-700)',
+  },
+  chips: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    gap: '4px',
+  },
+  roleChip: {
+    display: 'inline-block',
+    padding: '2px 10px',
+    borderRadius: '12px',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 600,
+    backgroundColor: 'rgba(90, 143, 90, 0.10)',
+    color: '#3F6B3F',
+    textTransform: 'capitalize',
+  },
+  farmChip: {
+    display: 'inline-block',
+    padding: '2px 8px',
+    borderRadius: '6px',
+    fontSize: 'var(--text-xs)',
+    fontWeight: 500,
+    backgroundColor: 'var(--color-neutral-100)',
+    color: 'var(--color-neutral-700)',
+    whiteSpace: 'nowrap',
   },
   table: {
     width: '100%',
@@ -504,14 +697,18 @@ const styles: Record<string, React.CSSProperties> = {
   th: {
     textAlign: 'left',
     padding: 'var(--space-3) var(--space-4)',
-    fontSize: 'var(--text-xs)',
+    fontSize: '11px',
     fontWeight: 600,
-    color: 'var(--color-neutral-600)',
-    borderBottom: '2px solid var(--color-neutral-200)',
+    color: 'var(--color-neutral-500)',
+    textTransform: 'uppercase',
+    letterSpacing: '0.04em',
+    backgroundColor: 'var(--color-neutral-50)',
+    borderBottom: '1px solid var(--color-neutral-200)',
     whiteSpace: 'nowrap',
   },
   row: {
     borderBottom: '1px solid var(--color-neutral-100)',
+    transition: 'background-color var(--duration-fast) var(--easing-default)',
   },
   td: {
     padding: 'var(--space-3) var(--space-4)',

@@ -80,7 +80,13 @@ export default function CampaignProgress() {
     if (!data || exporting) return;
     setExporting(which);
     try {
-      await exportCampaignProgressPdf({ farmName, data, kinds: which === 'all' ? kinds : [which], range });
+      await exportCampaignProgressPdf({
+        farmName,
+        windFarmId: farmId || undefined,
+        data,
+        kinds: which === 'all' ? kinds : [which],
+        range,
+      });
     } catch (err) {
       toast.error((err as Error)?.message || t('progress.exportError'));
     } finally {

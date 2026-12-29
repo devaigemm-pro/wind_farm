@@ -8,8 +8,8 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 559
-- **Última actualización**: 2026-12-25
+- **Sesiones analizadas**: 571
+- **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
 ---
@@ -3922,3 +3922,63 @@
 - **Tarea principal**: chequear en /assets-wind/:id que el estado de las campañas de reparación se actualice cuando todos los defectos están reparados o reportados como no reparados.
 - **Observaciones nuevas**: "chequear" = verificar con evidencia, no cambiar. Se verificó sin tocar datos reales: transacción con rollback en prod (begin; update repair...; insert into temp table res...; select; rollback;) comparando el estado de campaign.status antes/después de la migración. campaign.status lo escribe el trigger recompute_repair_campaign_status y la UI lo lee directo (CampaignAccordion). Hallazgo: sin la migración 20261225000100, 'not_repaired' no cierra la campaña. El candado rojo + migración siguen sin desplegar; pregunta pendiente.
 - **Patrones confirmados**: verificación rigurosa antes de reportar; comparar con datos reales de la pantalla indicada; cambios DB compartidos con móvil se consultan.
+
+### Sesión 560 - 2026-12-25
+- **Tarea principal**: "si pasar a prod" del candado rojo (not_repaired) + migración del trigger de campaña + precarga de fotos en todos los generadores de informes.
+- **Observaciones nuevas**: un "pasar a prod" tras varios cambios pendientes sin desplegar los incluye todos (se desplegó también la optimización de informes que estaba pendiente). Orden usado: merge+push, migración con `supabase db query --linked -f` y verificación (pg_get_functiondef contiene 'not_repaired'), luego `vercel --prod --yes`, verificación en el chunk RepairWorkflow servido. Sin credenciales de prod no se prueba el candado en UI: avisar y pedir reporte si falla.
+- **Patrones confirmados**: respuesta mínima como aprobación; "pasar a prod" = deploy manual completo incl. migraciones.
+
+### Sesión 561 - 2026-12-25
+- **Tarea principal**: aclarar que el estado de las campañas (pantalla de parque) debe depender de /repairs/:id: terminada cuando todos los daños están reparados o no reparados.
+- **Observaciones nuevas**: mensaje de aclaración/especificación, ambiguo (¿bug o requisito?): se resolvió verificando en vez de preguntar. Prueba como usuario autenticado en prod con rollback: `set_config('request.jwt.claims', ...)` + `set local role authenticated`, tabla temp `res` con `grant all ... to authenticated`, y sentencias update/insert por escenario. Resultado: la regla ya funciona (nodos del árbol = work_order = base del trigger; la UI del parque lee campaign.status, invalidado por ['campaigns']). Detalle de producto señalado: campaña con reparaciones empezadas pero ninguna cerrada se muestra "abierta" (no "en progreso"), comportamiento original del trigger.
+- **Patrones confirmados**: reglas de negocio se describen por la relación entre dos pantallas con URL; espera comprobación con datos reales, sin tocar datos.
+
+### Sesión 562 - 2026-12-28
+- **Tarea principal**: Rediseñar /assets-wind/:id para mostrar con más claridad los tipos de campaña del parque. Pidió solo una propuesta de vista para conversarla, sin implementar.
+- **Observaciones nuevas**: dice "compañero" y pide "proponeme una vista y la conversamos". Eso indica que quiere propuesta y diálogo antes de código. Se propuso un bloque de tarjetas por tipo (Inspección, Reparación, Limpieza, Certificación de polipastos) más una lista a ancho completo. Hoy los tipos viven como pestañas chicas en CampaignsPanel, columna derecha de WindFarmDetail.
+- **Patrones confirmados**: español, directo, iteración base y luego mejoras, conversar el diseño antes de desarrollar.
+
+### Sesión 563 - 2026-12-28
+- **Tarea principal**: Siguió con el rediseño de /assets-wind/:id. Pidió "haz un mockup para revisar mejor".
+- **Observaciones nuevas**: ante una propuesta en texto, pide verla en un mockup visual antes de desarrollar. Se entregó un HTML estático en /tmp/mockup-campanas/index.html con datos de ejemplo, abierto en el navegador. No tocó el repo.
+- **Patrones confirmados**: instrucción ultra-breve, flujo base y luego mejoras, validar el diseño antes de implementar.
+
+### Sesión 564 - 2026-12-28
+- **Tarea principal**: Aprobó el mockup ("me parece bien", "desarrollalo") y se implementó la pestaña Campañas en WindFarmDetail. Archivo nuevo WindFarmCampaignsTab.tsx: tarjetas por tipo + lista con CampaignAccordion + menú "Nueva campaña".
+- **Observaciones nuevas**: flujo propuesta → mockup HTML → aprobación en 2-3 palabras → desarrollo. `pnpm run build` falla en el chequeo de dependencias (ERR_PNPM_IGNORED_BUILDS tesseract.js); compilar con `npx tsc -b && npx vite build`. El desarrollador quitó onSubassetClick (clic en turbina): revisar siempre el diff del sub-agente para ver si perdió funcionalidad. No hay credenciales de prod para el login del preview: no se pudo verificar la UI.
+- **Patrones confirmados**: aprobación ultra-breve, validar el diseño antes de implementar, el agente decide los detalles.
+
+### Sesión 565 - 2026-12-28
+- **Tarea principal**: Pidió "elimina la pestaña general" en WindFarmDetail, después de crear la pestaña Campañas.
+- **Observaciones nuevas**: General contiene la ficha del parque (Planificar inspección), la tabla de turbinas y los documentos. Borrarla tal cual quita accesos. Se preguntó a dónde mover ese contenido (a Campañas, pestaña Turbinas o borrar) en vez de borrar a ciegas. Pendiente su respuesta.
+- **Patrones confirmados**: instrucción ultra-breve sobre el resultado visual; preguntar solo cuando hay pérdida real de funcionalidad.
+
+### Sesión 566 - 2026-12-28
+- **Tarea principal**: En WindFarmDetail, renombrar la pestaña General a "Turbinas" y ordenar las pestañas: Campañas, Defectos, Turbinas. Campañas queda por defecto.
+- **Observaciones nuevas**: ante opciones cerradas, el usuario puede elegir una variante propia (renombrar en vez de mover o borrar). Cuando dice "elimina X", puede querer reubicar o renombrar: preguntar antes de borrar contenido funcional valió la pena. Para no afectar otras pantallas que usan la misma clave i18n (tabGeneral en SubassetDetail), crear una clave nueva.
+- **Patrones confirmados**: instrucciones breves y exactas sobre el orden visual, mínimo cambio necesario.
+
+### Sesión 567 - 2026-12-28
+- **Tarea principal**: "pasar a prod" del rediseño de campañas en WindFarmDetail.
+- **Observaciones nuevas**: "pasar a prod" es otra frase de aprobación de deploy. Un hook auto-commitea cada turno ("session: auto-commit"), así que no hace falta commitear a mano. Flujo usado: stash de .kiro, rebase sobre origin/main, tsc+vite build, merge --no-ff a main, push, `vercel --prod --yes` y stash pop. Para verificar: el hash de index-*.js en prod difiere del dist local (Vercel compila remoto). Las cadenas nuevas están en los chunks lazy (WindFarmDetail-*.js, design-system-*.js), no en index: hacer grep en esos chunks.
+- **Patrones confirmados**: aprobación de deploy ultra-breve, deploy manual con Vercel CLI.
+
+### Sesión 568 - 2026-12-29
+- **Tarea principal**: Que /inspections/reports aloje todos los tipos de reportes generados (inspección, reparación, limpieza, certificación, etc.) como registro.
+- **Observaciones nuevas**: Pedido conceptual de una frase, modo compañero. El sub-agente desarrollador a veces no tiene shell: entonces el compañero debe correr build (`npx tsc -b && npx vite build`, pnpm run build falla por aviso de tesseract.js), aplicar migración con `supabase db query --linked -f` (cargando .env.production.local) y verificar el preview él mismo.
+- **Patrones confirmados**: alta autonomía, español, descripción conceptual, migración a prod aplicada sin deploy de front.
+
+### Sesión 569 - 2026-12-29
+- **Tarea principal**: Bug en /inspections/reports: al descargar reparaciones salía "No se encontró el archivo del reporte" (screenshot sin texto).
+- **Observaciones nuevas**: Reporta bugs solo con screenshot, sin texto. Causa raíz: bucket `reports` sin policies UPDATE/DELETE en storage.objects → regenerar (upsert) fallaba y la fila quedaba `pending/`. Se agregaron policies y backfill a archivos existentes. Las filas `report` type 'consolidated' son tokens de share link (SharedResults), NO archivos: no listarlas ni borrarlas. Verificación de archivos con service role (sign URL) cuando no hay login UI.
+- **Patrones confirmados**: screenshot como reporte de bug, ir a la raíz (DB/storage) antes de parchear el front.
+
+### Sesión 570 - 2026-12-29
+- **Tarea principal**: Buscador + más estilo en la tabla de /admin/users.
+- **Observaciones nuevas**: Pedido estético abierto ("más estilo") sin referencia: se reutilizó el estilo de Reports (buscador pill, chips verdes #5A8F5A) para coherencia. Nombre+apellido fusionados en una columna con avatar de iniciales. str_replace/python con bloques multilínea falla en este repo por líneas en blanco que la salida de cat oculta: usar regex tolerante a líneas vacías.
+- **Patrones confirmados**: pedidos de 1 frase con URL local, confía en decisiones estéticas del agente, reutilizar patrones visuales existentes.
+
+### Sesión 571 - 2026-12-29
+- **Tarea principal**: En /inspections/ongoing mostrar el estado de todos los tipos de campañas (reparación, limpieza, certificación polipastos) con sus estados.
+- **Observaciones nuevas**: Se resolvió con pestañas por tipo sobre el kanban existente (mismas tarjetas por parque), 3 columnas open/in_progress/done por tipo. Campañas hoist: mostrar el grupo (hoist_certification_group) con avance N/M; sus hijas hoist_certification (parent_campaign_id) no se listan sueltas; estado del grupo = regla de HoistCampaignGroup. Verificar consultas con REST + service role cuando no hay login.
+- **Patrones confirmados**: pedido conceptual de 1 frase con URL local, reutilizar componentes/estilos existentes, alta autonomía.

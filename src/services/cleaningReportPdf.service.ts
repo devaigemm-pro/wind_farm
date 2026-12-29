@@ -8,6 +8,7 @@ import { byReportOrder } from '@/utils/reportOrder';
 import { documentManagerSignatureService } from '@/services/document-manager-signature.service';
 import { renderManagerSignaturePage } from '@/services/reportSignaturePage';
 import { createImageSession, type ImageSession } from './pdfImageSession';
+import { registerReportInBackground } from './reportRegistry.service';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const db = supabase as any;
@@ -538,7 +539,15 @@ export async function generateAndDownloadCleaningReport(
 ): Promise<{ blob: Blob; filename: string }> {
   imageSession = createImageSession(loadImageAsBase64Raw);
   try {
-    return await generateAndDownloadCleaningReportInner(data);
+    const result = await generateAndDownloadCleaningReportInner(data);
+    // Keep a copy in the report registry (/inspections/reports). Best-effort.
+    registerReportInBackground({
+      type: 'cleaning',
+      referenceId: data.campaignId,
+      blob: result.blob,
+      filename: result.filename,
+    });
+    return result;
   } finally {
     imageSession = null;
   }
