@@ -20,7 +20,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 async function main() {
   console.log('═══ Fix FDM-T03 Photos ═══\n');
 
-  await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
+  await supabase.auth.signInWithPassword({ email: process.env.DEV_ADMIN_EMAIL, password: process.env.DEV_ADMIN_PASSWORD });
   console.log('✓ Authenticated');
 
   // Get all photo records

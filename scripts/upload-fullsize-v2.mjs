@@ -16,7 +16,7 @@ const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 async function main() {
   console.log('═══ Upload Full-Size Photos ═══\n');
 
-  await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
+  await supabase.auth.signInWithPassword({ email: process.env.DEV_ADMIN_EMAIL, password: process.env.DEV_ADMIN_PASSWORD });
   console.log('✓ Authenticated\n');
 
   // Load URLs from JSON (output from browser eval)

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 const supabase = createClient('https://esphlzrzwmzeozjmyvqm.supabase.co', 'sb_publishable_zzmHc3HfGDfl6cAvgYbO2Q_575YjS0v');
-await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
+await supabase.auth.signInWithPassword({ email: process.env.DEV_ADMIN_EMAIL, password: process.env.DEV_ADMIN_PASSWORD });
 
 for (const name of ['FDM-T04', 'FDM-T05']) {
   const { data: turbine } = await supabase.from('turbine').select('id, name').eq('name', name).single();

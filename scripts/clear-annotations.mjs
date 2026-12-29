@@ -8,7 +8,7 @@ const c = createClient(
 async function run() {
   const { error: authErr } = await c.auth.signInWithPassword({
     email: 'admin@windfarm.dev',
-    password: 'password123',
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (authErr) { console.error(authErr.message); process.exit(1); }
 

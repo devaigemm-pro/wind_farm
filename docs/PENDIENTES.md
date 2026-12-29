@@ -81,3 +81,8 @@ Todos los scripts de Supabase requieren `set -a; . ./.env.production.local; set 
 - Primer `vercel --prod` falló: `packageManager: pnpm@11.13.0` es una versión rota para Vercel ("broken release"). Se fijó `pnpm@11.29.1`. No hubo caída: el deploy fallido no reemplaza producción.
 - Dominios de producción: `insight.core-tec.cl`, `wind-farm-eight.vercel.app`, `wind-farm-dev-ai2.vercel.app`. El secret `ALLOWED_ORIGINS` de las edge functions debe incluirlos (CORS). Al crear un dominio nuevo hay que agregarlo con `supabase secrets set ALLOWED_ORIGINS=...` (lista completa, separada por comas, admite `*`).
 - Pendiente de verificar a mano: la app móvil con un técnico (tras la migración de policies), y Cargas / reportes en `insight.core-tec.cl` (este entorno no resuelve ese dominio).
+
+## Actualización (continuación)
+- S2 resuelto: los scripts de `scripts/` ya no tienen contraseñas; usan `DEV_ADMIN_EMAIL` / `DEV_ADMIN_PASSWORD` del entorno (solo para una base local de desarrollo).
+- P2c resuelto: las migraciones `20261229000001_report_types_all` y `20261229000002_reports_storage_update_delete` ya estaban aplicadas en producción (constraint y policies de storage verificadas); se registraron con `migration repair`.
+- Sigue pendiente S1 (rotar la clave `service_role`, acción del usuario).

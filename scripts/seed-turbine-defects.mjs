@@ -18,7 +18,7 @@ async function run() {
   // Auth
   const { data: authData, error: authError } = await client.auth.signInWithPassword({
     email: 'admin@windfarm.dev',
-    password: 'password123',
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (authError) {
     console.error('Auth Error:', authError.message);
@@ -101,7 +101,7 @@ async function run() {
   // Sign in as inspector to insert defects (RLS requires inspector who owns the inspection)
   const { data: inspAuth, error: inspAuthErr } = await client.auth.signInWithPassword({
     email: 'inspector@windfarm.dev',
-    password: 'password123',
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (inspAuthErr) {
     console.error('Inspector auth error:', inspAuthErr.message);
@@ -148,7 +148,7 @@ async function run() {
   // Now switch back to admin and finalize the inspections
   await client.auth.signInWithPassword({
     email: 'admin@windfarm.dev',
-    password: 'password123',
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
 
   for (const insp of inspections) {

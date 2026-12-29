@@ -2,7 +2,7 @@ import { createClient } from '@supabase/supabase-js';
 const supabase = createClient('https://esphlzrzwmzeozjmyvqm.supabase.co', 'sb_publishable_zzmHc3HfGDfl6cAvgYbO2Q_575YjS0v');
 
 async function main() {
-  const { error: authErr } = await supabase.auth.signInWithPassword({ email: 'admin@windfarm.dev', password: 'Password123!' });
+  const { error: authErr } = await supabase.auth.signInWithPassword({ email: process.env.DEV_ADMIN_EMAIL, password: process.env.DEV_ADMIN_PASSWORD });
   if (authErr) { console.error('Auth:', authErr.message); process.exit(1); }
 
   const FDM_T02_ID = '10000000-0002-4000-8000-000000000002';

@@ -56,7 +56,7 @@ async function run() {
   // Sign in as admin
   const { data: authData, error: authError } = await client.auth.signInWithPassword({
     email: 'admin@windfarm.dev',
-    password: 'password123',
+    password: process.env.DEV_ADMIN_PASSWORD,
   });
   if (authError) {
     console.error('Auth Error:', authError.message);
