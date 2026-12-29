@@ -262,6 +262,9 @@ export const translations: TranslationMap = {
 
   // ─── Profile ────────────────────────────────────────────────────────────────
   'profile.accountInfo': { en: 'Account information', es: 'Información de la cuenta' },
+  'profile.security': { en: 'Security', es: 'Seguridad' },
+  'profile.securityHint': { en: 'Change your access password.', es: 'Cambia tu contraseña de acceso.' },
+  'profile.myFarms': { en: 'My wind farms', es: 'Mis parques' },
   'profile.firstName': { en: 'First name *', es: 'Nombre *' },
   'profile.lastName': { en: 'Last name *', es: 'Apellido *' },
   'profile.email': { en: 'Email', es: 'Correo electrónico' },
