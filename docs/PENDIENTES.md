@@ -30,7 +30,7 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 
 ## Prioridad 0b — Secretos (NUEVO, requiere acción tuya)
 
-### S1. Clave `service_role` de producción commiteada en el repo — ROTAR
+### S1. RESUELTO 2026-12-29 (claves legacy desactivadas; ver docs/ROTACION-CLAVES.md) — Clave `service_role` de producción commiteada en el repo
 - `scripts/generate-thumbnails.mjs` tenía hardcodeada la clave `service_role` del proyecto `esphlzrzwmzeozjmyvqm` (JWT con vencimiento 2099). Esa clave salta toda la RLS. Está en el historial de git (commit `f96f669`) y en `origin/main` de GitHub (`devaigemm-pro/wind_farm`; no pude comprobar si el repo es privado). Reescribir el historial no basta si ya fue visible: hay que ROTAR la clave.
 - Hecho: el script ahora lee `SUPABASE_SERVICE_ROLE_KEY` del entorno; CI tiene un escaneo de secretos que falla si aparece un JWT o `sb_secret_` en archivos versionados.
 - **Plan verificado y paso a paso: `docs/ROTACION-CLAVES.md`** (el front y la app móvil de producción ya usan la clave publishable; solo las edge functions y tu `.env` dependen de la legacy; código de las funciones listo, falta desplegar y desactivar las legacy).

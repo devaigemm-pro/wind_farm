@@ -1,4 +1,4 @@
-# Rotación de la clave `service_role` filtrada (S1)
+# Rotación de la clave `service_role` filtrada (S1) — CLAVES LEGACY DESACTIVADAS el 2026-12-29
 
 Fuente: guía oficial de Supabase "Rotate a leaked API key" y "API keys" (supabase.com/docs/guides/security/rotate-leaked-api-keys). Esta guía NO ejecuta nada por sí sola; los pasos 3 y 4 son los que cierran el riesgo y los hace una persona.
 
@@ -51,3 +51,11 @@ Las claves legacy son JWT firmados con ese secreto; mientras exista, algo que a�
 
 ## Endurecimiento de `ocr-coating-method` (2026-12-29)
 Antes solo exigía que existiera una cabecera `Authorization` (cualquier texto) y descargaba cualquier `imageUrl`: cualquiera con la clave pública podía usar el servidor para OCR gratis y pedirle que accediera a URLs internas (SSRF). Ahora valida la sesión del usuario con `auth.getUser()` y solo acepta URLs `https` del Storage de este proyecto. Ninguna pantalla del front la llama hoy (el OCR se hace en el navegador), así que no hay impacto visible.
+
+## Resultado (2026-12-29, 15:54 UTC)
+- Las claves legacy se desactivaron (`GET /api-keys/legacy` -> `{"enabled":false}`).
+- Verificado: la clave `service_role` filtrada recibe HTTP 401 "Legacy API keys are disabled" en REST y en Storage, tanto como `apikey` como en `Authorization: Bearer` junto a la publishable.
+- Verificado después: la publishable sigue funcionando (REST 200, Auth 200, sitio 200) y las edge functions responden con sus 401 normales.
+- Efecto en tu equipo: cualquier script que lea `SUPABASE_SERVICE_ROLE_KEY` del `.env.production.local` falla hasta que pongas ahí la secret key (`sb_secret_...`). La CLI de Supabase y `supabase db query` no se ven afectadas (usan `SUPABASE_ACCESS_TOKEN`).
+- Pendiente opcional (defensa en profundidad): paso 4, revocar el secreto JWT legacy (puede cerrar sesiones de usuarios; hacerlo fuera de horario). Con las legacy desactivadas la clave filtrada ya no sirve en REST ni en Storage.
+- Pendiente: prueba funcional con un usuario real (crear usuario, generar reporte, dashboard) ahora que las legacy están desactivadas.

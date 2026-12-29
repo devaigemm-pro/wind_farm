@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 602
+- **Sesiones analizadas**: 603
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4139,3 +4139,8 @@
 - **Tarea principal**: "continuar con lo que puedas" (S1 rotación de clave service_role).
 - **Observaciones nuevas**: ante un pendiente que depende del usuario, preparar todo lo previo y reversible (runbook verificado con docs oficiales + estado real vía Management API sin mostrar valores + código listo) en vez de esperar. Hallazgo: front y app móvil de prod ya usan sb_publishable; solo edge functions y .env dependen de la legacy.
 - **Patrones confirmados**: delegación con frase mínima, acciones irreversibles (desactivar claves) solo con aprobación.
+
+### Sesión 603 - 2026-12-29
+- **Tarea principal**: "despliega las funciones" (edge functions con clave secret/publishable nuevas).
+- **Observaciones nuevas**: al desplegar y probar sin sesión salió un hallazgo: ocr-coating-method aceptaba cualquier Authorization y descargaba cualquier URL (SSRF); y las funciones usaban SUPABASE_ANON_KEY legacy para getUser, lo que habría roto todo al desactivar las legacy. Corregido y redeployado. Probar siempre los 401/CORS tras un deploy y buscar dependencias ocultas de la clave a retirar.
+- **Patrones confirmados**: aprobación de una frase para acciones en prod, comunicación mínima.
