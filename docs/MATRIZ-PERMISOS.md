@@ -1,4 +1,4 @@
-# Matriz de permisos (P1) — decisiones tomadas, migración lista y probada, NO aplicada
+# Matriz de permisos (P1) — APLICADA en producción el 2026-12-29
 
 Objetivo: reemplazar las policies de escritura con condición `true` (cualquier usuario autenticado) por reglas por rol. Principio: deny by default y mínimo privilegio (OWASP A01). Este documento NO cambia nada; es la propuesta que se aprueba o corrige antes de escribir la migración.
 
@@ -96,4 +96,5 @@ Resultado esperado: un usuario autenticado sin rol interno, o con rol `client`, 
 - Migración: `supabase/migrations/20261229000020_role_based_write_policies.sql` (atómica, idempotente).
 - Verificación hecha: `node scripts/rls-write-check.mjs --with-migration <la migración>` aplica la migración dentro de una transacción con ROLLBACK y comprueba 25 combinaciones tabla/acción para cada uno de los 7 roles. Resultado: coincide con la matriz en los 7 roles. Sin la migración, el mismo script muestra 70 diferencias (por ejemplo, `client` puede borrar campañas).
 - Tablas sin filas (no probables): `annotation_comment`, `defect_comment`.
-- Pendiente: aprobación para aplicar en producción y prueba manual de la app móvil con un técnico.
+- Aplicada y registrada (`20261229000020`). Verificación posterior: `rls-write-check` ALL MATCH en los 7 roles; lecturas por rol idénticas a la línea base; 0 policies de escritura con `true`; advisor de rendimiento bajó de 50 a 15 avisos.
+- Pendiente: prueba manual de la app móvil con un técnico (subir fotos, mover etapas, borrar una foto).

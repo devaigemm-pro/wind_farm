@@ -20,8 +20,8 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 - Fix listo: la migración pasa esas policies, y las tres "techs manage ..." de `public`, a `authenticated`. Probado en producción con ROLLBACK: anon borra 0 filas, un admin autenticado sigue pudiendo borrar.
 - Para aplicar: `set -a; . ./.env.production.local; set +a; supabase db query --linked -f supabase/migrations/20261229000012_restrict_public_delete_policies.sql`, luego `supabase migration repair --status applied 20261229000012 --linked` y `node scripts/rls-snapshot.mjs /tmp/after.json` para comparar con `docs/rls-baseline.json`.
 
-### P1. 35 policies de escritura con condición `true` (cualquier usuario autenticado)
-- **Matriz decidida y migración lista, probada con ROLLBACK, NO aplicada: `docs/MATRIZ-PERMISOS.md`** y `supabase/migrations/20261229000020_role_based_write_policies.sql`. Para aplicar: `supabase db query --linked -f <migración>`, `supabase migration repair --status applied 20261229000020 --linked`, `node scripts/rls-write-check.mjs` (debe decir ALL MATCH), `node scripts/rls-snapshot.mjs /tmp/after.json` y comparar con `docs/rls-baseline.json`, advisors.
+### P1. APLICADO 2026-12-29: policies de escritura con condición `true` (cualquier usuario autenticado)
+- **APLICADO en producción (migración 20261229000020, registrada). Verificado: `rls-write-check` ALL MATCH en 7 roles, lecturas sin cambios, 0 policies de escritura con `true`. Falta solo la prueba manual de la app móvil con un técnico.** Detalle original: `docs/MATRIZ-PERMISOS.md`** y `supabase/migrations/20261229000020_role_based_write_policies.sql`. Para aplicar: `supabase db query --linked -f <migración>`, `supabase migration repair --status applied 20261229000020 --linked`, `node scripts/rls-write-check.mjs` (debe decir ALL MATCH), `node scripts/rls-snapshot.mjs /tmp/after.json` y comparar con `docs/rls-baseline.json`, advisors.
 - Listado (tabla/acción): annotation (INSERT/UPDATE/DELETE), annotation_comment (INSERT/DELETE), asset_document (ALL), campaign (ALL), defect (INSERT/UPDATE x2/DELETE), defect_comment (DELETE), defect_import / defect_import_row (INSERT), inspection (UPDATE x2), inspection_photo (ALL + INSERT), quote / quote_item / work_order (INSERT/UPDATE/DELETE), repair, repair_photo, repair_stage, report (DELETE x2, UPDATE).
 - Varias se llaman "Supervisors and admins can manage ..." pero la condición es `true`: un técnico puede modificarlas. Contra OWASP A01 (deny by default, least privilege).
 - Es decisión de producto: definir qué rol puede qué acción (el helper existente es `get_user_role()` / `user_has_any_role(text[])`). Hay que revisar también la app móvil (`~/Documents/Kiro/wind_farm_drone`) antes de restringir.
@@ -44,7 +44,7 @@ Documento de traspaso. Para retomar: leer este archivo y `.kiro/steering/enginee
 
 ## Prioridad 4 — Base de datos (rendimiento)
 
-- **P4. 50 policies permisivas múltiples** (advisor de rendimiento): cleaning_photo 12, hoist_cert_photo 12, hoist_cert_item 6, inspection_photo 4, campaign 3, defect 3, repair 2, repair_photo 2, repair_stage 2, y 1 en asset_document, inspection, report y turbine_model_flight_config. Resolver junto con P1, no antes.
+- **P4. (bajó de 50 a 15) policies permisivas múltiples** (advisor de rendimiento): cleaning_photo 12, hoist_cert_photo 12, hoist_cert_item 6, inspection_photo 4, campaign 3, defect 3, repair 2, repair_photo 2, repair_stage 2, y 1 en asset_document, inspection, report y turbine_model_flight_config. Resolver junto con P1, no antes.
 - **P5. Protección de contraseñas filtradas:** solo se activa en el dashboard de Auth (plan Pro).
 - **P6. 26 funciones `SECURITY DEFINER` ejecutables por `authenticated`:** son RPCs que la app usa a propósito; revisar caso a caso que cada una valide permisos internamente (p. ej. `delete_wind_farm_cascade`, `set_field_campaign_status`).
 
