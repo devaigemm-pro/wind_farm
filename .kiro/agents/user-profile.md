@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 611
+- **Sesiones analizadas**: 613
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4186,3 +4186,13 @@
 - **Tarea principal**: "no puedes partir los archivos tu?" + "continuar" (partir los archivos grandes).
 - **Observaciones nuevas**: la pregunta retadora indica que mi justificación ("requiere tests de render") le pareció una excusa: esperaba que lo hiciera yo. Respuesta correcta: construir la red de seguridad que faltaba (test dorado byte a byte del PDF, tests de API pública, verificación de contenido idéntico en traducciones) y partir. Solo dejar pendiente lo que de verdad no se puede verificar sin navegador (AnnotateStep), diciendo por qué. Hubo una interrupción a mitad de comando: retomar verificando el estado real antes de seguir.
 - **Patrones confirmados**: alta autonomía, no aceptar limitaciones sin intentar resolverlas, verificación rigurosa.
+
+### Sesión 612 - 2026-12-29
+- **Tarea principal**: "pasasr a prod" (liberar la rama: seguridad, particiones, tests).
+- **Observaciones nuevas**: los hashes de chunk entre el build local y el de Vercel difieren (builds distintos), así que la verificación de prod debe hacerse por CONTENIDO del bundle servido (cadenas nuevas presentes / credenciales ausentes), no por comparar hashes. Evitar rm -f con glob en /tmp (zsh pide confirmación y cuelga el comando): usar mktemp -d.
+- **Patrones confirmados**: "pasar a prod" = aprobación explícita; flujo gates → rebase → merge --no-ff → push → vercel --prod → verificar.
+
+### Sesión 613 - 2026-12-29
+- **Tarea principal**: "algo queda pendiente en el documento pendientes.md?" (consulta de estado tras liberar).
+- **Observaciones nuevas**: respuesta leída del documento real (no de memoria), separando lo que depende del usuario, lo que puede hacer el agente y lo decidido. Se ofreció hacer la prueba funcional en el navegador si se da un usuario de prueba o el entorno local, siguiendo la regla de no dejar como pendiente lo que el agente puede resolver.
+- **Patrones confirmados**: consulta corta de estado, ciclo consultar → aplicar.

@@ -38,3 +38,12 @@ Todos los `.env*` están en `.gitignore` (no se commitean). La plantilla version
 
 - La base de prod pesa ~30 MB (trivial de replicar). Las ~4 GB de fotos viven en Storage y **no** se copian a dev; en local se usan pocas fotos de prueba (seed).
 - Las tablas `repair_*` / `cleaning_*` / `hoist_*` las llena el app móvil vía RPCs que no están en las migraciones del repo; en local estarán vacías hasta seedear datos de prueba.
+
+
+## Trampa: variables VITE exportadas en la shell (2026-12-29)
+La shell del agente tiene exportadas `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` de PRODUCCIÓN. Vite da prioridad a las variables del entorno sobre los archivos `.env*`, así que `npx vite build --mode development` igual apunta a producción. Para un build local hay que quitarlas: `env -u VITE_SUPABASE_URL -u VITE_SUPABASE_ANON_KEY -u VITE_FF_NEW_LAYOUT npx vite build --mode development`, y verificar con `grep -ho "http://127.0.0.1:54331" dist/assets/*.js`.
+
+## Base local: lo que faltaba respecto a prod
+- Buckets `asset-documents`, `evidence` y `reports` y las 16 policies de `storage.objects` (copiadas de prod el 2026-12-29). Sin `reports`, los informes quedaban como `pending/...`.
+- Edge functions: no corren con el stack; levantarlas con `supabase functions serve --env-file <archivo con ALLOWED_ORIGINS>`.
+- Migraciones: aplicar las de `supabase/migrations/` con `docker exec -i supabase_db_wind-blade-inspection psql -U postgres -d postgres -v ON_ERROR_STOP=1 < archivo.sql` (respaldo previo con `pg_dump -n public`).

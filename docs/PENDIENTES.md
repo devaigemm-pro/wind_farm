@@ -19,7 +19,15 @@ Documento de traspaso. Reglas permanentes: `.kiro/steering/engineering-best-prac
 | Advisor de seguridad | 0 ERROR; quedan 17 avisos de funciones definer ejecutables por authenticated (RPC de uso legítimo) y 1 de contraseñas filtradas |
 
 ## Pendiente: requiere acción tuya
-1. **Prueba funcional con un usuario real autenticado** (las claves legacy ya están apagadas): crear/editar un usuario (`admin-users`), generar un reporte (`generate-report`), abrir el dashboard (`dashboard-aggregate`), subir fotos en Cargas a la misma pala/cara de CI251 y abrir una campaña. Es lo único que no está verificado tras el cambio de claves.
+1. **Prueba funcional: HECHA en local el 2026-12-29** (Supabase en Docker con datos clonados de prod, las 10 migraciones de hoy aplicadas, edge functions servidas localmente, build apuntando a `127.0.0.1:54331`). Resultado:
+   - Dashboard (admin): carga KPIs y gráficos.
+   - Reparaciones: abre campaña, pala y defecto; genera el informe (PDF descargado y guardado en el bucket `reports`).
+   - Polipastos: abre la certificación; editar el TAG se guarda en `hoist_details`; los pasos y sus fotos se muestran. "Generar informe" queda deshabilitado porque la campaña de prueba no está completa (mismo comportamiento que antes).
+   - Cargas: el combo de palas se llena (RPC con `campaign_id_param`); subir una imagen con nombre de screenshot de macOS (U+202F) en Pala 1 / Leading Edge de CI251 la guarda con orden 21 y ruta `21_Screenshot_2026-12-28_at_2.02.07_PM.png`.
+   - PDF de inspección (Exportar > Generate PDF): 53 páginas, 8 MB, portada correcta, registrado en `report`.
+   - Usuarios: crear un usuario (edge function `admin-users`) con rol technician y un parque funciona.
+   - Como técnico (usuario nuevo con 1 parque): ve solo su parque; abre reparaciones y Cargas; seleccionar una foto de reparación para el informe se guarda.
+   - Falta solo repetir una pasada corta en producción (`insight.core-tec.cl`) con un usuario real, porque producción usa las claves nuevas y la local no.
 2. **App móvil con un técnico** (usuario solo `technician`): subir fotos, mover etapas, borrar una foto, ver el progreso de una campaña de su parque. Desde las migraciones 000020/000031 el progreso y las lecturas respetan el acceso por parque.
 3. **Otros sistemas con la service role legacy** (CI, n8n, otros equipos): ya no funcionan; hay que darles la `sb_secret_`.
 4. **Enlace compartido `/shared/...` para visitantes sin sesión**: no funciona (la RLS de `report` solo deja leer a autenticados; el login automático con credenciales embebidas era un parche y se eliminó). Decidir: construir una edge function/RPC que valide el token y entregue solo lo compartido, o quitar el botón de compartir.
