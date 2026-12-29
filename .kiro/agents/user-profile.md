@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 616
+- **Sesiones analizadas**: 617
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4213,3 +4213,8 @@
 - **Tarea principal**: "pasar a prod" (liberar la partición de AnnotateStep).
 - **Observaciones nuevas**: las URLs individuales de deploy de Vercel están protegidas (redirigen a login); para verificar a qué deploy apunta producción usar `vercel alias ls` y revisar el contenido del bundle en el alias público.
 - **Patrones confirmados**: "pasar a prod" = aprobación explícita; gates → rebase → merge --no-ff → push → vercel --prod → verificación.
+
+### Sesión 617 - 2026-12-29
+- **Tarea principal**: "algo que quede pendiente de pendientes.md" (consulta de estado tras liberar AnnotateStep).
+- **Observaciones nuevas**: al leer el documento se corrigió una línea desactualizada ("en su mayoría") antes de responder; mantener el documento de traspaso al día en cada consulta.
+- **Patrones confirmados**: consulta corta de estado → lista separando lo del usuario y lo del agente, con recomendación.

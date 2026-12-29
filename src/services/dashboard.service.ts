@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 
 export interface DashboardFilters {
   types?: string[];
@@ -97,21 +98,23 @@ export const dashboardService = {
     }
 
     const db = supabase;
-    let query = db.from('inspection').select('id, stage, blade_id');
-
-    // Apply blade-level filters (farm, model)
+    // Blade-level filters (farm, model) are applied in memory: sending hundreds of blade ids
+    // in `in(...)` overflows the gateway URL limit.
+    let bladeFilter: Set<string> | null = null;
     if (filters?.farms?.length || filters?.models?.length) {
       const bladeIds = await getFilteredBladeIds(filters);
       if (bladeIds !== null) {
         if (bladeIds.length === 0) {
           return ALL_STAGES.map((stage) => ({ stage, count: 0 }));
         }
-        query = query.in('blade_id', bladeIds);
+        bladeFilter = new Set(bladeIds);
       }
     }
-
-    const { data: inspections, error } = await query;
+    const { data: allInspections, error } = await db.from('inspection').select('id, stage, blade_id');
     if (error) throw error;
+    const inspections = bladeFilter
+      ? (allInspections ?? []).filter((i) => i.blade_id != null && bladeFilter.has(i.blade_id))
+      : allInspections;
 
     // Count by stage
     const counts = new Map<string, number>();
@@ -159,13 +162,11 @@ export const dashboardService = {
         if (bladeIds.length === 0) return [];
 
         // Get inspection IDs that belong to those blades
-        const { data: inspections } = await db
-          .from('inspection')
-          .select('id')
-          .in('blade_id', bladeIds);
-
+        const bladeSet = new Set(bladeIds);
+        const { data: inspections, error: inspError } = await db.from('inspection').select('id, blade_id');
+        if (inspError) throw inspError;
         const inspectionIds = new Set(
-          ((inspections ?? []) as Array<{ id: string }>).map((i) => i.id),
+          (inspections ?? []).filter((i) => i.blade_id != null && bladeSet.has(i.blade_id)).map((i) => i.id),
         );
         filteredDefects = filteredDefects.filter((d) => inspectionIds.has(d.inspection_id));
       }
@@ -196,21 +197,22 @@ export const dashboardService = {
     }
 
     const db = supabase;
-    let query = db.from('inspection').select('id, stage, scheduled_date, blade_id');
-
-    // Apply blade-level filters
+    // Blade-level filters applied in memory (see getInspectionPipeline).
+    let bladeFilter: Set<string> | null = null;
     if (filters?.farms?.length || filters?.models?.length) {
       const bladeIds = await getFilteredBladeIds(filters);
       if (bladeIds !== null) {
         if (bladeIds.length === 0) {
           return generateEmptyMonths();
         }
-        query = query.in('blade_id', bladeIds);
+        bladeFilter = new Set(bladeIds);
       }
     }
-
-    const { data: inspections, error } = await query;
+    const { data: allInspections, error } = await db.from('inspection').select('id, stage, scheduled_date, blade_id');
     if (error) throw error;
+    const inspections = bladeFilter
+      ? (allInspections ?? []).filter((i) => i.blade_id != null && bladeFilter.has(i.blade_id))
+      : allInspections;
 
     // Group by month
     const monthMap = new Map<string, { planned: number; done: number; toPlan: number }>();
@@ -298,11 +300,16 @@ export const dashboardService = {
 
     const bladeIds = blades.map((b) => b.id);
 
-    // Get all inspections for these blades
-    const { data: inspections } = await db
-      .from('inspection')
-      .select('id, blade_id, scheduled_date')
-      .in('blade_id', bladeIds);
+    // Get all inspections for these blades. Batched: 300+ blade ids in one `in(...)`
+    // overflow the gateway URL limit and the request fails (CORS error in the browser).
+    const inspections = await fetchInChunks(bladeIds, DEFAULT_CHUNK_SIZE, async (chunk) => {
+      const { data, error } = await db
+        .from('inspection')
+        .select('id, blade_id, scheduled_date')
+        .in('blade_id', chunk);
+      if (error) throw error;
+      return data ?? [];
+    });
 
     // Find the latest inspection date per blade
     const latestByBlade = new Map<string, Date>();

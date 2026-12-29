@@ -8,6 +8,7 @@ export default defineConfig({
   workers: process.env.CI ? 1 : undefined,
   reporter: process.env.CI ? [['html'], ['github']] : 'html',
   timeout: 30_000,
+  expect: { timeout: 15_000 },
 
   use: {
     baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://localhost:5173',
@@ -27,6 +28,12 @@ export default defineConfig({
     {
       name: 'webkit',
       use: { ...devices['Desktop Safari'] },
+    },
+    {
+      // Critical flows against the local Supabase in Docker; uses the installed Chrome.
+      name: 'local',
+      testDir: './tests/local',
+      use: { ...devices['Desktop Chrome'], channel: 'chrome', baseURL: process.env.PLAYWRIGHT_BASE_URL || 'http://127.0.0.1:4173' },
     },
     {
       name: 'smoke',

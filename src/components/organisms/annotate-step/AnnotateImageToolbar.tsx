@@ -158,10 +158,15 @@ export function AnnotateImageToolbar({ vm }: { vm: AnnotateVM }) {
                         if (newFace && newFace !== photo.face) {
                           updates.face = newFace;
                         }
-                        await db
+                        const { error: updateError } = await db
                           .from('inspection_photo')
                           .update(updates)
                           .eq('id', selectedThumbnail);
+                        if (updateError) throw updateError;
+                        // The photo list and the photo→blade map (used by RESULTS) are cached for
+                        // up to 30 min: refresh them so a blade/face change shows up right away.
+                        await queryClient.invalidateQueries({ queryKey: ['inspection-photos'] });
+                        await queryClient.invalidateQueries({ queryKey: ['photo-blade-map'] });
                       } catch (err) {
                         console.error('[AnnotateStep] Failed to persist photo edit:', err);
                       }

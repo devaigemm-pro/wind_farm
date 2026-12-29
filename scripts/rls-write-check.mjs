@@ -6,6 +6,7 @@
 // after RLS passed counts as ALLOWED (the row was reachable).
 // Usage: set -a; . ./.env.production.local; set +a
 //        node scripts/rls-write-check.mjs [--with-migration supabase/migrations/X.sql]
+//        node scripts/rls-write-check.mjs --local     (local Supabase in Docker, no credentials needed)
 // With --with-migration the SQL is applied inside the same rolled-back transaction,
 // so a migration can be verified BEFORE touching production.
 import { execFileSync } from 'node:child_process';
@@ -43,13 +44,24 @@ const MATRIX = [
 const mi = process.argv.indexOf('--with-migration');
 const migration = mi > 0 ? readFileSync(process.argv[mi + 1], 'utf8') : '';
 
+// --local runs against the local Supabase in Docker (psql inside the db container) instead of
+// the linked production project. Results are returned as JSON in both modes.
+const LOCAL = process.argv.includes('--local');
+const LOCAL_CONTAINER = process.env.RLS_DB_CONTAINER ?? 'supabase_db_wind-blade-inspection';
 function run(file) {
+  if (LOCAL) {
+    const out = execFileSync('docker', ['exec', '-i', LOCAL_CONTAINER, 'psql', '-U', 'postgres', '-d', 'postgres', '-tA', '-q', '-v', 'ON_ERROR_STOP=1'], {
+      input: readFileSync(file, 'utf8'), encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['pipe', 'pipe', 'ignore'],
+    });
+    const line = out.split('\n').map((l) => l.trim()).filter((l) => l.startsWith('[')).pop() ?? '[]';
+    return JSON.parse(line);
+  }
   const out = execFileSync('supabase', ['db', 'query', '--linked', '-o', 'json', '-f', file], { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, stdio: ['ignore', 'pipe', 'ignore'] });
   return JSON.parse(out.slice(out.indexOf('['), out.lastIndexOf(']') + 1));
 }
 function runSql(sql) {
   const f = join(mkdtempSync(join(tmpdir(), 'w-')), 'q.sql');
-  writeFileSync(f, sql);
+  writeFileSync(f, LOCAL ? `select coalesce(json_agg(t), '[]'::json) from (${sql}) t;` : sql);
   return run(f);
 }
 const subject = runSql("select user_id from user_roles where role='supervisor' limit 1")[0].user_id;
@@ -91,7 +103,7 @@ begin
   end loop;
   perform set_config('app.res', res, true);
 end $$;
-select current_setting('app.res') as res;
+${LOCAL ? "select json_agg(json_build_object('res', current_setting('app.res')));" : "select current_setting('app.res') as res;"}
 rollback;`);
   const res = run(f)[0].res.split(';').filter(Boolean);
   const got = Object.fromEntries(res.map((x) => x.split('=')));

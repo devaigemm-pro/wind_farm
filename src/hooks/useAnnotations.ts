@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { annotationsService, type Annotation, type CreateAnnotationInput, type UpdateAnnotationInput } from '@/services/annotations.service';
+import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 
 export function useAnnotations(inspectionId: string) {
   return useQuery({
@@ -219,11 +220,17 @@ export function useAnnotationThumbnailUrls(thumbnailIds: string[], campaignId: s
       const db = supabase;
 
       // Get storage_path only for the annotation thumbnails
-      const { data, error } = await db
-        .from('inspection_photo')
-        .select('id, storage_path')
-        .in('id', thumbnailIds);
-      if (error || !data) return {};
+      // Batched: a campaign can have hundreds of annotated photos (URL length limit).
+      let data: Array<{ id: string; storage_path: string | null }>;
+      try {
+        data = await fetchInChunks(thumbnailIds, DEFAULT_CHUNK_SIZE, async (chunk) => {
+          const { data: rows, error } = await db.from('inspection_photo').select('id, storage_path').in('id', chunk);
+          if (error) throw error;
+          return rows ?? [];
+        });
+      } catch {
+        return {};
+      }
 
       // Generate signed URLs for thumbnails only
       const rows = data as Array<{ id: string; storage_path: string | null }>;
@@ -279,11 +286,17 @@ export function useAnnotationViewerUrls(thumbnailIds: string[], campaignId: stri
       const db = supabase;
 
       // Get storage_path for the annotation photos
-      const { data, error } = await db
-        .from('inspection_photo')
-        .select('id, storage_path')
-        .in('id', thumbnailIds);
-      if (error || !data) return {};
+      // Batched: a campaign can have hundreds of annotated photos (URL length limit).
+      let data: Array<{ id: string; storage_path: string | null }>;
+      try {
+        data = await fetchInChunks(thumbnailIds, DEFAULT_CHUNK_SIZE, async (chunk) => {
+          const { data: rows, error } = await db.from('inspection_photo').select('id, storage_path').in('id', chunk);
+          if (error) throw error;
+          return rows ?? [];
+        });
+      } catch {
+        return {};
+      }
 
       const { getPhotoPublicUrl } = await import('@/hooks/useInspectionPhotos');
 

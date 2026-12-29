@@ -29,5 +29,5 @@
     }
   },
   "include": ["src", "tests"],
-  "exclude": ["tests/e2e", "tests/smoke"]
+  "exclude": ["tests/e2e", "tests/smoke", "tests/local"]
 }
