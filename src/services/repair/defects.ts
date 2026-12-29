@@ -2,7 +2,7 @@ import { supabase } from '@/lib/supabase';
 import { fullName } from '@/utils/fullName';
 import type { RepairCampaignStatus } from '@/types';
 import type { TablesUpdate } from '@/types/supabase';
-import {  RepairServiceError,       type Technician } from './types';
+import { RepairServiceError, type Technician } from './types';
 
 
 export const repairDefects = {

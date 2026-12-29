@@ -2,7 +2,7 @@ import { isSanPedroV2, repairStageDisplayNumber } from '@/constants/repair-stage
 import { useEffect, useRef, useState } from 'react';
 import { Loader2, Lock, Plus, Star, Upload } from 'lucide-react';
 import type { RepairPhoto, RepairStageNode } from '@/services/repair.service';
-import { C,   stageCard, stageDropActiveStyle, stageHeader, stageAddBtn, stageDropHint, stageDropHintActive, stageOrder, lockedChip, stageTitle, stageCount, emptyStage, stageNote, stageNoteLabel, columns, col, colDropActive, colTitle, grid, colEmpty, dropPlaceholder } from '../RepairWorkflow.styles';
+import { C, stageCard, stageDropActiveStyle, stageHeader, stageAddBtn, stageDropHint, stageDropHintActive, stageOrder, lockedChip, stageTitle, stageCount, emptyStage, stageNote, stageNoteLabel, columns, col, colDropActive, colTitle, grid, colEmpty, dropPlaceholder } from '../RepairWorkflow.styles';
 import { STAGE_MIME, byReportOrder, dragState, isFileDrag } from './helpers';
 import { PhotoCard } from './PhotoCard';
 

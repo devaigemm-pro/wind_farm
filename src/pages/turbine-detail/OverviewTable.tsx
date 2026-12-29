@@ -1,5 +1,5 @@
 import { useLanguage } from '@/components/design-system';
-import { C,  table, th, td } from '../TurbineDetail.styles';
+import { C, table, th, td } from '../TurbineDetail.styles';
 
 // ─── Overview table ──────────────────────────────────────────────────────────
 export function OverviewTable({ typeBreakdown, catCounts, totalDefects }: { typeBreakdown: { type: string; total: number; cat5: number; cat4: number; cat3: number; cat2: number; cat1: number }[]; catCounts: Record<number, number>; totalDefects: number }) {

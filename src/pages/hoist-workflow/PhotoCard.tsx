@@ -1,7 +1,7 @@
 import { Loader2, Star, X } from 'lucide-react';
 import { useLanguage } from '@/components/design-system';
 import type { HoistPhoto } from '@/services/hoistCertification.service';
-import { C,  photoCardWrap, photoCard, photoUploader, photoImg, photoBroken, photoActionBtn, photoPendingOverlay } from '../HoistCertificationWorkflow.styles';
+import { C, photoCardWrap, photoCard, photoUploader, photoImg, photoBroken, photoActionBtn, photoPendingOverlay } from '../HoistCertificationWorkflow.styles';
 import { ITEM_MIME, dragState } from './helpers';
 
 export interface PhotoCardProps {

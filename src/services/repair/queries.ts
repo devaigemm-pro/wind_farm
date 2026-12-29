@@ -3,8 +3,8 @@ import { REPAIR_STAGE_CATALOG } from '@/constants/repair-stages';
 import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 import type { RepairCampaignStatus } from '@/types';
 import { buildCampaignAnnotationCodeMap, isUuid, BLADE_LETTERS as ANNOTATION_BLADE_LETTERS } from '../defectNumbering';
-import {  RepairServiceError, type RepairCampaignDetail, type RepairDefect, type RepairDefectNode, type RepairStageRow, type RepairSummary, type RepairTree } from './types';
-import { applySignedUrlsToStages, catalogStages, collectPhotoIds, fetchPhotoReportMeta, fetchRepairsForQuote, fetchSelectedPhotoIds, fetchStageFlagsByRepair, fetchStagesForRepair, fetchUploaderByPhotoId,  mapStages, numOrNull, parsePhotosArray,  resolveBladeInfoByDefect, resolveImportedSignedUrls } from './helpers';
+import { RepairServiceError, type RepairCampaignDetail, type RepairDefect, type RepairDefectNode, type RepairStageRow, type RepairSummary, type RepairTree } from './types';
+import { applySignedUrlsToStages, catalogStages, collectPhotoIds, fetchPhotoReportMeta, fetchRepairsForQuote, fetchSelectedPhotoIds, fetchStageFlagsByRepair, fetchStagesForRepair, fetchUploaderByPhotoId, mapStages, numOrNull, parsePhotosArray, resolveBladeInfoByDefect, resolveImportedSignedUrls } from './helpers';
 
 
 export const repairQueries = {
