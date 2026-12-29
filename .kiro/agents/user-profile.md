@@ -8,7 +8,7 @@
 
 ## Metadata
 
-- **Sesiones analizadas**: 615
+- **Sesiones analizadas**: 618
 - **Última actualización**: 2026-12-29
 - **Confianza general del perfil**: alta (patrones sólidos confirmados en 7+ sesiones)
 
@@ -4208,3 +4208,18 @@
 - **Tarea principal**: "hazlo" (partir AnnotateStep con verificación en navegador sobre la base local).
 - **Observaciones nuevas**: técnica que funcionó para partir un componente con estado entrelazado sin romper su ciclo de vida: mover TODO el estado/efectos a un único hook (mismo dueño, mismo orden de hooks) y repartir solo el JSX en regiones sin estado que reciben el view-model. Verificación: capturar outerHTML en 11 estados antes/después (normalizando el rect medido y el orden de declaraciones style) + diff de píxeles + una escritura real (anotación con mismas coordenadas). Ojo: pnpm run build deja dist apuntando a prod por las VITE_* heredadas.
 - **Patrones confirmados**: aprobación de una palabra, alta autonomía, verificación rigurosa antes de reportar.
+
+### Sesión 616 - 2026-12-29
+- **Tarea principal**: "pasar a prod" (liberar la partición de AnnotateStep).
+- **Observaciones nuevas**: las URLs individuales de deploy de Vercel están protegidas (redirigen a login); para verificar a qué deploy apunta producción usar `vercel alias ls` y revisar el contenido del bundle en el alias público.
+- **Patrones confirmados**: "pasar a prod" = aprobación explícita; gates → rebase → merge --no-ff → push → vercel --prod → verificación.
+
+### Sesión 617 - 2026-12-29
+- **Tarea principal**: "algo que quede pendiente de pendientes.md" (consulta de estado tras liberar AnnotateStep).
+- **Observaciones nuevas**: al leer el documento se corrigió una línea desactualizada ("en su mayoría") antes de responder; mantener el documento de traspaso al día en cada consulta.
+- **Patrones confirmados**: consulta corta de estado → lista separando lo del usuario y lo del agente, con recomendación.
+
+### Sesión 618 - 2026-12-29
+- **Tarea principal**: "haz todo lo que puedas hacer tu" (pendientes que dependen del agente).
+- **Observaciones nuevas**: construir pruebas e2e reales (Playwright + Chrome contra Docker) destapó bugs reales que la revisión de código no veía: pantalla en blanco tras login (doble navegación) y URLs con cientos de IDs. Repetir las corridas (3-6 veces) para detectar intermitencias antes de dar algo por estable. Distinguir síntomas locales de producción (prod aceptaba la URL larga): decirlo con precisión.
+- **Patrones confirmados**: alta autonomía, verificación rigurosa, deploy solo con aprobación.

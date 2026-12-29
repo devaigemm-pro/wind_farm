@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/hooks/useAuth';
 import { useLanguage } from '@/components/design-system';
 import { loginSchema, type LoginFormData } from '@/utils/validation';
+import { loginRedirectTarget } from '@/utils/loginRedirect';
 
 export default function LoginV2() {
   const navigate = useNavigate();
@@ -16,7 +17,7 @@ export default function LoginV2() {
   const [submitError, setSubmitError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const from = (location.state as { from?: string } | null)?.from ?? '/dashboard';
+  const from = loginRedirectTarget(location.state);
 
   useEffect(() => {
     if (isAuthenticated) {
@@ -42,8 +43,8 @@ export default function LoginV2() {
 
     setIsSubmitting(true);
     try {
+      // Navigation happens once, in the effect above, when isAuthenticated flips.
       await login(result.data.email, result.data.password);
-      void navigate(from, { replace: true });
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : t('login.invalidCredentials');
       setSubmitError(message);

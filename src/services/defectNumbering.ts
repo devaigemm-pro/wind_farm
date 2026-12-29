@@ -1,4 +1,5 @@
 import { supabase } from '@/lib/supabase';
+import { fetchInChunks, DEFAULT_CHUNK_SIZE } from '@/utils/chunk';
 const db = supabase;
 
 /** Blade position (1/2/3) → letter (A/B/C), used across defect numbering. */
@@ -82,9 +83,11 @@ export async function buildCampaignAnnotationCodeMap(
     new Set(annRows.map((a) => a.thumbnail_id).filter((v): v is string => !!v)),
   );
 
-  const { data: photos } = thumbnailIds.length > 0
-    ? await db.from('inspection_photo').select('id, blade_id').in('id', thumbnailIds)
-    : { data: [] };
+  // Batched: hundreds of ids in one `in(...)` overflow the URL limit.
+  const photos = await fetchInChunks(thumbnailIds, DEFAULT_CHUNK_SIZE, async (chunk) => {
+    const { data } = await db.from('inspection_photo').select('id, blade_id').in('id', chunk);
+    return data ?? [];
+  });
   const photoRows = (photos ?? []) as Array<{ id: string; blade_id: string | null }>;
 
   const bladeIds = Array.from(
